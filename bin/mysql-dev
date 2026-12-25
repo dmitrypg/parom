@@ -1,0 +1,27 @@
+#!/bin/sh
+# Отдельный MySQL для разработки: bin/mysql-dev start|stop
+# Данные лежат в var/mysql, порт 3307, доступ только с этого компьютера.
+set -e
+cd "$(dirname "$0")/.."
+BIN="${MYSQL_BIN:-/usr/local/mysql/bin}"
+DATA="$PWD/var/mysql"
+SOCK="/tmp/proliv-mysql-dev.sock"
+case "$1" in
+  start)
+    if "$BIN/mysqladmin" --socket="$SOCK" -uroot ping >/dev/null 2>&1; then echo "MySQL уже запущен"; exit 0; fi
+    if [ ! -d "$DATA" ]; then
+      mkdir -p var
+      "$BIN/mysqld" --no-defaults --initialize-insecure --datadir="$DATA" --log-error="$PWD/var/mysql-init.log"
+    fi
+    nohup "$BIN/mysqld" --no-defaults --datadir="$DATA" --port=3307 --bind-address=127.0.0.1 --socket="$SOCK" \
+      --mysqlx=OFF --character-set-server=utf8mb4 --default-time-zone=+00:00 --log-error="$PWD/var/mysql.log" >/dev/null 2>&1 &
+    i=0
+    until "$BIN/mysqladmin" --socket="$SOCK" -uroot ping >/dev/null 2>&1; do
+      i=$((i+1)); [ $i -gt 60 ] && { echo "MySQL не запустился, смотрите var/mysql.log"; exit 1; }; sleep 0.5
+    done
+    "$BIN/mysql" --socket="$SOCK" -uroot -e "CREATE DATABASE IF NOT EXISTS proliv CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; CREATE USER IF NOT EXISTS 'proliv'@'%' IDENTIFIED BY 'proliv'; GRANT ALL ON proliv.* TO 'proliv'@'%';"
+    echo "MySQL запущен на 127.0.0.1:3307"
+    ;;
+  stop) "$BIN/mysqladmin" --socket="$SOCK" -uroot shutdown; echo "MySQL остановлен" ;;
+  *) echo "Использование: bin/mysql-dev start|stop"; exit 1 ;;
+esac

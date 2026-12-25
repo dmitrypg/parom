@@ -1,0 +1,116 @@
+# Пролив
+
+Бронирование мест на рейсы Керчь — Тамань: кабинет пассажира, рабочее место сотрудника (`/staff`) и панель администратора (`/admin`).
+
+Symfony 8.2, PHP 8.4, MySQL 8, React 19 (сборка esbuild).
+
+## Запуск на компьютере
+
+Нужны PHP 8.4.1+ (pdo_mysql, gd, intl), Composer, Symfony CLI, Node.js и MySQL 8 либо Docker. Для рабочего сервера берите MySQL 8.4: поддержку более старых версий Doctrine скоро прекратит.
+
+```bash
+composer install
+npm ci && npm run build
+
+bin/mysql-dev start            # или: docker compose up -d
+bin/console doctrine:migrations:migrate -n
+bin/console app:install        # настройки, транспорт, расписание на 90 дней
+bin/console lexik:jwt:generate-keypair --skip-if-exists   # ключи токенов REST API
+bin/console app:user name@example.ru --role=owner         # первый владелец, пароль спросит сама
+
+symfony serve --no-tls --port=8010
+```
+
+Команды `bin/console` запускайте на PHP 8.4. Если по умолчанию стоит другая версия: `symfony console ...`.
+
+`symfony serve` сам запускает фоновый обработчик. Обработчик снимает просроченные резервы, каждую ночь дополняет расписание, отправляет письма, в 18:00 напоминает о завтрашних рейсах и удаляет почту из старых билетов:
+
+```bash
+bin/console messenger:consume async scheduler_default   # отдельный запуск
+```
+
+## Настройки
+
+Значения по умолчанию лежат в `.env`, свои укажите в `.env.local`.
+
+| Переменная | Назначение |
+|---|---|
+| `DATABASE_URL` | Подключение к MySQL |
+| `MAILER_DSN` | SMTP. При `null://null` письма не отправляются |
+| `MAIL_FROM` | Адрес отправителя |
+| `APP_DEMO` | `1`: тестовый режим, код входа виден на экране, билеты помечены «ДЕМО». Для рабочего сервера `0` |
+| `STAFF_SECRET`, `ADMIN_SECRET` | Пароли тестовой записи `admin@admin.ru` для `/staff` и `/admin`. Действуют только при `APP_DEMO=1` |
+| `DEFAULT_URI` | Адрес сайта для ссылок в письмах |
+| `SMARTCAPTCHA_CLIENT_KEY`, `SMARTCAPTCHA_SERVER_KEY` | Ключи Yandex SmartCaptcha. Без них показываем картинку с цифрами |
+| `TICKET_RETENTION_DAYS` | Через сколько дней после рейса удаляем почту пассажира из билета, по умолчанию 365 |
+| `JWT_PASSPHRASE` | Пароль закрытого ключа токенов, может быть пустым |
+| `APP_SECRET` | Секрет приложения, на рабочем сервере обязателен |
+| `TRUSTED_PROXIES` | Адреса прокси перед приложением |
+
+### Вход
+
+Пассажиры лежат в таблице `client`, сотрудники в `user`. Сеанс и токен действуют 1 час.
+
+| | Тестовый режим, `APP_DEMO=1` | Рабочий режим, `APP_DEMO=0` |
+|---|---|---|
+| Пассажир | тестовый адрес назначает сервер, код виден на экране | своя почта, код из письма |
+| Сотрудник | `admin@admin.ru` и пароль кабинета | почта и пароль |
+| Администратор, владелец | `admin@admin.ru` и пароль кабинета | почта и пароль, затем код из письма |
+
+После 5 ошибок в пароле вход закрыт на 15 минут. На одну почту уходит не больше 5 кодов в час, на один код даём 5 попыток. Пароль сотруднику задаёт администратор в разделе «Сотрудники», владельцу и в запасном случае: `bin/console app:user`.
+
+Без `MAILER_DSN` в рабочем режиме войдёт только сотрудник: пассажиру и администратору нужен код из письма. На компьютере пароли тестовой записи лежат в `.env.dev`, свои укажите в `.env.dev.local`.
+
+## Устройство
+
+| Папка | Содержимое |
+|---|---|
+| `src/Controller` | Страницы и JSON API `/trip-api`, `/staff/trip-api`, `/admin/trip-api` |
+| `src/Api` | Разбор запроса, права на действия, ответ для интерфейса |
+| `src/Rest` | REST API `/api/v1` |
+| `src/Service` | Бронирование, резервы, расписание, лимиты, вход |
+| `src/Entity`, `src/Migrations` | Таблицы MySQL |
+| `assets` | Интерфейс на React |
+
+Интерфейс на React работает через один адрес портала, поле `a` задаёт действие. Формат ответа взят из прототипа. Для внешних программ есть REST API, правила и блокировки у них общие (`src/Api/ApiHandler.php`).
+
+### REST API и Swagger
+
+- Swagger: `/api/doc`, описание OpenAPI: `/api/doc.json`. Открыты только при `APP_DEMO=1`.
+- Адреса начинаются с `/api/v1`. Код лежит в `src/Rest`: `Controller`, `Input` (запросы), `Output` (ответы).
+- Вход: `POST /captcha`, затем `/auth/code/login` или `/auth/password/login`. Полученный `token` передают в заголовке `Authorization: Bearer ...`. Куки API не принимает. Операций администратора в API нет.
+- Заголовок `Idempotency-Key` (UUID) защищает от повторного выполнения. Повторное бронирование вернёт тот же билет, остальные повторы ответят 204.
+- Ошибки: 401 нужен вход, 403 нет прав, 409 отказ по правилам, 422 неверные поля, 429 слишком много запросов.
+
+### Данные
+
+| Область | Таблицы |
+|---|---|
+| Справочники | `direction`, `transport_type`, `boarding_point`, `notification_template` |
+| Расписание | `vehicle`, `vehicle_direction`, `schedule_slot`, `schedule_template`, `departure` |
+| Продажи | `ticket`, `occupied_seat`, `seat_hold`, `limit_rule`, `boarding_event` |
+| Люди | `user`, `client`, `user_session`, `login_code`, `consent` |
+| Тексты сайта | `contact`, `trip_step`, `content_block`, `announcement`, `faq_item`, `site_document` |
+| Служебные | `settings`, `notification`, `audit_log`, `processed_operation`, `service_day`, `captcha_challenge` |
+
+### Защита от продажи лишних мест
+
+Суточные лимиты общие для многих рейсов, поэтому операции на одну дату выполняются по очереди (`src/Service/Transaction.php`), а на разные даты параллельно. Изменение расписания и лимитов ненадолго останавливает остальные операции. Повторную продажу места дополнительно запрещает первичный ключ таблицы `occupied_seat`.
+
+### Расписание
+
+Базовые отправления хранятся в `schedule_slot`, из них `ScheduleFiller` создаёт рейсы. Экрана для правки этой таблицы нет. Отдельные рейсы создаются и меняются в панели администратора.
+
+## Рабочий сервер
+
+```bash
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+APP_ENV=prod bin/console doctrine:migrations:migrate -n
+APP_ENV=prod bin/console assets:install public
+APP_ENV=prod bin/console cache:clear
+```
+
+Ключи токенов: `bin/console lexik:jwt:generate-keypair --skip-if-exists`, на каждом сервере свои.
+
+Корень сайта: `public/`. Обработчик `messenger:consume` запускайте через systemd или Supervisor с перезапуском.

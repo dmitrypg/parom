@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Command;
+
+use App\Domain\Network;
+use App\Domain\NotificationKind;
+use App\Domain\StepIcon;
+use App\Entity\BoardingPoint;
+use App\Entity\Contact;
+use App\Entity\ContentBlock;
+use App\Entity\Direction;
+use App\Entity\NotificationTemplate;
+use App\Entity\ScheduleSlot;
+use App\Entity\Settings;
+use App\Entity\SiteDocument;
+use App\Entity\TransportType;
+use App\Entity\TripStep;
+use App\Entity\Vehicle;
+use App\Service\ScheduleFiller;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+#[AsCommand('app:install', 'Создаёт настройки, транспорт, точки посадки и базовое расписание')]
+final readonly class InstallCommand
+{
+    // Data of the prototype. The carrier must replace it before launch.
+    private const array VEHICLES = [['Маяк', 60], ['Берег', 120], ['Бриз', 24]];
+    private const array SLOTS = ['09:00' => 38, '10:00' => 12, '11:00' => 0, '12:00' => 24, '13:00' => 6, '14:00' => 42];
+
+    private const array STEPS = [
+        ['Выберите рейс и укажите количество пассажиров.', StepIcon::Calendar],
+        ['Сохраните билет с QR-кодом на устройстве.', StepIcon::Ticket],
+        ['Приходите к месту посадки за 20 минут.', StepIcon::Clock],
+        ['Покажите QR-код контролёру при посадке.', StepIcon::Scan],
+    ];
+
+    public function __construct(
+        private EntityManagerInterface $em,
+        private ScheduleFiller $filler,
+    ) {
+    }
+
+    public function __invoke(SymfonyStyle $io): int
+    {
+        if ($this->em->find(Settings::class, Settings::ID)) {
+            $io->note('Настройки уже созданы, они не изменены.');
+        } else {
+            $this->em->persist(new Settings());
+            $this->addContent();
+            $this->em->persist(new SiteDocument(0, 'Условия использования сайта', '/terms.pdf'));
+            $this->em->persist(new SiteDocument(1, 'Политика обработки персональных данных', '/privacy.pdf'));
+            foreach (NotificationKind::cases() as $kind) {
+                $this->em->persist(new NotificationTemplate($kind));
+            }
+            $directions = array_map(static fn (int $i, array $row) => new Direction(Direction::idOf($i), ...$row), array_keys(Network::DIRECTIONS), Network::DIRECTIONS);
+            $transports = array_map(static fn (int $i, array $row) => new TransportType(TransportType::idOf($i), ...$row), array_keys(Network::TRANSPORTS), Network::TRANSPORTS);
+            array_map($this->em->persist(...), [...$directions, ...$transports]);
+            foreach ($directions as $direction) {
+                foreach ($transports as $transport) {
+                    $this->addPoint($direction, $transport);
+                    $this->addVehicle($direction, $transport);
+                }
+            }
+            $this->em->flush();
+        }
+        $io->success('Готово. Новых рейсов: '.$this->filler->fill());
+
+        return Command::SUCCESS;
+    }
+
+    private function addContent(): void
+    {
+        $contact = new Contact();
+        $contact->title = 'Справочная';
+        $contact->value = '+7 (000) 000-00-00';
+        $contact->hours = 'Ежедневно с 08:00 до 20:00';
+        $this->em->persist($contact);
+        foreach (self::STEPS as $i => [$text, $icon]) {
+            $step = new TripStep();
+            $step->text = $text;
+            $step->icon = $icon;
+            $step->position = $i;
+            $this->em->persist($step);
+        }
+        array_map($this->em->persist(...), ContentBlock::defaults());
+    }
+
+    private function addPoint(Direction $direction, TransportType $transport): void
+    {
+        $i = $direction->index() * 3 + $transport->index();
+        $this->em->persist(new BoardingPoint($direction, $transport, [
+            ['Морской вокзал', 'Станция «Береговая»', 'Малый причал'][$transport->index()].', '.$direction->from,
+            ['ул. Морская', 'ул. Вокзальная', 'наб. Южная'][$transport->index()].', '.($i + 1),
+            'От остановки «Центр» на автобусе № '.(12 + $i).' до конечной. Следуйте к синему указателю у входа № '.($i + 1).'.',
+            'ул. Портовая, '.($i + 2),
+            'Круглосуточно, первый час бесплатно.',
+            (150 + $i * 50).' м',
+            'Въезд справа от шлагбаума. Идите по размеченной дорожке к терминалу.',
+            '',
+            '',
+        ]));
+    }
+
+    private function addVehicle(Direction $direction, TransportType $transport): void
+    {
+        [$name, $capacity] = self::VEHICLES[$transport->index()];
+        $vehicle = new Vehicle();
+        $vehicle->code = 'V'.$transport->index().$direction->index();
+        $vehicle->name = $name.' '.$direction->id;
+        $vehicle->transport = $transport;
+        $vehicle->capacity = $capacity;
+        $vehicle->directions->add($direction);
+        $this->em->persist($vehicle);
+        foreach (self::SLOTS as $time => $limit) {
+            $slot = new ScheduleSlot();
+            $slot->direction = $direction;
+            $slot->transport = $transport;
+            $slot->time = $time;
+            $slot->vehicle = $vehicle;
+            $slot->seatLimit = min($limit, $capacity);
+            $this->em->persist($slot);
+        }
+    }
+}

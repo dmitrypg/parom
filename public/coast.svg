@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 340" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#98d7fc" />
+      <stop offset=".68" stop-color="#fff5da" />
+    </linearGradient>
+    <linearGradient id="sea" x2=".12" y2="1">
+      <stop stop-color="#61c9df" />
+      <stop offset="1" stop-color="#1472a4" />
+    </linearGradient>
+    <linearGradient id="fog">
+      <stop stop-color="#ecf8ff" />
+      <stop offset=".33" stop-color="#e7f6ff" stop-opacity=".96" />
+      <stop offset=".65" stop-color="#effaff" stop-opacity="0" />
+    </linearGradient>
+    <path id="g" d="M0 0q11 -2 17 6q4 -11 18 -12q-13 4 -17 16q-8 -8 -18 -10" fill="#204766" />
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v340H0z" />
+  <circle cx="1195" cy="111" r="68" fill="#fff7d1" />
+  <path fill="#fff" opacity=".8" d="M520 93q110 -6 136 -13q25 -32 64 -19q22 -51 101 -20q22 -3 32 12l71 6l-150 6q-20 23 -115 26zM1234 83l127 -26q32 -45 94 -29v56z" />
+  <path fill="#97c5d7" d="M0 225L587 171l65 -6 94 -30 16 3 39 -8 19 9 58 10 151 42 195 -29 56 -22 88 4 72 -31v127H0" />
+  <path fill="#5297b7" d="M0 229l604 -32 80 -21 44 6 54 -11 120 25 93 23 218 -31 96 -29 50 -2 81 -32v100z" />
+  <path fill="#226786" d="M1190 218l126 -25 45 -18 50 -7 29 -15v70z" />
+  <g transform="translate(1344 128)">
+    <path fill="white" d="M0 54L5 0h11l6 54" />
+    <path fill="#e85720" d="M4 13h14l2 15H3zM0 0v-4h21V0zM1 -15l9 -7 10 7z" />
+    <path fill="#193953" d="M4 -4v-10h13v10zM9 49v-9h5v9" />
+  </g>
+  <path fill="url(#sea)" d="M0 214h1440v126H0z" />
+  <path d="M0 216h12l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M197 247h35l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M394 278h58l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M591 309h81l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M788 220h19l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M985 251h42l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M1182 282h65l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M1379 313h88l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M136 224h26l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M333 255h49l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M530 286h72l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M727 317h95l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M924 228h33l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M1121 259h56l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M1318 290h79l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M75 321h17l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M272 232h40l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M469 263h63l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M666 294h86l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M863 325h24l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M1060 236h47l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M1257 267h70l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M14 298h93l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M211 329h31l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M408 240h54l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M605 271h77l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M802 302h15l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M999 333h38l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M1196 244h61l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M1393 275h84l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M150 306h22l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M347 217h45l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M544 248h68l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M741 279h91l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M938 310h29l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M1135 221h52l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M1332 252h75l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M89 283h13l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M286 314h36l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M483 225h59l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M680 256h82l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M877 287h20l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M1074 318h43l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M1271 229h66l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M28 260h89l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M225 291h27l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M422 322h50l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M619 233h73l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M816 264h96l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M1013 295h34l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M1210 326h57l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M1407 237h80l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M164 268h18l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M361 299h41l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M558 330h64l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M755 241h87l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M952 272h25l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M1149 303h48l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M1346 334h71l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M103 245h94l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M300 276h32l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M497 307h55l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M694 218h78l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M891 249h16l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M1088 280h39l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M1285 311h62l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M42 222h85l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M239 253h23l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M436 284h46l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M633 315h69l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M830 226h92l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M1027 257h30l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M1224 288h53l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M1421 319h76l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M178 230h14l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M375 261h37l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M572 292h60l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M769 323h83l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M966 234h21l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M1163 265h44l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M1360 296h67l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M117 327h90l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M314 238h28l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M511 269h51l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M708 300h74l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M905 331h12l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M1102 242h35l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M1299 273h58l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M56 304h81l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M253 335h19l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M450 246h42l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M647 277h65l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M844 308h88l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M1041 219h26l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M1238 250h49l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M1435 281h72l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M192 312h95l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M389 223h33l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M586 254h56l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M783 285h79l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M980 316h17l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M1177 227h40l-24 1z" fill="#fff" opacity=".48" />
+  <path d="M1374 258h63l-24 2z" fill="#fff" opacity=".48" />
+  <path d="M131 289h86l-24 3z" fill="#fff" opacity=".48" />
+  <path d="M328 320h24l-24 0z" fill="#075181" opacity=".48" />
+  <path d="M525 231h47l-24 1z" fill="#fff" opacity=".48" />
+  <use href="#g" x="868" y="82" />
+  <use href="#g" transform="translate(790 103) scale(.67)" />
+  <use href="#g" transform="translate(914 48) scale(.54)" />
+  <path fill="url(#fog)" d="M0 0h1440v340H0z" />
+</svg>

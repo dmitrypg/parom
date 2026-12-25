@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Entity;
+
+use App\Domain\TicketStatus;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'ticket')]
+#[ORM\Index(columns: ['departure_id', 'status'])]
+#[ORM\Index(columns: ['email'])]
+class Ticket
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    public ?int $id = null;
+
+    #[ORM\Column(length: 13, unique: true)]
+    public string $number;
+
+    /** Content of the QR code. */
+    #[ORM\Column(length: 36, unique: true)]
+    public string $token;
+
+    /** Set by the client, makes a repeated request return the same ticket. */
+    #[ORM\Column(length: 36, unique: true)]
+    public string $requestId;
+
+    /** Null when the passenger has no email or the storage time is over. */
+    #[ORM\Column(length: 180, nullable: true)]
+    public ?string $email = null;
+
+    /** Null until the owner of the email signs in for the first time. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public ?Client $client = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    public Departure $departure;
+
+    #[ORM\Column]
+    public int $passengers;
+
+    /** @var list<int> kept after cancellation, current occupancy is in occupied_seat */
+    #[ORM\Column(type: Types::JSON)]
+    public array $seats;
+
+    #[ORM\Column]
+    public int $boarded = 0;
+
+    #[ORM\Column]
+    public int $absent = 0;
+
+    #[ORM\Column(length: 20)]
+    public TicketStatus $status = TicketStatus::Valid;
+
+    /** Employee who made out the ticket. Null for a ticket booked by the passenger. */
+    #[ORM\ManyToOne]
+    public ?User $issuer = null;
+
+    #[ORM\ManyToOne]
+    public ?SeatHold $hold = null;
+
+    #[ORM\Column(length: 60)]
+    public string $source;
+
+    #[ORM\ManyToOne]
+    public ?Departure $offer = null;
+
+    #[ORM\Column]
+    public \DateTimeImmutable $createdAt;
+
+    public function __construct()
+    {
+        $this->createdAt = new \DateTimeImmutable();
+    }
+
+    /** A passenger can be marked absent only when the boarding goes on. */
+    public function canMissBoarding(Settings $settings): bool
+    {
+        return $this->status->isLive() && $this->boarded < $this->passengers
+            && ($this->boarded > 0 || $this->departure->bookingClosesAt($settings) <= new \DateTimeImmutable());
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(bool $maskEmail = true): array
+    {
+        return [
+            'key' => $this->departure->key(),
+            'd' => $this->departure->date,
+            'r' => $this->departure->direction->index(),
+            'v' => $this->departure->transport->index(),
+            'time' => $this->departure->time,
+            'n' => $this->passengers,
+            'email' => $maskEmail ? self::mask($this->email) : $this->email,
+            'id' => $this->number,
+            'token' => $this->token,
+            'seats' => $this->seats,
+            'used' => $this->boarded,
+            'absent' => $this->absent,
+            'status' => $this->status->label(),
+            'source' => $this->source,
+            'offer' => $this->offer?->key(),
+        ];
+    }
+
+    public static function mask(?string $email): string
+    {
+        return null === $email ? '' : mb_substr($email, 0, 1).'***@'.substr($email, strrpos($email, '@') + 1);
+    }
+}

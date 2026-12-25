@@ -1,0 +1,12 @@
+# The documentation is open only in demo mode.
+app.swagger_ui:
+    path: /api/doc
+    methods: GET
+    defaults: { _controller: nelmio_api_doc.controller.swagger_ui }
+    condition: "env('APP_DEMO') == '1'"
+
+app.swagger:
+    path: /api/doc.json
+    methods: GET
+    defaults: { _controller: nelmio_api_doc.controller.swagger }
+    condition: "env('APP_DEMO') == '1'"

@@ -1,0 +1,28 @@
+nelmio_api_doc:
+    html_config:
+        assets_mode: bundle
+    documentation:
+        info:
+            title: Пролив API
+            version: 1.0.0
+            description: |
+                Бронирование мест на рейсы Керчь — Тамань.
+
+                **Вход.** Получите картинку в `POST /captcha`, затем войдите. Полученный token укажите в кнопке Authorize.
+                Клиент: `POST /auth/code`, потом `POST /auth/code/login`.
+                Сотрудник: `POST /auth/password/login`. Администратору этот запрос отправляет код,
+                его нужно передать в `POST /auth/code/login` с `portal: staff`.
+                В тестовом режиме клиент указывает адрес `@example.test`, а код приходит в ответе.
+
+                **Время.** `date` и `time` заданы по Москве, остальные отметки времени в UTC.
+
+                **Ошибки.** Причина всегда в поле `error`.
+        servers:
+            - { url: / }
+        components:
+            securitySchemes:
+                Bearer: { type: http, scheme: bearer }
+        security:
+            - Bearer: []
+    areas:
+        path_patterns: ['^/api/v1/']

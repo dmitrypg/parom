@@ -1,0 +1,15 @@
+# MySQL in Docker, an alternative to bin/mysql-dev. The port and the login are the same.
+services:
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: proliv
+      MYSQL_USER: proliv
+      MYSQL_PASSWORD: proliv
+      MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    ports: ['127.0.0.1:3307:3306']
+    volumes: ['database:/var/lib/mysql']
+
+volumes:
+  database:

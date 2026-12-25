@@ -23,8 +23,7 @@ final class SiteController extends AbstractController
     #[Route('/documents/{position<\d+>}/{version<\d+>}.pdf', methods: 'GET')]
     public function document(int $position, EntityManagerInterface $em): Response
     {
-        $content = $em->find(SiteDocument::class, $position)?->content
-            ?? throw $this->createNotFoundException();
+        $content = $em->find(SiteDocument::class, $position)?->content ?? throw $this->createNotFoundException();
 
         return new Response(\is_resource($content) ? stream_get_contents($content) : $content, headers: ['Content-Type' => 'application/pdf']);
     }

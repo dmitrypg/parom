@@ -85,6 +85,11 @@ class Ticket
             && ($this->boarded > 0 || $this->departure->bookingClosesAt($settings) <= new \DateTimeImmutable());
     }
 
+    public function isCancellable(Settings $settings): bool
+    {
+        return TicketStatus::Valid === $this->status && $this->departure->bookingClosesAt($settings) > new \DateTimeImmutable();
+    }
+
     /** @return array<string, mixed> */
     public function toArray(bool $maskEmail = true): array
     {

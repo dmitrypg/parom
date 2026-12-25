@@ -4,9 +4,7 @@ namespace App\Api;
 
 use App\Domain\Actor;
 use App\Domain\Availability;
-use App\Domain\DepartureStatus;
 use App\Domain\Moscow;
-use App\Domain\TicketStatus;
 use App\Entity\BoardingEvent;
 use App\Entity\BoardingPoint;
 use App\Entity\Client;
@@ -31,12 +29,11 @@ use App\Service\SiteContent;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-/** State of the screen. The interface replaces its whole state with each response. */
+/** State of the administrator panel. The interface replaces its whole state with each response. */
 final readonly class ViewBuilder
 {
     private const int MAX_PERIOD_DAYS = 31;
     private const int LOG_ROWS = 500;
-    private const int PASSENGER_TICKETS = 200;
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -83,21 +80,16 @@ final readonly class ViewBuilder
             'tickets' => [],
             'desk' => null,
         ];
-        if ($actor->isEmployee() && $request->bool('desk')) {
+        if ($actor->isAdmin() && $request->bool('desk')) {
             $view = $this->desk($actor, $request, $settings) + $view;
-        } elseif ($actor->client) {
-            $view['tickets'] = array_map(static fn (Ticket $t) => $t->toArray() + ['cancellable' => TicketStatus::Valid === $t->status && $t->departure->bookingClosesAt($settings) > new \DateTimeImmutable()], $this->em->createQuery(
-                'SELECT t, d, o FROM App\Entity\Ticket t JOIN t.departure d LEFT JOIN t.offer o WHERE t.client = :client ORDER BY t.id DESC',
-            )->setParameter('client', $actor->client)->setMaxResults(self::PASSENGER_TICKETS)->getResult());
         }
 
         return $view;
     }
 
-    /** @return array{desk: array<string, mixed>, tickets?: list<array<string, mixed>>} */
+    /** @return array{desk: array<string, mixed>, tickets: list<array<string, mixed>>} */
     private function desk(Actor $actor, Payload $request, Settings $settings): array
     {
-        $admin = $actor->isAdmin();
         $from = $request->date('d');
         $to = $request->has('end') ? $request->date('end') : $from;
         $days = (strtotime($to) - strtotime($from)) / 86400;
@@ -105,11 +97,11 @@ final readonly class ViewBuilder
         $direction = $request->bool('allR') ? null : $request->direction();
         $transport = $request->bool('allV') ? null : $request->transport();
 
-        $list = array_filter($this->availability->forPeriod($from, $to), static function (Availability $a) use ($actor, $admin, $direction, $transport) {
+        $list = array_filter($this->availability->forPeriod($from, $to), static function (Availability $a) use ($actor, $direction, $transport) {
             $d = $a->departure;
 
             return (null === $direction || $d->direction->index() === $direction) && (null === $transport || $d->transport->index() === $transport)
-                && $actor->covers($d) && ($admin || DepartureStatus::Draft !== $d->status);
+                && $actor->covers($d);
         });
         $ids = array_keys($list);
         /** @var list<Ticket> $tickets */
@@ -135,10 +127,7 @@ final readonly class ViewBuilder
                 'v' => $r->transport?->index() ?? -1,
                 'limit' => $r->seatLimit,
             ], $this->em->getRepository(LimitRule::class)->findBy([], ['id' => 'ASC'])),
-            'holds' => array_values(array_map(
-                self::holdToArray(...),
-                array_filter($holds, static fn (SeatHold $h) => $admin || $h->employee->id === $actor->userId),
-            )),
+            'holds' => array_map(self::holdToArray(...), $holds),
             'events' => array_map(static fn (BoardingEvent $e) => [
                 'actor' => $actor->nameOf($e->employee),
                 'at' => Moscow::millis($e->createdAt),
@@ -147,23 +136,14 @@ final readonly class ViewBuilder
                 'n' => $e->passengers,
                 'key' => $e->ticket->departure->key(),
             ], $events),
-            'sources' => $admin ? $settings->sources : $settings->officeSources(),
-            'records' => array_map(static fn (Ticket $t) => array_diff_key($t->toArray(!$admin), ['token' => true]) + [
+            'sources' => $settings->sources,
+            'records' => array_map(static fn (Ticket $t) => array_diff_key($t->toArray(false), ['token' => true]) + [
                 'issuer' => $t->issuer ? $actor->nameOf($t->issuer) : null,
                 'at' => Moscow::millis($t->createdAt),
                 'missable' => $t->canMissBoarding($settings),
             ], $tickets),
-            'found' => $this->findByEmail($tickets, $request->string('find', 180)),
             'rights' => $actor->rights(),
-            'staff' => [],
-            'templates' => [],
-            'queue' => [],
-            'messages' => [],
-            'accounts' => new \stdClass(),
         ];
-        if (!$admin) {
-            return ['desk' => $desk];
-        }
 
         $desk['templates'] = array_map(
             self::templateToArray(...),
@@ -209,20 +189,6 @@ final readonly class ViewBuilder
                 ),
             ),
         ];
-    }
-
-    /**
-     * The staff portal shows only a part of an email, so the search runs here.
-     *
-     * @param list<Ticket> $tickets
-     *
-     * @return list<string> ticket numbers
-     */
-    private function findByEmail(array $tickets, string $email): array
-    {
-        $found = array_filter($tickets, static fn (Ticket $t) => '' !== $email && $t->email === mb_strtolower($email));
-
-        return array_values(array_map(static fn (Ticket $t) => $t->number, $found));
     }
 
     /**

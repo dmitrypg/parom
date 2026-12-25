@@ -26,12 +26,6 @@ final readonly class Payload
         return new self($data);
     }
 
-    /** @param array<string, mixed> $values */
-    public function with(array $values): self
-    {
-        return new self($values + $this->data);
-    }
-
     public function has(string $name): bool
     {
         return isset($this->data[$name]);

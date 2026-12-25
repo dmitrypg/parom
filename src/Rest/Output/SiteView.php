@@ -17,6 +17,8 @@ final readonly class SiteView
     public function __construct(
         #[OA\Property(description: 'Тестовый режим, билеты не действуют')]
         public bool $demo,
+        #[OA\Property(description: 'Письма отправляются. false: почта не подключена, письма копятся в очереди')]
+        public bool $mailEnabled,
         public string $ticketTitle,
         #[OA\Property(description: 'Первый телефон из GET /content', deprecated: true)]
         public string $phone,

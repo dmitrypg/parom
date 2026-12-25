@@ -32,8 +32,10 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import SmartCaptcha from "./Captcha";
-import { routes, types, initial, date, uid, live } from "./lib/trips.js";
-const icons = [Ship, TrainFront, Sailboat],
+import adminApi from "./api/admin";
+import restApi from "./api/rest";
+import { routes, types, kinds, initial, date, uid, live } from "./lib/trips.js";
+const icons = { ferry: Ship, train: TrainFront, boat: Sailboat },
   fmt = (d) =>
     new Date(d + "T12:00").toLocaleDateString("ru", {
       day: "numeric",
@@ -135,7 +137,7 @@ function Camera({ read }) {
 export default function App({ portal = "passenger" }) {
   const service = portal !== "passenger",
     staffMode = portal === "staff",
-    endpoint = service ? "/" + portal + "/trip-api" : "/trip-api";
+    [api] = useState(() => (portal === "admin" ? adminApi : restApi(portal)));
   const [s, S] = useState({ ...initial(), rows: [], email: "", role: "" }),
     [d, D] = useState(""),
     [r, R] = useState(0),
@@ -171,7 +173,7 @@ export default function App({ portal = "passenger" }) {
     dateInput = useRef(),
     // Booking that waits for the code from the letter.
     pending = useRef(null);
-  const point = s.points[r * 3 + v],
+  const point = s.points[r * types.length + v],
     f = s.rows.find((x) => x.time === time),
     alt = s.rows.find((x) => x.time > time && x.free >= n),
     admin = portal === "admin" && !!s.role;
@@ -200,31 +202,22 @@ export default function App({ portal = "passenger" }) {
     }
     const i = ++serial.current;
     try {
-      let res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            a,
-            d,
-            r,
-            v,
-            n,
-            email,
-            terms,
-            policy,
-            captcha: captcha
-              ? { id: captcha.id, answer: captcha.answer }
-              : null,
-            source,
-            version: s.docs
-              .slice(0, 2)
-              .map((x) => x[2])
-              .join(),
-            ...extra,
-          }),
-        }),
-        x = await res.json();
-      if (x.error) throw Error(x.error);
+      const x = await api(a, {
+        d,
+        r,
+        v,
+        n,
+        email,
+        terms,
+        policy,
+        captcha: captcha ? { id: captcha.id, answer: captcha.answer } : null,
+        source,
+        version: s.docs
+          .slice(0, 2)
+          .map((x) => x[2])
+          .join(),
+        ...extra,
+      });
       if (i === serial.current) {
         S(x); if (x.testEmail && !service) E(x.testEmail);
         if (x.email && !x.role)
@@ -251,7 +244,7 @@ export default function App({ portal = "passenger" }) {
         }
       }
       if (["code", "password"].includes(a)) C(false);
-      if (write && a === "book") await call("read");
+      if (write && (a === "book" || e.signedOut)) await call("read");
     } finally {
       if (write) {
         lock.current = false;
@@ -330,14 +323,7 @@ export default function App({ portal = "passenger" }) {
   async function refresh() {
     const seq = ++challengeSeq.current;
     try {
-      let x = await (
-        await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ d, r, v, a: "challenge", purpose }),
-        })
-      ).json();
-      if (x.error) throw Error(x.error);
+      const x = await api("challenge", { d, r, v, purpose });
       if (seq === challengeSeq.current)
         C({ ...x.challenge, purpose, answer: "" });
     } catch (e) {
@@ -422,7 +408,7 @@ export default function App({ portal = "passenger" }) {
         <b>Вид транспорта</b>
         <div className="options transport">
           {types.map((x, i) => {
-            let Icon = icons[i];
+            let Icon = icons[kinds[i]];
             return (
               <button
                 key={x}
@@ -1131,8 +1117,8 @@ export default function App({ portal = "passenger" }) {
                 {s.preview && " · ДЕМО · Не для проезда"}
               </b>
               {ticket(item)}
-              <p>{s.points[item.r * 3 + item.v].slice(0, 2).join(" · ")}</p>
-              <p>Прибытие — {s.points[(1 - item.r) * 3 + item.v][0]}</p>
+              <p>{s.points[item.r * types.length + item.v].slice(0, 2).join(" · ")}</p>
+              <p>Прибытие — {s.points[(1 - item.r) * types.length + item.v][0]}</p>
               <p>
                 {[item.source, item.email].filter(Boolean).join(" · ")}
               </p>

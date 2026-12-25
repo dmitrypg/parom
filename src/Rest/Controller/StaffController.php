@@ -27,6 +27,7 @@ use App\Rest\Output\StaffOverviewView;
 use App\Rest\Output\TicketView;
 use App\Security\Voter\RightVoter;
 use App\Service\AvailabilityCalculator;
+use App\Service\SettingsProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use OpenApi\Attributes as OA;
@@ -49,6 +50,7 @@ final class StaffController extends AbstractController
     public function __construct(
         private readonly Gateway $gateway,
         private readonly EntityManagerInterface $em,
+        private readonly SettingsProvider $settings,
         private readonly AvailabilityCalculator $availability,
     ) {
     }
@@ -94,9 +96,10 @@ final class StaffController extends AbstractController
     ): JsonResponse {
         $criteria = ['departure' => array_keys($this->visible($query))] + (null === $email ? [] : ['email' => mb_strtolower($email)]);
         $employee = $this->gateway->employee();
+        $settings = $this->settings->get();
 
         return $this->json(array_map(
-            static fn (Ticket $t) => TicketView::from($t, $employee, withToken: false),
+            static fn (Ticket $t) => TicketView::from($t, $settings, $employee, withToken: false),
             $this->em->getRepository(Ticket::class)->findBy($criteria, ['id' => 'DESC']),
         ));
     }
@@ -116,7 +119,7 @@ final class StaffController extends AbstractController
             'hold' => $input->holdId ?? '',
         ]);
 
-        return $this->json(TicketView::from($result->entity, $this->gateway->employee()), 201);
+        return $this->json(TicketView::from($result->entity, $this->settings->get(), $this->gateway->employee()), 201);
     }
 
     #[Route('/tickets/check', methods: 'POST')]
@@ -124,7 +127,7 @@ final class StaffController extends AbstractController
     #[OA\Response(response: 200, description: 'Билет действителен', content: new Model(type: TicketView::class))]
     public function check(#[MapRequestPayload] TokenInput $input): JsonResponse
     {
-        return $this->json(TicketView::from($this->gateway->run($this->gateway->employee(), 'check', ['token' => $input->token])->entity, $this->gateway->employee()));
+        return $this->json(TicketView::from($this->gateway->run($this->gateway->employee(), 'check', ['token' => $input->token])->entity, $this->settings->get(), $this->gateway->employee()));
     }
 
     #[Route('/tickets/board', methods: 'POST')]
@@ -136,7 +139,7 @@ final class StaffController extends AbstractController
             'token' => $input->token, 'n' => $input->passengers, 'used' => $input->seenBoarded,
         ]);
 
-        return $this->json(TicketView::from($result->entity, $this->gateway->employee()));
+        return $this->json(TicketView::from($result->entity, $this->settings->get(), $this->gateway->employee()));
     }
 
     #[Route('/tickets/{number}/resend', methods: 'POST')]

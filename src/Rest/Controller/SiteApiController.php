@@ -20,6 +20,7 @@ use App\Rest\Output\Reference;
 use App\Rest\Output\SiteView;
 use App\Rest\Output\TransportView;
 use App\Service\AvailabilityCalculator;
+use App\Service\Notifier;
 use App\Service\SettingsProvider;
 use App\Service\SiteContent;
 use Doctrine\ORM\EntityManagerInterface;
@@ -44,6 +45,7 @@ final class SiteApiController extends AbstractController
         private readonly SettingsProvider $settings,
         private readonly AvailabilityCalculator $availability,
         private readonly SiteContent $content,
+        private readonly Notifier $notifier,
     ) {
     }
 
@@ -58,7 +60,7 @@ final class SiteApiController extends AbstractController
         $all = fn (string $class, array $order) => $this->em->getRepository($class)->findBy([], $order);
 
         return $this->json(new SiteView(
-            $demo, $settings->ticketTitle, $phone->value ?? '', $phone->hours ?? '', $settings->maxGroup,
+            $demo, $this->notifier->isDeliveryEnabled(), $settings->ticketTitle, $phone->value ?? '', $phone->hours ?? '', $settings->maxGroup,
             array_map(static fn (TripStep $s) => $s->text, $this->content->steps()), $settings->sources,
             array_map(Reference::from(...), $all(Direction::class, ['id' => 'ASC'])),
             array_map(Reference::from(...), $all(TransportType::class, ['id' => 'ASC'])),

@@ -1,6 +1,12 @@
-// The indexes match App\Domain\Network.
-export const routes = ["Керчь — Тамань", "Тамань — Керчь"],
-  types = ["Паром", "Электропоезд", "Катер"];
+// Values before the first response. The administrator panel always uses them, the indexes match App\Domain\Network.
+export let routes = ["Керчь — Тамань", "Тамань — Керчь"],
+  types = ["Паром", "Электропоезд", "Катер"],
+  kinds = ["ferry", "train", "boat"];
+export function setNetwork(directions, transports) {
+  routes = directions.map((x) => x.name);
+  types = transports.map((x) => x.name);
+  kinds = transports.map((x) => x.icon);
+}
 export const date = (n = 0) =>
   new Date(Date.now() + 10800000 + n * 86400000).toISOString().slice(0, 10);
 // crypto.randomUUID is available only on HTTPS and localhost.

@@ -1349,7 +1349,7 @@ export default function Desk({
                     rows={records
                       .filter(
                         (x) =>
-                          desk.found.includes(x.id) ||
+                          desk.found?.includes(x.id) ||
                           (x.id + x.email)
                             .toLowerCase()
                             .includes(term.trim().toLowerCase()),

@@ -8,6 +8,7 @@ use App\Rest\Input\BookingInput;
 use App\Rest\Input\ResendInput;
 use App\Rest\Output\ErrorView;
 use App\Rest\Output\TicketView;
+use App\Service\SettingsProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use OpenApi\Attributes as OA;
@@ -27,6 +28,7 @@ final class PassengerController extends AbstractController
     public function __construct(
         private readonly Gateway $gateway,
         private readonly EntityManagerInterface $em,
+        private readonly SettingsProvider $settings,
     ) {
     }
 
@@ -42,7 +44,7 @@ final class PassengerController extends AbstractController
             'source' => $input->point,
         ]);
 
-        return $this->json(TicketView::from($result->entity), 201);
+        return $this->json(TicketView::from($result->entity, $this->settings->get()), 201);
     }
 
     #[Route('/tickets', methods: 'GET')]
@@ -50,9 +52,10 @@ final class PassengerController extends AbstractController
     #[OA\Response(response: 200, description: 'Последние 200 билетов', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: TicketView::class))))]
     public function list(): JsonResponse
     {
+        $settings = $this->settings->get();
         $tickets = $this->em->getRepository(Ticket::class)->findBy(['client' => $this->gateway->user()->client], ['id' => 'DESC'], 200);
 
-        return $this->json(array_map(static fn (Ticket $t) => TicketView::from($t), $tickets));
+        return $this->json(array_map(static fn (Ticket $t) => TicketView::from($t, $settings), $tickets));
     }
 
     #[Route('/tickets/{number}', methods: 'GET')]
@@ -64,7 +67,7 @@ final class PassengerController extends AbstractController
         $ticket = $this->em->getRepository(Ticket::class)->findOneBy(['number' => $number, 'client' => $this->gateway->user()->client])
             ?? throw $this->createNotFoundException('Билет не найден');
 
-        return $this->json(TicketView::from($ticket));
+        return $this->json(TicketView::from($ticket, $this->settings->get()));
     }
 
     #[Route('/tickets/{number}', methods: 'DELETE')]
@@ -100,7 +103,7 @@ final class PassengerController extends AbstractController
         $key = $ticket->offer?->key() ?? $ticket->departure->key();
         $result = $this->gateway->run($actor, 'move', ['id' => $number, 'key' => $key]);
 
-        return $this->json(TicketView::from($result->entity), 201);
+        return $this->json(TicketView::from($result->entity, $this->settings->get()), 201);
     }
 
     #[Route('/tickets/{number}/offer', methods: 'DELETE')]

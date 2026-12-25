@@ -4,6 +4,7 @@ namespace App\Rest\Output;
 
 use App\Domain\Actor;
 use App\Domain\TicketStatus;
+use App\Entity\Settings;
 use App\Entity\Ticket;
 use OpenApi\Attributes as OA;
 
@@ -32,17 +33,21 @@ final readonly class TicketView
         public ?string $issuer,
         #[OA\Property(description: 'Предложенный перенос')]
         public ?DepartureInfo $offer,
+        #[OA\Property(description: 'Клиент ещё может отменить бронь. Сотруднику всегда false')]
+        public bool $canCancel,
+        #[OA\Property(description: 'Сотрудник может отметить неявку. Клиенту всегда false')]
+        public bool $canMarkAbsence,
         public \DateTimeImmutable $createdAt,
     ) {
     }
 
     /** @param Actor|null $employee who gets the ticket, null for the passenger */
-    public static function from(Ticket $t, ?Actor $employee = null, bool $withToken = true): self
+    public static function from(Ticket $t, Settings $settings, ?Actor $employee = null, bool $withToken = true): self
     {
         return new self(
             $t->number, $withToken ? $t->token : null, null === $t->email ? null : Ticket::mask($t->email), DepartureInfo::from($t->departure),
             $t->passengers, $t->seats, $t->boarded, $t->absent, $t->status, $t->source, $employee && $t->issuer ? $employee->nameOf($t->issuer) : null,
-            $t->offer ? DepartureInfo::from($t->offer) : null, $t->createdAt,
+            $t->offer ? DepartureInfo::from($t->offer) : null, !$employee && $t->isCancellable($settings), $employee && $t->canMissBoarding($settings), $t->createdAt,
         );
     }
 }

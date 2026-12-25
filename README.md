@@ -62,7 +62,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 | | Тестовый режим, `APP_DEMO=1` | Рабочий режим, `APP_DEMO=0` |
 |---|---|---|
-| Пассажир | тестовый адрес назначает сервер, код виден на экране | своя почта, код из письма |
+| Пассажир | тестовый адрес назначает страница, код виден на экране | своя почта, код из письма |
 | Сотрудник | `admin@admin.ru` и пароль кабинета | почта и пароль |
 | Администратор, владелец | `admin@admin.ru` и пароль кабинета | почта и пароль, затем код из письма |
 
@@ -74,14 +74,16 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 | Папка | Содержимое |
 |---|---|
-| `src/Controller` | Страницы и JSON API `/trip-api`, `/staff/trip-api`, `/admin/trip-api` |
+| `src/Controller` | Страницы и JSON API панели администратора `/admin/trip-api` |
 | `src/Api` | Разбор запроса, права на действия, ответ для интерфейса |
-| `src/Rest` | REST API `/api/v1` |
+| `src/Rest` | REST API `/api/v1` для сайта, кабинета сотрудника и внешних программ |
 | `src/Service` | Бронирование, резервы, расписание, лимиты, вход |
 | `src/Entity`, `src/Migrations` | Таблицы PostgreSQL |
-| `assets` | Интерфейс на React |
+| `assets` | Интерфейс на React, запросы к API в `assets/api` |
 
-Интерфейс на React работает через один адрес портала, поле `a` задаёт действие. Формат ответа взят из прототипа. Для внешних программ есть REST API, правила и блокировки у них общие (`src/Api/ApiHandler.php`).
+Сайт `/` и кабинет сотрудника `/staff` работают через REST API (`assets/api/rest.js`). Токен страница хранит в `localStorage` один час, выход завершает сеансы на всех устройствах.
+
+Панель `/admin` пока работает через `/admin/trip-api` (`assets/api/admin.js`): адрес один, поле `a` задаёт действие. Её заменит EasyAdmin. Правила и блокировки у обоих API общие (`src/Api/ApiHandler.php`).
 
 ### REST API и Swagger
 

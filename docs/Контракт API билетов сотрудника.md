@@ -70,6 +70,8 @@
     "source": "Сайт",
     "issuer": null,
     "offer": null,
+    "canCancel": false,
+    "canMarkAbsence": false,
     "createdAt": "2026-12-25T09:20:00+00:00"
   }
 ]
@@ -85,7 +87,7 @@
 | Поездка | `departure.date`, `time`, `direction.name`, `transport.name` |
 | Посадка «0 / 1» | `boarded` / `passengers`; если `absent` больше 0, «Не пришли: 1» |
 | Статус | `status`, подписи ниже |
-| Действия | «Отправить ещё раз», если билет действует и почта указана; «Неявка», если посадка началась и прошли не все |
+| Действия | «Отправить ещё раз», если билет действует и почта указана; «Неявка», если `canMarkAbsence` равно `true` |
 
 ### Остальные поля
 
@@ -97,6 +99,8 @@
 | `issuer` | кто оформил; `null` – пассажир сам на сайте |
 | `email` | `null`, если билет оформлен без почты |
 | `offer` | рейс, на который предложен перенос, или `null` |
+| `canMarkAbsence` | `true` – показываем кнопку «Неявка» |
+| `canCancel` | для клиента; сотруднику всегда `false` |
 
 ### Статусы
 
@@ -166,6 +170,8 @@
   "source": "Касса",
   "issuer": "staff@example.test",
   "offer": null,
+  "canCancel": false,
+  "canMarkAbsence": false,
   "createdAt": "2026-12-25T10:52:00+00:00"
 }
 ```

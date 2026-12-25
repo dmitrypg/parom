@@ -121,6 +121,8 @@
   "source": "Сайт",
   "issuer": null,
   "offer": null,
+  "canCancel": true,
+  "canMarkAbsence": false,
   "createdAt": "2026-12-25T09:30:00+00:00"
 }
 ```
@@ -133,6 +135,8 @@
 | `passengers` | сколько человек в билете, без неявившихся |
 | `boarded`, `absent` | сколько прошло посадку и сколько не явилось |
 | `offer` | рейс, на который предлагают перенести, или `null` |
+| `canCancel` | `true` – показываем кнопку «Отменить» |
+| `canMarkAbsence` | для сотрудника; клиенту всегда `false` |
 
 ### Ошибки
 

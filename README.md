@@ -112,14 +112,17 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 ## Рабочий сервер
 
+Проект на сервере лежит в git, обновляет его `deploy.sh`:
+
 ```bash
-composer install --no-dev --optimize-autoloader
-npm ci && npm run build
-APP_ENV=prod bin/console doctrine:migrations:migrate -n
-APP_ENV=prod bin/console assets:install public
-APP_ENV=prod bin/console cache:clear
+npm run build                                  # если меняли assets
+git add -A && git commit && git push
+ssh myrus /var/www/proliv/deploy.sh
 ```
 
-Ключи токенов: `bin/console lexik:jwt:generate-keypair --skip-if-exists`, на каждом сервере свои.
+Скрипт забирает `main` через `git pull`, ставит зависимости (`composer install`), чистит кеш, делает копию базы, накатывает миграции и перезапускает PHP и фоновый обработчик. При ошибке останавливается.
 
-Корень сайта: `public/`. Обработчик `messenger:consume` запускайте через systemd или Supervisor с перезапуском.
+- Собранный интерфейс `public/build` храним в git, поэтому Node.js серверу не нужен.
+- Настройки сервера лежат в `.env.local`, ключи токенов в `config/jwt`. В git их нет, у каждого сервера они свои.
+- Копии базы: `/root/backup-proliv`, десять последних.
+- Корень сайта: `public/`. Обработчик `messenger:consume` работает как служба `proliv-worker`.

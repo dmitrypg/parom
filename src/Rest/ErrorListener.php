@@ -5,6 +5,7 @@ namespace App\Rest;
 use App\Api\ActionLimiter;
 use App\Exception\ApiException;
 use App\Rest\Output\ErrorView;
+use Doctrine\DBAL\Exception\DriverException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -40,6 +41,10 @@ final readonly class ErrorListener
             $status = $e->getStatusCode();
             $headers = $e->getHeaders();
             $error = $this->describe($e);
+        } elseif ($e instanceof DriverException && str_starts_with((string) $e->getSQLState(), '22')) {
+            // PostgreSQL rejects a value that does not fit the column, for example a too big id.
+            $status = 422;
+            $error = new ErrorView('Проверьте данные');
         } else {
             // The other listeners log the exception. The debug page is more useful in development.
             if ($this->debug) {

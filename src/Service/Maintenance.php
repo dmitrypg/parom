@@ -66,11 +66,11 @@ final readonly class Maintenance
     {
         $before = Moscow::today(-max(1, $this->retentionDays));
         $this->connection->executeStatement(
-            "UPDATE notification n JOIN ticket t ON t.id = n.ticket_id JOIN departure d ON d.id = t.departure_id SET n.recipient = '' WHERE d.service_date < ? AND n.recipient <> ''",
+            "UPDATE notification n SET recipient = '' FROM ticket t JOIN departure d ON d.id = t.departure_id WHERE t.id = n.ticket_id AND d.service_date < ? AND n.recipient <> ''",
             [$before],
         );
         $this->connection->executeStatement(
-            'UPDATE ticket t JOIN departure d ON d.id = t.departure_id SET t.email = NULL, t.client_id = NULL WHERE d.service_date < ? AND t.email IS NOT NULL',
+            'UPDATE ticket t SET email = NULL, client_id = NULL FROM departure d WHERE d.id = t.departure_id AND d.service_date < ? AND t.email IS NOT NULL',
             [$before],
         );
     }

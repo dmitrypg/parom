@@ -40,7 +40,8 @@ final readonly class Payload
     public function string(string $name, int $max = 160, string $default = ''): string
     {
         $value = $this->data[$name] ?? $default;
-        ApiException::unless(\is_string($value) && mb_strlen($value) <= $max, self::INVALID);
+        // PostgreSQL does not store the zero character.
+        ApiException::unless(\is_string($value) && mb_strlen($value) <= $max && !str_contains($value, "\0"), self::INVALID);
 
         return trim($value);
     }

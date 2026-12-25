@@ -21,6 +21,8 @@ use Doctrine\Persistence\ManagerRegistry;
 final readonly class Transaction
 {
     private const int ATTEMPTS = 3;
+    /** Any number, the same for all transactions of the project. */
+    private const int LOCK = 1;
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -38,7 +40,7 @@ final readonly class Transaction
      */
     public function shared(callable $dates, callable $callback): mixed
     {
-        return $this->run('SHARE', $callback, true, $dates);
+        return $this->run('pg_advisory_xact_lock_shared', $callback, true, $dates);
     }
 
     /**
@@ -50,10 +52,10 @@ final readonly class Transaction
      */
     public function exclusive(callable $callback, bool $commit = true): mixed
     {
-        return $this->run('UPDATE', $callback, $commit);
+        return $this->run('pg_advisory_xact_lock', $callback, $commit);
     }
 
-    private function run(string $mode, callable $callback, bool $commit, ?callable $dates = null): mixed
+    private function run(string $lock, callable $callback, bool $commit, ?callable $dates = null): mixed
     {
         for ($attempt = 1;; ++$attempt) {
             $connection = $this->em->getConnection();
@@ -61,16 +63,18 @@ final readonly class Transaction
             $connection->beginTransaction();
             try {
                 $this->em->clear();
+                // Waiting transactions keep their order, so a flow of bookings cannot hold back a change of the schedule.
+                $connection->executeStatement("SELECT $lock(".self::LOCK.')');
                 ApiException::unless(
-                    false !== $connection->fetchOne("SELECT id FROM settings WHERE id = ? FOR $mode", [Settings::ID]),
+                    false !== $connection->fetchOne('SELECT id FROM settings WHERE id = ?', [Settings::ID]),
                     'Сервис не настроен. Выполните app:install',
                 );
                 $locked = array_unique(array_filter($dates ? $dates() : []));
                 sort($locked);
                 foreach ($locked as $date) {
-                    // The update clause takes the exclusive lock at once. INSERT IGNORE takes a shared one and causes deadlocks.
+                    // The update clause locks the row of the date even when it already exists.
                     $connection->executeStatement(
-                        'INSERT INTO service_day (service_date) VALUES (?) ON DUPLICATE KEY UPDATE service_date = service_date',
+                        'INSERT INTO service_day (service_date) VALUES (?) ON CONFLICT (service_date) DO UPDATE SET service_date = EXCLUDED.service_date',
                         [$date],
                     );
                 }

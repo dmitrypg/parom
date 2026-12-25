@@ -5,11 +5,15 @@ messenger:
     transports:
         async:
             dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            # The worker checks the queue every second. LISTEN/NOTIFY needs a trigger that migrations do not create.
+            options: { use_notify: false }
             retry_strategy:
                 max_retries: 4
                 delay: 60000
                 multiplier: 2
-        failed: 'doctrine://default?queue_name=failed&auto_setup=0'
+        failed:
+            dsn: 'doctrine://default?queue_name=failed&auto_setup=0'
+            options: { use_notify: false }
 
     routing:
         App\Message\SendNotification: async

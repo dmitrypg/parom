@@ -245,7 +245,7 @@ final readonly class ApiHandler
     private function claimRequest(string $action, string $requestId, Actor $actor): bool
     {
         return 1 === $this->em->getConnection()->executeStatement(
-            'INSERT IGNORE INTO processed_operation (hash, created_at) VALUES (?, ?)',
+            'INSERT INTO processed_operation (hash, created_at) VALUES (?, ?) ON CONFLICT DO NOTHING',
             [hash('sha256', $actor->email.'|'.$action.'|'.$requestId), gmdate('Y-m-d H:i:s')],
         );
     }

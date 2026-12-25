@@ -232,7 +232,10 @@ final readonly class Authentication
     private function countFailure(User $user): void
     {
         $this->em->getConnection()->executeStatement(
-            'UPDATE user SET locked_until = IF(failed_logins + 1 >= ?, ?, NULL), failed_logins = IF(failed_logins + 1 >= ?, 0, failed_logins + 1) WHERE id = ?',
+            'UPDATE "user" SET
+                locked_until = CASE WHEN failed_logins + 1 >= ? THEN CAST(? AS TIMESTAMP) END,
+                failed_logins = CASE WHEN failed_logins + 1 >= ? THEN 0 ELSE failed_logins + 1 END
+             WHERE id = ?',
             [self::MAX_ATTEMPTS, gmdate('Y-m-d H:i:s', strtotime(self::LOCK)), self::MAX_ATTEMPTS, $user->id],
         );
     }
@@ -246,7 +249,7 @@ final readonly class Authentication
             'UPDATE login_code SET code_hash = ?, attempts = 0, created_at = ? WHERE portal = ? AND email = ? AND created_at <= ?',
             [$this->hashCode($email, $code), $this->at(), $portal->value, $email, $this->at(-self::CODE_PAUSE_SECONDS)],
         ) ?: $connection->executeStatement(
-            'INSERT IGNORE INTO login_code (portal, email, code_hash, attempts, created_at) VALUES (?, ?, ?, 0, ?)',
+            'INSERT INTO login_code (portal, email, code_hash, attempts, created_at) VALUES (?, ?, ?, 0, ?) ON CONFLICT DO NOTHING',
             [$portal->value, $email, $this->hashCode($email, $code), $this->at()],
         );
         ApiException::unless($saved > 0, 'Запросите код через '.self::CODE_PAUSE_SECONDS.' секунд');

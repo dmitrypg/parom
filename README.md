@@ -2,17 +2,26 @@
 
 Бронирование мест на рейсы Керчь — Тамань: кабинет пассажира, рабочее место сотрудника (`/staff`) и панель администратора (`/admin`).
 
-Symfony 8.2, PHP 8.4, MySQL 8, React 19 (сборка esbuild).
+Symfony 8.2, PHP 8.4, PostgreSQL 16, React 19 (сборка esbuild).
 
 ## Запуск на компьютере
 
-Нужны PHP 8.4.1+ (pdo_mysql, gd, intl), Composer, Symfony CLI, Node.js и MySQL 8 либо Docker. Для рабочего сервера берите MySQL 8.4: поддержку более старых версий Doctrine скоро прекратит.
+Нужны PHP 8.4.1+ (pdo_pgsql, gd, intl), Composer, Symfony CLI, Node.js и PostgreSQL 16 либо Docker.
+
+База называется `parom`. Если PostgreSQL стоит на компьютере, создайте её один раз:
+
+```bash
+psql -h 127.0.0.1 -U postgres -c "CREATE ROLE parom LOGIN PASSWORD 'parom'" -c "CREATE DATABASE parom OWNER parom"
+```
+
+С Docker вместо этого выполните `docker compose up -d`: база создастся сама. Порт 5432 при этом должен быть свободен.
+
+Дальше:
 
 ```bash
 composer install
 npm ci && npm run build
 
-bin/mysql-dev start            # или: docker compose up -d
 bin/console doctrine:migrations:migrate -n
 bin/console app:install        # настройки, транспорт, расписание на 90 дней
 bin/console lexik:jwt:generate-keypair --skip-if-exists   # ключи токенов REST API
@@ -35,7 +44,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 | Переменная | Назначение |
 |---|---|
-| `DATABASE_URL` | Подключение к MySQL |
+| `DATABASE_URL` | Подключение к PostgreSQL |
 | `MAILER_DSN` | SMTP. При `null://null` письма не отправляются |
 | `MAIL_FROM` | Адрес отправителя |
 | `APP_DEMO` | `1`: тестовый режим, код входа виден на экране, билеты помечены «ДЕМО». Для рабочего сервера `0` |
@@ -69,7 +78,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 | `src/Api` | Разбор запроса, права на действия, ответ для интерфейса |
 | `src/Rest` | REST API `/api/v1` |
 | `src/Service` | Бронирование, резервы, расписание, лимиты, вход |
-| `src/Entity`, `src/Migrations` | Таблицы MySQL |
+| `src/Entity`, `src/Migrations` | Таблицы PostgreSQL |
 | `assets` | Интерфейс на React |
 
 Интерфейс на React работает через один адрес портала, поле `a` задаёт действие. Формат ответа взят из прототипа. Для внешних программ есть REST API, правила и блокировки у них общие (`src/Api/ApiHandler.php`).

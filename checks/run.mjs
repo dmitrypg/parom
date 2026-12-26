@@ -12,10 +12,12 @@ const root = path.resolve(import.meta.dirname, ".."),
     MAIL_WEB = 8796,
     SMTP = 8797,
     password = "check-password-1";
-// Groups of one phase run in parallel. The last phase changes departure times directly in the database.
+// Groups of one phase run in parallel. The second phase changes departure times directly in the database,
+// and the third one changes the texts, documents and ticket settings that other groups read.
 const phases = [
     ["admin", "holds", "mail", "site.browser", "staff.browser", "admin.browser"],
     ["guest", "staff"],
+    ["content.browser"],
 ];
 
 const only = process.argv.slice(2),
@@ -196,7 +198,7 @@ async function prepare() {
         user("ops", "admin", ["ops"]),
         user("norights", "admin", []),
         // Each group has its own owner: one address gets only 5 login codes per hour.
-        ...["admin", "holds", "mail", "site", "panel", "easy"].map((x) => user("owner-" + x, "owner", all)),
+        ...["admin", "holds", "mail", "site", "panel", "easy", "content"].map((x) => user("owner-" + x, "owner", all)),
     ].join(",\n")};`);
     // The dump gets older, so the timetable is continued from today.
     sh(php, ["checks/maintenance.php", "fillSchedule"], { env });

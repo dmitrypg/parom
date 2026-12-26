@@ -1,6 +1,6 @@
 import path from "node:path";
 import { chromium } from "playwright-core";
-import { G, W, answer, ok } from "./lib.mjs";
+import { G, PW, W, answer, ok } from "./lib.mjs";
 export const PC = { width: 1280, height: 900 },
     PH = { width: 390, height: 844 };
 export const br = await chromium.launch({
@@ -38,6 +38,20 @@ export async function page(viewport, tokens = {}) {
 }
 /** Digits of the picture on this page. */
 export const pic = (p) => answer(p.challenge);
+/** Entry to the administrator panel. */
+export const login = async (p, email) => {
+    await p.goto(W + "/admin");
+    await p.locator(".challenge img").waitFor();
+    await p.locator("[name=username]").fill(email);
+    await p.locator("[name=password]").fill(PW);
+    await p.locator(".challenge input").fill(pic(p));
+    await p.getByRole("button", { name: "Войти", exact: true }).click();
+    const d = p.locator("dialog");
+    await d.getByText("Подтверждение почты").waitFor();
+    await d.locator("input[name=code]").fill(await d.locator("p b").innerText());
+    await d.getByRole("button", { name: "Подтвердить" }).click();
+    await p.locator(".console .area").waitFor();
+};
 export const must = (c, m) => {
     if (!c) throw Error(m);
 };

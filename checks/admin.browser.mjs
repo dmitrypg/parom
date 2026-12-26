@@ -1,5 +1,5 @@
 import { client, staff, rq, day, deps, sql, id, newIp, PW, W, ok, end } from "./lib.mjs";
-import { PC, PH, br, clean, must, noScroll, page, pic, step } from "./browser.mjs";
+import { PC, PH, br, clean, login, must, noScroll, page, step } from "./browser.mjs";
 const names = [
     "Обзор",
     "Расписание",
@@ -18,19 +18,6 @@ const names = [
     "Системные настройки",
     "QR-контроль",
 ];
-const login = async (p, email) => {
-    await p.goto(W + "/admin");
-    await p.locator(".challenge img").waitFor();
-    await p.locator("[name=username]").fill(email);
-    await p.locator("[name=password]").fill(PW);
-    await p.locator(".challenge input").fill(pic(p));
-    await p.getByRole("button", { name: "Войти", exact: true }).click();
-    const d = p.locator("dialog");
-    await d.getByText("Подтверждение почты").waitFor();
-    await d.locator("input[name=code]").fill(await d.locator("p b").innerText());
-    await d.getByRole("button", { name: "Подтвердить" }).click();
-    await p.locator(".console .area").waitFor();
-};
 const T = await client(`ba${process.pid}@example.test`);
 newIp();
 const D = (await deps(day(14))).filter((y) => y.freeSeats > 5).map((y) => y.departure);
@@ -74,7 +61,7 @@ const t = (await rq("POST", "/tickets", { departureId: D[0].id, passengers: 2 },
         await p.getByRole("button", { name: "Предпросмотр" }).click();
         await p.getByText("Пересечений нет").waitFor();
         await p.getByRole("button", { name: "Опубликовать" }).click();
-        await p.locator("tr", { hasText: "21:30" }).waitFor();
+        await p.locator("tr", { hasText: "21:30" }).locator("input[type=checkbox]").waitFor();
         must(
             sql(`select count(*) from departure where service_date='${day(25)}' and departure_time='21:30'`) == "1",
             "нет рейса",
@@ -99,10 +86,6 @@ const t = (await rq("POST", "/tickets", { departureId: D[0].id, passengers: 2 },
         await p.getByRole("button", { name: /Сохранить и отозвать/ }).click();
         await p.getByText("Назначения сохранены").waitFor();
         must(await staff(e), "не вошёл");
-    });
-    await step("тексты сайта", p, async () => {
-        await nav("Управление сайтом");
-        await p.getByText("Документы").first().waitFor();
     });
     clean(p, "панель");
     await p.context().close();

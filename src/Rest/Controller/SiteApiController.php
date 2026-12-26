@@ -10,6 +10,7 @@ use App\Entity\TransportType;
 use App\Entity\TripStep;
 use App\Rest\Gateway;
 use App\Rest\Input\DepartureQuery;
+use App\Rest\Input\TransportQuery;
 use App\Rest\Output\BoardingPointView;
 use App\Rest\Output\ContentView;
 use App\Rest\Output\DepartureView;
@@ -94,11 +95,14 @@ final class SiteApiController extends AbstractController
 
     #[Route('/transports', methods: 'GET')]
     #[OA\Get(summary: 'Виды транспорта')]
-    #[OA\Response(response: 200, description: 'Виды в порядке показа', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: TransportView::class))))]
+    #[OA\Response(response: 200, description: 'Виды в порядке показа: id, название, slug, адрес иконки и видимость', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: TransportView::class))))]
     #[Security(name: null)]
-    public function transports(): JsonResponse
+    public function transports(#[MapQueryString(validationFailedStatusCode: 422, mapWhenEmpty: true)] TransportQuery $query): JsonResponse
     {
-        return $this->json(array_map(TransportView::from(...), $this->em->getRepository(TransportType::class)->findBy([], ['id' => 'ASC'])));
+        $visible = $query->visible();
+        $criteria = null === $visible ? [] : ['visible' => $visible];
+
+        return $this->json(array_map(TransportView::from(...), $this->em->getRepository(TransportType::class)->findBy($criteria, ['id' => 'ASC'])));
     }
 
     #[Route('/departures', methods: 'GET')]

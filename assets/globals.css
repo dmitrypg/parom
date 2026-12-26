@@ -236,9 +236,11 @@ label > select {
 .transport button:nth-child(2) {
   flex: 1.55;
 }
-.transport svg {
+.transport svg,
+.transport img {
   width: 23px;
   height: 23px;
+  object-fit: contain;
 }
 .field {
   position: relative;

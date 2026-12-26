@@ -3,9 +3,6 @@ import Desk from "./Desk";
 import "./desk.css";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Ship,
-  TrainFront,
-  Sailboat,
   UserRound,
   Phone,
   Ticket,
@@ -34,9 +31,8 @@ import { QRCodeSVG } from "qrcode.react";
 import SmartCaptcha from "./Captcha";
 import adminApi from "./api/admin";
 import restApi from "./api/rest";
-import { routes, types, kinds, back, initial, date, uid, live } from "./lib/trips.js";
-const icons = { ferry: Ship, train: TrainFront, boat: Sailboat },
-  fmt = (d) =>
+import { routes, types, kinds, shown, back, initial, date, uid, live } from "./lib/trips.js";
+const fmt = (d) =>
     new Date(d + "T12:00").toLocaleDateString("ru", {
       day: "numeric",
       month: "long",
@@ -286,6 +282,9 @@ export default function App({ portal = "passenger" }) {
       call();
     }
   }, [d, r, v]);
+  useEffect(() => {
+    if (!service && shown.length && !shown.includes(v)) V(shown[0]);
+  }, [ready, service, v]);
   // The chosen time can be missing on another date or transport.
   useEffect(() => {
     const first = s.rows.find((x) => x.free) || s.rows[0];
@@ -413,20 +412,17 @@ export default function App({ portal = "passenger" }) {
     <div>
       <b>Вид транспорта</b>
       <div className="options transport">
-        {types.map((x, i) => {
-          let Icon = icons[kinds[i]];
-          return (
+        {(service ? types.map((_, i) => i) : shown).map((i) => (
             <button
-              key={x}
+              key={types[i]}
               type="button"
               aria-pressed={v === i}
               onClick={() => V(i)}
             >
-              <Icon />
-              {x}
+              {kinds[i] ? <img src={kinds[i]} alt="" /> : null}
+              {types[i]}
             </button>
-          );
-        })}
+          ))}
       </div>
     </div>
   );

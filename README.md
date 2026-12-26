@@ -98,6 +98,8 @@ Administrators and owners can open `/admin/easyadmin` and sign in through `/admi
 
 The Employees section lists staff accounts. An administrator can add a user, change the role and the password, and mark a user as deleted. An administrator can block another administrator or a staff account, and can unblock any blocked account. A blocked or deleted user stays in the list and cannot sign in. The list shows active users first. Only the owner can assign the administrator role. The owner account cannot be changed in the panel. An administrator cannot block their own account.
 
+The Directories section lists transport types. An administrator can add a type and change its name, slug, icon and visibility. The icon is an image file in `public/transport_type`. A hidden type stays in the table and in staff lists. A type used by directions and trips cannot be deleted from the panel.
+
 ```bash
 symfony console app:user admin@example.org --role=ADMIN
 symfony console app:user staff@example.org --role=STAFF
@@ -142,12 +144,13 @@ git add -A && git commit && git push
 ./deploy.sh
 ```
 
-С компьютера `deploy.sh` сам заходит на сервер. Ваш SSH-ключ должен быть на сервере, а адрес сервера в `~/.ssh/config` под именем `myrus`:
+С компьютера `deploy.sh` сам заходит на сервер. Ваш SSH-ключ должен быть на сервере, а адрес сервера в `~/.ssh/config` под именем `parom`:
 
 ```
-Host myrus
+Host parom
     HostName <адрес сервера>
     User root
+    IdentityFile ~/.ssh/id_new
 ```
 
 Без этой настройки укажите адрес в команде: `DEPLOY_HOST=root@<адрес сервера> ./deploy.sh`.

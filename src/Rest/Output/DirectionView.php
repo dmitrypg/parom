@@ -26,7 +26,7 @@ final readonly class DirectionView
     {
         $transports = [];
         foreach ($points as $point) {
-            if ($point->direction === $d) {
+            if ($point->direction === $d && $point->transport->visible) {
                 $transports[] = DirectionTransportView::from($point, array_find(
                     $points,
                     static fn (BoardingPoint $p) => $p->transport === $point->transport && $p->direction->from === $d->to && $p->direction->to === $d->from,

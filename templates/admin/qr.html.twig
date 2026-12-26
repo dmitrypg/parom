@@ -1,0 +1,13 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}QR-контроль{% endblock %}
+
+{% block head_stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('easyadmin-qr.css') }}">
+{% endblock %}
+
+{% block main %}
+    <div id="qr-root"></div>
+    <script type="module" src="{{ asset('easyadmin-qr.js') }}"></script>
+{% endblock %}

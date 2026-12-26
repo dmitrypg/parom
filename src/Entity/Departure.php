@@ -7,6 +7,8 @@ use App\Doctrine\LocalTimeType;
 use App\Domain\DepartureKey;
 use App\Domain\DepartureStatus;
 use App\Domain\Moscow;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
@@ -21,19 +23,19 @@ class Departure
     public ?int $id = null;
 
     #[ORM\Column(name: 'service_date', type: LocalDateType::NAME)]
-    public private(set) string $date;
+    public private(set) string $date = '';
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'departures')]
     #[ORM\JoinColumn(nullable: false)]
     public private(set) Direction $direction;
 
     /** Always the type of the vehicle. The column is needed for the unique key. */
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'departures')]
     #[ORM\JoinColumn(nullable: false)]
     public private(set) TransportType $transport;
 
     #[ORM\Column(name: 'departure_time', type: LocalTimeType::NAME)]
-    public private(set) string $time;
+    public private(set) string $time = '';
 
     /** The same moment in UTC, for comparison with the current time. */
     #[ORM\Column]
@@ -43,7 +45,7 @@ class Departure
     #[ORM\Column(length: 30, unique: true, nullable: true)]
     public ?string $slotKey = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'departures')]
     #[ORM\JoinColumn(nullable: false)]
     public Vehicle $vehicle;
 
@@ -66,13 +68,70 @@ class Departure
     #[ORM\Column(nullable: true)]
     public ?int $releaseMinutes = null;
 
-    public function __construct(Direction $direction, Vehicle $vehicle, string $date, string $time, int $seatLimit)
+    /** @var Collection<int, Ticket> */
+    #[ORM\OneToMany(targetEntity: Ticket::class, mappedBy: 'departure')]
+    public Collection $tickets;
+
+    /** @var Collection<int, SeatHold> */
+    #[ORM\OneToMany(targetEntity: SeatHold::class, mappedBy: 'departure')]
+    public Collection $holds;
+
+    /** @var Collection<int, User> */
+    #[ORM\OneToMany(targetEntity: User::class, mappedBy: 'departure')]
+    public Collection $users;
+
+    public function __construct(?Direction $direction = null, ?Vehicle $vehicle = null, string $date = '', string $time = '', int $seatLimit = 0)
+    {
+        $this->tickets = new ArrayCollection();
+        $this->holds = new ArrayCollection();
+        $this->users = new ArrayCollection();
+        $this->seatLimit = $seatLimit;
+        $this->departsAt = new \DateTimeImmutable();
+        if (null !== $direction) {
+            $this->direction = $direction;
+        }
+        if (null !== $vehicle) {
+            $this->assignVehicle($vehicle);
+        }
+        if ('' !== $date && '' !== $time) {
+            $this->moveTo($date, $time);
+        }
+    }
+
+    public function setDate(string $date): void
+    {
+        if ('' !== $date && '' !== $this->time) {
+            $this->moveTo($date, $this->time);
+
+            return;
+        }
+        $this->date = $date;
+    }
+
+    public function setTime(string $time): void
+    {
+        if ('' !== $this->date && '' !== $time) {
+            $this->moveTo($this->date, $time);
+
+            return;
+        }
+        $this->time = $time;
+    }
+
+    public function setDirection(Direction $direction): void
     {
         $this->direction = $direction;
+    }
+
+    public function setVehicle(Vehicle $vehicle): void
+    {
+        $this->assignVehicle($vehicle);
+    }
+
+    public function assignVehicle(Vehicle $vehicle): void
+    {
         $this->vehicle = $vehicle;
         $this->transport = $vehicle->transport;
-        $this->seatLimit = $seatLimit;
-        $this->moveTo($date, $time);
     }
 
     public function moveTo(string $date, string $time): void
@@ -80,6 +139,13 @@ class Departure
         $this->date = $date;
         $this->time = $time;
         $this->departsAt = Moscow::instant($date, $time);
+    }
+
+    public function __toString(): string
+    {
+        $direction = isset($this->direction) ? (string) $this->direction : '';
+
+        return trim("$this->date $this->time $direction");
     }
 
     public function key(): string

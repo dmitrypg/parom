@@ -2,6 +2,8 @@
 export let routes = [],
   types = [],
   kinds = [],
+  // Indexes of types shown on the booking form.
+  shown = [],
   // Index of the opposite direction, -1 when there is none.
   back = [];
 export function setNetwork(directions, transports) {
@@ -11,6 +13,7 @@ export function setNetwork(directions, transports) {
   );
   types = transports.map((x) => x.name);
   kinds = transports.map((x) => x.icon);
+  shown = transports.flatMap((x, i) => (x.isVisible === false ? [] : [i]));
 }
 export const date = (n = 0) =>
   new Date(Date.now() + 10800000 + n * 86400000).toISOString().slice(0, 10);

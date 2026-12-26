@@ -3509,7 +3509,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 </tbody></table>
 </article><article id="d10" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20QR-%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8F%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «QR-контроль» сотрудника</h1>
-<p>Шестая вкладка кабинета <code>/staff</code>. Сотрудник сканирует QR-код билета, видит поездку и подтверждает посадку: всей группы сразу или по частям.</p>
+<p>Шестая вкладка кабинета <code>/staff</code>. Сотрудник сканирует QR-код билета, видит поездку и подтверждает посадку: всей группы сразу или по частям. Тот же контроль посадки есть в EasyAdmin.</p>
 <h2>Какие методы нужны</h2>
 <p>Адреса начинаются с <code>/api/v1</code>.</p>
 <table>
@@ -4309,7 +4309,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li><strong>Вход не нужен</strong>, ответ в JSON.</li>
 <li><strong><code>id</code> никогда не равен <code>0</code></strong>, нумерация начинается с <code>1</code>.</li>
 <li><strong>Виды не зашиваем в код</strong>: названия, количество и порядок берём из ответа.</li>
-<li><strong>Картинки иконок храним на сайте</strong>, сервер присылает только код: <code>ferry</code>, <code>train</code>, <code>boat</code>.</li>
+<li><strong>Иконка</strong> приходит адресом картинки, например <code>/transport_type/parom.svg</code>. Файл лежит на сайте в <code>public/transport_type</code>.</li>
 <li><strong>При смене транспорта</strong> сбрасываем время, отменяем предыдущий запрос рейсов и показываем другую точку посадки.</li>
 <li><strong>Готовность:</strong> всё описанное работает.</li>
 </ul>
@@ -4347,12 +4347,26 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 </tbody></table>
 <h2>1. Список видов</h2>
-<p><strong>Запрос:</strong> <code>GET /api/v1/transports</code>, без параметров.</p>
+<p><strong>Запрос:</strong> <code>GET /api/v1/transports</code></p>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Обязателен</th>
+<th>Правила</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>isVisible</code></td>
+<td>нет</td>
+<td><code>true</code>: только видимые, <code>false</code>: только скрытые. Без параметра приходят все</td>
+</tr>
+</tbody></table>
 <p><strong>Ответ 200:</strong></p>
 <pre><code class="language-json">[
-  { &quot;id&quot;: 1, &quot;name&quot;: &quot;Паром&quot;, &quot;icon&quot;: &quot;ferry&quot; },
-  { &quot;id&quot;: 2, &quot;name&quot;: &quot;Электропоезд&quot;, &quot;icon&quot;: &quot;train&quot; },
-  { &quot;id&quot;: 3, &quot;name&quot;: &quot;Катер&quot;, &quot;icon&quot;: &quot;boat&quot; }
+  { &quot;id&quot;: 1, &quot;name&quot;: &quot;Паром&quot;, &quot;slug&quot;: &quot;parom&quot;, &quot;icon&quot;: &quot;/transport_type/parom.svg&quot;, &quot;isVisible&quot;: true },
+  { &quot;id&quot;: 2, &quot;name&quot;: &quot;Электропоезд&quot;, &quot;slug&quot;: &quot;elektropoezd&quot;, &quot;icon&quot;: &quot;/transport_type/elektropoezd.svg&quot;, &quot;isVisible&quot;: true },
+  { &quot;id&quot;: 3, &quot;name&quot;: &quot;Катер&quot;, &quot;slug&quot;: &quot;kater&quot;, &quot;icon&quot;: &quot;/transport_type/kater.svg&quot;, &quot;isVisible&quot;: true }
 ]
 </code></pre>
 <table>
@@ -4374,17 +4388,28 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>подпись кнопки</td>
 </tr>
 <tr>
+<td><code>slug</code></td>
+<td>строка</td>
+<td>название на латинице</td>
+</tr>
+<tr>
 <td><code>icon</code></td>
-<td>одно из значений</td>
-<td><code>ferry</code>, <code>train</code>, <code>boat</code>; незнакомое значение – показываем без иконки</td>
+<td>строка</td>
+<td>адрес картинки; пустой или битый адрес – показываем без иконки</td>
+</tr>
+<tr>
+<td><code>isVisible</code></td>
+<td>логическое</td>
+<td><code>false</code>: на форме бронирования кнопку не рисуем</td>
 </tr>
 </tbody></table>
 <h2>2. Виды для выбранного направления</h2>
-<p>Берём из <code>GET /api/v1/directions</code>. Поля <code>id</code>, <code>name</code> и <code>icon</code> те же, к ним добавлены место посадки и прибытия:</p>
+<p>Берём из <code>GET /api/v1/directions</code>. Скрытые виды в этот список не входят. Поля <code>id</code>, <code>name</code> и <code>icon</code> те же, к ним добавлены место посадки и прибытия:</p>
 <pre><code class="language-json">{
   &quot;id&quot;: 1,
   &quot;name&quot;: &quot;Паром&quot;,
-  &quot;icon&quot;: &quot;ferry&quot;,
+  &quot;slug&quot;: &quot;parom&quot;,
+  &quot;icon&quot;: &quot;/transport_type/parom.svg&quot;,
   &quot;boardingPoint&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Морской вокзал, Керчь&quot;, &quot;address&quot;: &quot;ул. Морская, 1&quot; },
   &quot;arrival&quot;: { &quot;name&quot;: &quot;Морской вокзал, Тамань&quot;, &quot;address&quot;: &quot;ул. Морская, 4&quot; }
 }
@@ -4422,6 +4447,10 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>кнопку не рисуем</td>
 </tr>
 <tr>
+<td><code>isVisible</code> равно <code>false</code></td>
+<td>кнопку не рисуем</td>
+</tr>
+<tr>
 <td>В списке один вид</td>
 <td>кнопка одна и сразу выбрана</td>
 </tr>
@@ -4445,6 +4474,11 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>текст из <code>error</code></td>
 </tr>
 <tr>
+<td><code>isVisible</code> не <code>true</code> и не <code>false</code></td>
+<td><code>422</code></td>
+<td>текст из <code>error</code></td>
+</tr>
+<tr>
 <td>Ошибка сервера</td>
 <td><code>500</code></td>
 <td>сообщение и кнопку «Повторить»</td>
@@ -4461,7 +4495,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </ul>
 <h2>Как устроено на сервере</h2>
 <ul>
-<li>Код иконки хранится в таблице видов транспорта.</li>
+<li>В таблице видов транспорта хранятся <code>slug</code>, имя файла иконки и признак <code>visible</code>. Файл лежит в <code>public/transport_type</code>.</li>
 <li>Номера одинаковы во всех запросах <code>/api/v1</code>: паром – 1, электропоезд – 2, катер – 3.</li>
 <li><code>transportId</code> сверяется с таблицей.</li>
 <li>Список видов у направления собирается по точкам посадки: есть точка – вид показываем. Сейчас точки есть для всех шести пар, поэтому все три вида видны в обоих направлениях.</li>
@@ -4473,7 +4507,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li><strong>Два запроса.</strong> <code>GET /api/v1/directions</code> – один раз при загрузке страницы: кнопки, транспорт, точки посадки. <code>GET /api/v1/departures</code> – при каждой смене даты, направления или транспорта: время и места.</li>
 <li><strong>Вход не нужен</strong>, ответы в JSON, базовый адрес <code>/api/v1</code>.</li>
 <li><strong><code>id</code> никогда не равен <code>0</code></strong>, нумерация начинается с <code>1</code>. Номера в код не записываем, берём из ответа.</li>
-<li><strong>Направления не зашиваем в код</strong>: названия, количество и порядок берём из ответа.</li>
+<li><strong>Направления не зашиваем в код</strong>: названия, количество и порядок берём из ответа. Сервер отдаёт направления от большего приоритета к меньшему.</li>
 <li><strong>Время показываем из <code>time</code></strong>, оно уже московское. Не пересчитываем <code>departsAt</code> в часовой пояс браузера.</li>
 <li><strong>Пустая строка</strong> – элемент не показываем. <strong><code>null</code></strong> – такого значения нет.</li>
 <li><strong>При смене выбора</strong> сбрасываем время и отменяем предыдущий запрос рейсов.</li>
@@ -4510,7 +4544,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 </tbody></table>
 <h2>1. Направления</h2>
-<p><strong>Запрос:</strong> <code>GET /api/v1/directions</code>, без параметров. Вход не нужен.</p>
+<p><strong>Запрос:</strong> <code>GET /api/v1/directions</code>, без параметров. Вход не нужен. Порядок: сначала больший приоритет. При равном приоритете сначала меньший <code>id</code>.</p>
 <p><strong>Ответ 200:</strong></p>
 <pre><code class="language-json">[
   {
@@ -4522,7 +4556,8 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
       {
         &quot;id&quot;: 1,
         &quot;name&quot;: &quot;Паром&quot;,
-        &quot;icon&quot;: &quot;ferry&quot;,
+        &quot;slug&quot;: &quot;parom&quot;,
+        &quot;icon&quot;: &quot;/transport_type/parom.svg&quot;,
         &quot;boardingPoint&quot;: {
           &quot;id&quot;: 1,
           &quot;name&quot;: &quot;Морской вокзал, Керчь&quot;,
@@ -4595,9 +4630,14 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>подпись кнопки</td>
 </tr>
 <tr>
+<td><code>slug</code></td>
+<td>строка</td>
+<td>название на латинице</td>
+</tr>
+<tr>
 <td><code>icon</code></td>
-<td>одно из значений</td>
-<td><code>ferry</code>, <code>train</code>, <code>boat</code>; незнакомое значение – кнопка без иконки</td>
+<td>строка</td>
+<td>адрес картинки; пустой или битый адрес – кнопка без иконки</td>
 </tr>
 <tr>
 <td><code>boardingPoint</code></td>
@@ -4781,7 +4821,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <h2>Как устроено на сервере</h2>
 <ul>
 <li><code>GET /api/v1/site</code> тоже отдаёт направления, транспорт и точки посадки, но тремя отдельными списками. Для выбора рейса берём <code>/directions</code>: там всё уже сопоставлено.</li>
-<li>«Откуда» и «куда» хранятся в таблице направлений, иконка – в таблице транспорта.</li>
+<li>«Откуда» и «куда» хранятся в таблице направлений, иконка и видимость – в таблице транспорта. Скрытый вид в <code>transports</code> направления не входит.</li>
 <li>Прибытие – это точка посадки обратного направления для того же транспорта, как в прототипе. Обратное направление сервер находит сам: «откуда» и «куда» меняются местами.</li>
 <li>Направления имеют номера 1 и 2, транспорт – 1, 2 и 3. Они одинаковы во всех запросах <code>/api/v1</code>: <code>/site</code>, <code>/departures</code>, билеты, запросы сотрудников.</li>
 <li>Панель администратора и её адрес <code>/admin/trip-api</code> продолжают считать с <code>0</code>: сервер переводит номера сам, пока панель не заменит EasyAdmin.</li>

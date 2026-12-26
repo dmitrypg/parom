@@ -80,7 +80,7 @@ final readonly class ViewBuilder
                 $this->em->getRepository(SiteDocument::class)->findBy([], ['position' => 'ASC']),
             ),
             'directions' => array_map(static fn (Direction $d) => ['name' => $d->name, 'from' => $d->from, 'to' => $d->to], $directions),
-            'transports' => array_map(static fn (TransportType $t) => ['name' => $t->name, 'icon' => $t->icon], $transports),
+            'transports' => array_map(static fn (TransportType $t) => ['name' => $t->name, 'icon' => $t->iconUrl()], $transports),
             'points' => array_values($points),
             'email' => $actor->email ?? '',
             'role' => $actor->role?->label() ?? '',

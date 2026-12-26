@@ -59,9 +59,26 @@ final readonly class InstallCommand
             foreach (NotificationKind::cases() as $kind) {
                 $this->em->persist(new NotificationTemplate($kind));
             }
-            $directions = array_map(static fn (int $i, array $row) => new Direction(Direction::idOf($i), ...$row), array_keys(Network::DIRECTIONS), Network::DIRECTIONS);
-            $transports = array_map(static fn (int $i, array $row) => new TransportType(TransportType::idOf($i), ...$row), array_keys(Network::TRANSPORTS), Network::TRANSPORTS);
-            array_map($this->em->persist(...), [...$directions, ...$transports]);
+            $directions = [];
+            foreach (Network::DIRECTIONS as $i => $row) {
+                $id = Direction::idOf($i);
+                $direction = $this->em->find(Direction::class, $id);
+                if (!$direction) {
+                    $direction = new Direction($id, ...$row);
+                    $this->em->persist($direction);
+                }
+                $directions[] = $direction;
+            }
+            $transports = [];
+            foreach (Network::TRANSPORTS as $i => $row) {
+                $id = TransportType::idOf($i);
+                $transport = $this->em->find(TransportType::class, $id);
+                if (!$transport) {
+                    $transport = new TransportType($id, ...$row);
+                    $this->em->persist($transport);
+                }
+                $transports[] = $transport;
+            }
             foreach ($directions as $direction) {
                 foreach ($transports as $transport) {
                     $this->addPoint($direction, $transport);

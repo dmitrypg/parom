@@ -29,6 +29,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     public bool $blocked = false;
 
+    /** Soft delete. The row stays, because tickets and events refer to it. */
+    #[ORM\Column]
+    public bool $deleted = false;
+
     /** Null until an administrator sets the first password. */
     #[ORM\Column(length: 255, nullable: true)]
     public ?string $passwordHash = null;
@@ -52,16 +56,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public array $rights = [];
 
     /** The four assignment fields limit the work of an employee. Null means no limit. */
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'users')]
     public ?Direction $direction = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'users')]
     public ?TransportType $transport = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'users')]
     public ?BoardingPoint $point = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'users')]
     public ?Departure $departure = null;
 
     #[ORM\Column]
@@ -73,9 +77,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->createdAt = new \DateTimeImmutable();
     }
 
+    /** Not mapped. EasyAdmin fills it, then StaffAccounts hashes it. */
+    public ?string $plainPassword = null;
+
     public function covers(Departure $departure): bool
     {
-        return !$this->blocked
+        return !$this->blocked && !$this->deleted
             && (null === $this->direction || $this->direction->id === $departure->direction->id)
             && (null === $this->transport || $this->transport->id === $departure->transport->id)
             && (null === $this->point || ($this->point->direction->id === $departure->direction->id && $this->point->transport->id === $departure->transport->id))
@@ -89,11 +96,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getRoles(): array
     {
-        return null === $this->role ? [] : ['ROLE_'.strtoupper($this->role->value)];
+        return null === $this->role || $this->deleted ? [] : ['ROLE_'.strtoupper($this->role->value)];
     }
 
     public function getPassword(): ?string
     {
         return $this->passwordHash;
+    }
+
+    public function __toString(): string
+    {
+        return $this->email;
     }
 }

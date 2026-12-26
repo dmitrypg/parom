@@ -175,13 +175,13 @@ async function prepare() {
     console_("lexik:jwt:generate-keypair", "--quiet");
     const hash = sh(php, ["-r", `echo password_hash('${password}', PASSWORD_BCRYPT, ['cost' => 4]);`]);
     const user = (email, role, rights, r = "null", v = "null", point = "null") =>
-        `('${email}@example.test','${role}',false,'${hash}',0,1,'${JSON.stringify(rights)}',now(),${r},${v},${point})`;
+        `('${email}@example.test','${role}',false,'${hash}',0,1,'${JSON.stringify(rights)}',now(),${r},${v},${point},false)`;
     const all = ["reports", "ops", "config", "people"];
     sql(`
     SET search_path TO public;
     DELETE FROM limit_rule;
     UPDATE departure SET status = 'published', seat_limit = v.capacity, close_minutes = NULL FROM vehicle v WHERE v.id = vehicle_id AND status = 'cancelled';
-    INSERT INTO "user"(email, role, blocked, password_hash, failed_logins, token_version, rights, created_at, direction_id, transport_id, point_id) VALUES
+    INSERT INTO "user"(email, role, blocked, password_hash, failed_logins, token_version, rights, created_at, direction_id, transport_id, point_id, deleted) VALUES
     ${[
         user("s1", "staff", ["reports"]),
         user("s2", "staff", ["reports"], 1, 1),

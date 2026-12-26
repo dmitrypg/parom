@@ -39,6 +39,7 @@ final readonly class UserCommand
         }
         $user = $this->em->getRepository(User::class)->findOneBy(['email' => $email]) ?? new User($email);
         $user->role = $selectedRole;
+        $user->deleted = false;
         if (null === $user->id) {
             $user->rights = $selectedRole->isAdmin() ? Right::values() : [Right::Reports->value];
         }

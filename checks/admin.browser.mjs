@@ -127,6 +127,14 @@ const t = (await rq("POST", "/tickets", { departureId: D[0].id, passengers: 2 },
         await p.waitForTimeout(800);
         must(r.status() === 200 && (await p.getByText("Панель управления").count()), "нет страницы");
     });
+    const sections = "departure vehicle schedule-template limit-rule schedule-slot transport-type direction boarding-point user qr";
+    for (const n of sections.split(" "))
+        await step("EasyAdmin: " + n, p, async () => {
+            const r = await p.goto(W + "/admin/easyadmin/" + n);
+            must(r.status() === 200, r.status());
+            await p.locator("h1").first().waitFor();
+        });
+    clean(p, "EasyAdmin");
     await step("EasyAdmin: после выхода", p, async () => {
         await p.goto(W + "/admin");
         await p.getByRole("button", { name: "Выйти" }).first().click();

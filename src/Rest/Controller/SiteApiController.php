@@ -10,6 +10,7 @@ use App\Entity\TransportType;
 use App\Entity\TripStep;
 use App\Rest\Gateway;
 use App\Rest\Input\DepartureQuery;
+use App\Rest\Input\TransportQuery;
 use App\Rest\Output\BoardingPointView;
 use App\Rest\Output\ContentView;
 use App\Rest\Output\DepartureView;
@@ -63,7 +64,7 @@ final class SiteApiController extends AbstractController
         return $this->json(new SiteView(
             $demo, $this->notifier->isDeliveryEnabled(), $settings->ticketTitle, $phone->value ?? '', $phone->hours ?? '', $settings->maxGroup,
             array_map(static fn (TripStep $s) => $s->text, $this->content->steps()), $settings->sources,
-            array_map(Reference::from(...), $all(Direction::class, ['id' => 'ASC'])),
+            array_map(Reference::from(...), $all(Direction::class, ['prior' => 'DESC', 'id' => 'ASC'])),
             array_map(Reference::from(...), $all(TransportType::class, ['id' => 'ASC'])),
             array_map(BoardingPointView::from(...), $all(BoardingPoint::class, ['id' => 'ASC'])),
             array_map(DocumentView::from(...), $all(SiteDocument::class, ['position' => 'ASC'])),
@@ -89,17 +90,20 @@ final class SiteApiController extends AbstractController
 
         return $this->json(array_map(
             static fn (Direction $d) => DirectionView::from($d, $points),
-            $this->em->getRepository(Direction::class)->findBy([], ['id' => 'ASC']),
+            $this->em->getRepository(Direction::class)->findBy([], ['prior' => 'DESC', 'id' => 'ASC']),
         ));
     }
 
     #[Route('/transports', methods: 'GET')]
     #[OA\Get(summary: 'Виды транспорта')]
-    #[OA\Response(response: 200, description: 'Виды в порядке показа', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: TransportView::class))))]
+    #[OA\Response(response: 200, description: 'Виды в порядке показа: id, название, slug, адрес иконки и видимость', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: TransportView::class))))]
     #[Security(name: null)]
-    public function transports(): JsonResponse
+    public function transports(#[MapQueryString(validationFailedStatusCode: 422, mapWhenEmpty: true)] TransportQuery $query): JsonResponse
     {
-        return $this->json(array_map(TransportView::from(...), $this->em->getRepository(TransportType::class)->findBy([], ['id' => 'ASC'])));
+        $visible = $query->visible();
+        $criteria = null === $visible ? [] : ['visible' => $visible];
+
+        return $this->json(array_map(TransportView::from(...), $this->em->getRepository(TransportType::class)->findBy($criteria, ['id' => 'ASC'])));
     }
 
     #[Route('/departures', methods: 'GET')]

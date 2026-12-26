@@ -3,9 +3,6 @@ import Desk from "./Desk";
 import "./desk.css";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Ship,
-  TrainFront,
-  Sailboat,
   UserRound,
   Phone,
   Ticket,
@@ -34,9 +31,8 @@ import { QRCodeSVG } from "qrcode.react";
 import SmartCaptcha from "./Captcha";
 import adminApi from "./api/admin";
 import restApi from "./api/rest";
-import { routes, types, kinds, back, initial, date, uid, live } from "./lib/trips.js";
-const icons = { ferry: Ship, train: TrainFront, boat: Sailboat },
-  fmt = (d) =>
+import { routes, types, kinds, shown, back, initial, date, uid, live } from "./lib/trips.js";
+const fmt = (d) =>
     new Date(d + "T12:00").toLocaleDateString("ru", {
       day: "numeric",
       month: "long",
@@ -190,7 +186,7 @@ export default function App({ portal = "passenger" }) {
     // The site shows a type of transport only in the directions where it has a boarding point.
     offered = types
       .map((_, i) => i)
-      .filter((i) => service || s.points[r * types.length + i]?.[0]),
+      .filter((i) => service || (shown.includes(i) && s.points[r * types.length + i]?.[0])),
     f = s.rows.find((x) => x.time === time),
     alt = s.rows.find((x) => x.time > time && x.free >= n),
     admin = portal === "admin" && !!s.role,
@@ -437,21 +433,17 @@ export default function App({ portal = "passenger" }) {
     <div>
       <b>Вид транспорта</b>
       <div className="options transport">
-        {offered.map((i) => {
-          let Icon = icons[kinds[i]],
-            x = types[i];
-          return (
-            <button
-              key={x}
-              type="button"
-              aria-pressed={v === i}
-              onClick={() => V(i)}
-            >
-              {Icon && <Icon />}
-              {x}
-            </button>
-          );
-        })}
+        {offered.map((i) => (
+          <button
+            key={types[i]}
+            type="button"
+            aria-pressed={v === i}
+            onClick={() => V(i)}
+          >
+            {kinds[i] ? <img src={kinds[i]} alt="" /> : null}
+            {types[i]}
+          </button>
+        ))}
       </div>
       {ready && !offered.length && (
         <div className="warn">По этому направлению рейсов нет.</div>

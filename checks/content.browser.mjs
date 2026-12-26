@@ -277,5 +277,22 @@ for (const [name, size] of [["компьютер", PC], ["телефон", PH]])
     });
     clean(p, "сбой текстов");
 }
+{
+    sql("update transport_type set visible = false where id = 1");
+    x = await rq("GET", "/transports?isVisible=true");
+    ok("скрытый вид: фильтр", x.b.map((y) => y.id).join() === "2,3", x.b);
+    x = await rq("GET", "/directions");
+    ok("скрытый вид: нет в направлениях", x.b.every((y) => y.transports.every((z) => z.id !== 1)), x.b);
+    x = await rq("GET", "/transports?isVisible=zzz");
+    ok("isVisible: 422", x.s === 422, x);
+    const p = await page(PH);
+    await step("скрытый вид: нет на сайте", p, async () => {
+        await p.goto(W + "/");
+        await p.locator(".times button:enabled").first().waitFor();
+        must((await p.locator(".transport button").allInnerTexts()).join() === "Электропоезд,Катер", "лишняя кнопка");
+        must((await p.locator(".transport button[aria-pressed=true]").innerText()) === "Электропоезд", "выбран скрытый вид");
+    });
+    clean(p, "скрытый вид");
+}
 await br.close();
 end();

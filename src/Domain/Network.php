@@ -11,6 +11,6 @@ final class Network
 {
     /** From, to. */
     public const array DIRECTIONS = [['Керчь', 'Тамань'], ['Тамань', 'Керчь']];
-    /** Name, icon. */
-    public const array TRANSPORTS = [['Паром', TransportIcon::Ferry], ['Электропоезд', TransportIcon::Train], ['Катер', TransportIcon::Boat]];
+    /** Name, slug, icon file in public/transport_type. */
+    public const array TRANSPORTS = [['Паром', 'parom', 'parom.svg'], ['Электропоезд', 'elektropoezd', 'elektropoezd.svg'], ['Катер', 'kater', 'kater.svg']];
 }

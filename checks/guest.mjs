@@ -7,7 +7,7 @@ for (const d of x.b) {
     ok("dir fields", keys(d, ["id", "name", "from", "to", "transports"]), d);
     ok("3 transports", d.transports.length == 3);
     for (const t of d.transports) {
-        ok("tr fields", keys(t, ["id", "name", "icon", "boardingPoint", "arrival"]), t);
+        ok("tr fields", keys(t, ["id", "name", "slug", "icon", "boardingPoint", "arrival"]), t);
         ok(
             "bp fields",
             keys(t.boardingPoint, [
@@ -34,9 +34,9 @@ ok(
     "transports",
     JSON.stringify(x.b) ==
         JSON.stringify([
-            { id: 1, name: "Паром", icon: "ferry" },
-            { id: 2, name: "Электропоезд", icon: "train" },
-            { id: 3, name: "Катер", icon: "boat" },
+            { id: 1, name: "Паром", slug: "parom", icon: "/transport_type/parom.svg", isVisible: true },
+            { id: 2, name: "Электропоезд", slug: "elektropoezd", icon: "/transport_type/elektropoezd.svg", isVisible: true },
+            { id: 3, name: "Катер", slug: "kater", icon: "/transport_type/kater.svg", isVisible: true },
         ]),
     x.b,
 );

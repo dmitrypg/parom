@@ -9,16 +9,21 @@ const manifest = {
       if (errors.length) return;
       const map = {};
       for (const [file, { entryPoint, cssBundle }] of Object.entries(metafile.outputs)) {
-        if (entryPoint !== "assets/client.jsx") continue;
-        map["client.js"] = "/" + file.replace("public/", "");
-        map["client.css"] = "/" + cssBundle.replace("public/", "");
+        if (entryPoint === "assets/client.jsx") {
+          map["client.js"] = "/" + file.replace("public/", "");
+          map["client.css"] = "/" + cssBundle.replace("public/", "");
+        }
+        if (entryPoint === "assets/easyadmin-qr.jsx") {
+          map["easyadmin-qr.js"] = "/" + file.replace("public/", "");
+          if (cssBundle) map["easyadmin-qr.css"] = "/" + cssBundle.replace("public/", "");
+        }
       }
       await writeFile(outdir + "/manifest.json", JSON.stringify(map, null, 2));
     });
   },
 };
 const options = {
-  entryPoints: ["assets/client.jsx"],
+  entryPoints: ["assets/client.jsx", "assets/easyadmin-qr.jsx"],
   bundle: true,
   minify: true,
   splitting: true,

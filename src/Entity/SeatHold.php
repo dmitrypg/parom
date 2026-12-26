@@ -19,7 +19,7 @@ class SeatHold
     #[ORM\JoinColumn(nullable: false)]
     public User $employee;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'holds')]
     #[ORM\JoinColumn(nullable: false)]
     public Departure $departure;
 
@@ -54,6 +54,11 @@ class SeatHold
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
+    }
+
+    public function __toString(): string
+    {
+        return (string) $this->seats;
     }
 
     /** The scheduler marks expired holds with a delay, so the time is checked too. */

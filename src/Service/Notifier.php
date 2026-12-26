@@ -57,7 +57,7 @@ final readonly class Notifier
     /** Notifies the employees assigned to the departure. */
     public function notifyTeam(Departure $departure, NotificationKind $kind): void
     {
-        foreach ($this->em->createQuery("SELECT u FROM App\Entity\User u WHERE u.role IN ('staff', 'admin')")->getResult() as $user) {
+        foreach ($this->em->createQuery("SELECT u FROM App\Entity\User u WHERE u.role IN ('staff', 'admin') AND u.deleted = false")->getResult() as $user) {
             /** @var User $user */
             if ($user->covers($departure)) {
                 $this->notify($user->email, $kind, $departure);

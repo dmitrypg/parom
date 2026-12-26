@@ -3,8 +3,9 @@
 namespace App\Domain;
 
 /**
- * Initial directions and transport types. The identifier of a row is its place in the list plus one.
- * The old interface counts from zero (assets/lib/trips.js), see index() and idOf() of the entities.
+ * Rows that app:install writes to an empty database. After that only the tables are used.
+ * New rows must continue the identifiers without gaps: the interface counts the rows from zero,
+ * see index() and idOf() of the entities.
  */
 final class Network
 {

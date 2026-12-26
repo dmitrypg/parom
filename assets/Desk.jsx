@@ -1107,8 +1107,8 @@ export default function Desk({
                       for (let k in x) x[k] = +x[k];
                       run("limits", {
                         ...x,
-                        dir: [x.r0, x.r1],
-                        limits: [x.v0, x.v1, x.v2],
+                        dir: routes.map((_, i) => x["r" + i]),
+                        limits: types.map((_, i) => x["v" + i]),
                       });
                     }}
                   >
@@ -1567,7 +1567,7 @@ export default function Desk({
                     "Пункт отправления",
                     s.points.map((x, i) => [
                       i,
-                      routes[Math.floor(i / 3)] + " · " + types[i % 3],
+                      routes[Math.floor(i / types.length)] + " · " + types[i % types.length],
                     ]),
                     locationIndex,
                     (x) => A(+x),
@@ -1577,8 +1577,8 @@ export default function Desk({
                     onSubmit={async (e) => {
                       let x = data(e);
                       await run("content", {
-                        r: Math.floor(locationIndex / 3),
-                        v: locationIndex % 3,
+                        r: Math.floor(locationIndex / types.length),
+                        v: locationIndex % types.length,
                         point: point.map((_, i) => x["p" + i]),
                       });
                       sync();

@@ -34,7 +34,7 @@ import { QRCodeSVG } from "qrcode.react";
 import SmartCaptcha from "./Captcha";
 import adminApi from "./api/admin";
 import restApi from "./api/rest";
-import { routes, types, kinds, initial, date, uid, live } from "./lib/trips.js";
+import { routes, types, kinds, back, initial, date, uid, live } from "./lib/trips.js";
 const icons = { ferry: Ship, train: TrainFront, boat: Sailboat },
   fmt = (d) =>
     new Date(d + "T12:00").toLocaleDateString("ru", {
@@ -282,6 +282,11 @@ export default function App({ portal = "passenger" }) {
       call();
     }
   }, [d, r, v]);
+  // The chosen time can be missing on another date or transport.
+  useEffect(() => {
+    const first = s.rows.find((x) => x.free) || s.rows[0];
+    if (ready && first && !f) T(first.time);
+  }, [ready, s.rows]);
   useEffect(() => {
     req.current = uid();
   }, [d, r, v, time, n, email]);
@@ -1153,7 +1158,9 @@ export default function App({ portal = "passenger" }) {
               </b>
               {ticket(item)}
               <p>{s.points[item.r * types.length + item.v].slice(0, 2).join(" · ")}</p>
-              <p>Прибытие — {s.points[(1 - item.r) * types.length + item.v][0]}</p>
+              {back[item.r] >= 0 && (
+                <p>Прибытие — {s.points[back[item.r] * types.length + item.v][0]}</p>
+              )}
               <p>
                 {[item.source, item.email].filter(Boolean).join(" · ")}
               </p>

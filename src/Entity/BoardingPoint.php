@@ -2,7 +2,6 @@
 
 namespace App\Entity;
 
-use App\Domain\Network;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
@@ -62,9 +61,9 @@ class BoardingPoint
     }
 
     /** Place of the point in lists of the interface. */
-    public function index(): int
+    public function index(int $transports): int
     {
-        return $this->direction->index() * \count(Network::TRANSPORTS) + $this->transport->index();
+        return $this->direction->index() * $transports + $this->transport->index();
     }
 
     /** @param list<string> $values */

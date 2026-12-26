@@ -27,7 +27,12 @@ final readonly class InstallCommand
 {
     // Data of the prototype. The carrier must replace it before launch.
     private const array VEHICLES = [['Маяк', 60], ['Берег', 120], ['Бриз', 24]];
-    private const array SLOTS = ['09:00' => 38, '10:00' => 12, '11:00' => 0, '12:00' => 24, '13:00' => 6, '14:00' => 42];
+    /** By transport type: seats on sale, then the departure times of each direction. */
+    private const array SLOTS = [
+        [60, ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'], ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00']],
+        [100, ['07:30', '11:30', '15:30', '19:30'], ['09:00', '13:00', '17:00', '21:00']],
+        [20, ['08:30', '10:30', '12:30', '14:30', '16:30', '18:30'], ['09:30', '11:30', '13:30', '15:30', '17:30', '19:30']],
+    ];
 
     private const array STEPS = [
         ['Выберите рейс и укажите количество пассажиров.', StepIcon::Calendar],
@@ -113,13 +118,14 @@ final readonly class InstallCommand
         $vehicle->capacity = $capacity;
         $vehicle->directions->add($direction);
         $this->em->persist($vehicle);
-        foreach (self::SLOTS as $time => $limit) {
+        $slots = self::SLOTS[$transport->index()];
+        foreach ($slots[$direction->id] as $time) {
             $slot = new ScheduleSlot();
             $slot->direction = $direction;
             $slot->transport = $transport;
             $slot->time = $time;
             $slot->vehicle = $vehicle;
-            $slot->seatLimit = min($limit, $capacity);
+            $slot->seatLimit = $slots[0];
             $this->em->persist($slot);
         }
     }

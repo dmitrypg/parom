@@ -61,6 +61,12 @@ final readonly class ViewBuilder
             static fn (Availability $a) => $a->departure->direction->index() === $direction && $a->departure->transport->index() === $transport
                 && $a->departure->status->isPublic(),
         );
+        $directions = $this->em->getRepository(Direction::class)->findBy([], ['id' => 'ASC']);
+        $transports = $this->em->getRepository(TransportType::class)->findBy([], ['id' => 'ASC']);
+        $points = array_fill(0, \count($directions) * \count($transports), array_fill(0, \count(BoardingPoint::FIELDS), ''));
+        foreach ($this->em->getRepository(BoardingPoint::class)->findAll() as $point) {
+            $points[$point->index(\count($transports))] = $point->toList();
+        }
         $view = [
             'preview' => $this->demo,
             'delivery' => $this->notifier->isDeliveryEnabled(),
@@ -72,10 +78,9 @@ final readonly class ViewBuilder
                 static fn (SiteDocument $d) => [$d->name, $d->url, $d->version],
                 $this->em->getRepository(SiteDocument::class)->findBy([], ['position' => 'ASC']),
             ),
-            'points' => array_map(
-                static fn (BoardingPoint $p) => $p->toList(),
-                $this->em->getRepository(BoardingPoint::class)->findBy([], ['direction' => 'ASC', 'transport' => 'ASC']),
-            ),
+            'directions' => array_map(static fn (Direction $d) => ['name' => $d->name, 'from' => $d->from, 'to' => $d->to], $directions),
+            'transports' => array_map(static fn (TransportType $t) => ['name' => $t->name, 'icon' => $t->icon], $transports),
+            'points' => array_values($points),
             'email' => $actor->email ?? '',
             'role' => $actor->role?->label() ?? '',
             'rows' => array_map(static fn (Availability $a) => $a->toPublicArray(), array_values($rows)),
@@ -139,7 +144,7 @@ final readonly class ViewBuilder
                 'key' => $e->ticket->departure->key(),
             ], $events),
             'sources' => $settings->sources,
-            'records' => array_map(static fn (Ticket $t) => array_diff_key($t->toArray(false), ['token' => true]) + [
+            'records' => array_map(fn (Ticket $t) => array_diff_key($t->toArray(false), ['token' => true]) + [
                 'issuer' => $t->issuer ? $actor->nameOf($t->issuer) : null,
                 'at' => Moscow::millis($t->createdAt),
                 'missable' => $t->canMissBoarding($this->noShowMinutes),
@@ -163,8 +168,9 @@ final readonly class ViewBuilder
             'state' => $n->state->label(),
             'tries' => $n->tries,
         ], $this->em->getRepository(Notification::class)->findBy([], ['id' => 'DESC'], self::LOG_ROWS));
+        $transports = $this->em->getRepository(TransportType::class)->count();
         $desk['staff'] = array_map(
-            self::employeeToArray(...),
+            static fn (User $u) => self::employeeToArray($u, $transports),
             $this->em->createQuery('SELECT u, d FROM App\Entity\User u LEFT JOIN u.departure d WHERE u.role IS NOT NULL OR u.blocked = true ORDER BY u.email')->getResult(),
         );
         foreach ($this->em->getRepository(Client::class)->findBy(['blocked' => true], ['email' => 'ASC']) as $client) {
@@ -240,7 +246,7 @@ final readonly class ViewBuilder
     }
 
     /** @return array<string, mixed> */
-    private static function employeeToArray(User $user): array
+    private static function employeeToArray(User $user, int $transports): array
     {
         return [
             'email' => $user->email,
@@ -249,7 +255,7 @@ final readonly class ViewBuilder
             'rights' => $user->rights,
             'r' => $user->direction?->index() ?? -1,
             'v' => $user->transport?->index() ?? -1,
-            'point' => $user->point?->index() ?? -1,
+            'point' => $user->point?->index($transports) ?? -1,
             'key' => $user->departure?->key() ?? '',
         ];
     }

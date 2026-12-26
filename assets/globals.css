@@ -218,6 +218,9 @@ label > input:not([type="checkbox"]),
 label > select {
   margin-top: 10px;
 }
+.options {
+  min-height: 54px;
+}
 .options,
 .times,
 .tabs {

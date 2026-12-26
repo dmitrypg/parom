@@ -145,8 +145,12 @@ export default function restApi(portal) {
 
   async function loadSite() {
     if (!site) {
-      const [x, transports] = await Promise.all([get("/site"), get("/transports")]);
-      setNetwork(x.directions, transports);
+      const [x, directions, transports] = await Promise.all([
+        get("/site"),
+        get("/directions"),
+        get("/transports"),
+      ]);
+      setNetwork(directions, transports);
       site = x;
     } else site = await get("/site");
   }
@@ -247,7 +251,10 @@ export default function restApi(portal) {
           })
         : [],
     ]);
-    const points = [];
+    const points = Array.from(
+      { length: site.directions.length * site.transports.length },
+      () => Array(9).fill(""),
+    );
     for (const x of site.boardingPoints)
       points[
         indexOf(site.directions, x.direction) * site.transports.length +

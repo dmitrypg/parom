@@ -7,12 +7,12 @@ use App\Domain\Actor;
 use App\Domain\DepartureKey;
 use App\Domain\DepartureStatus;
 use App\Domain\HoldStatus;
-use App\Domain\Network;
 use App\Domain\NotificationKind;
 use App\Domain\Right;
 use App\Domain\TicketStatus;
 use App\Entity\Departure;
 use App\Entity\Direction;
+use App\Entity\ScheduleSlot;
 use App\Entity\SeatHold;
 use App\Entity\Ticket;
 use App\Entity\TransportType;
@@ -55,7 +55,8 @@ final readonly class Schedule
                 'Проверьте вместимость и лимиты',
             );
             ApiException::unless($key->transport === $vehicle->transport->index(), 'Транспорт другого вида');
-            $departure = new Departure($this->em->find(Direction::class, Direction::idOf($key->direction)), $vehicle, $key->date, $key->time, $limit);
+            $direction = $this->em->find(Direction::class, Direction::idOf($key->direction)) ?? throw new ApiException('Проверьте направление');
+            $departure = new Departure($direction, $vehicle, $key->date, $key->time, $limit);
             $departure->capacity = $capacity;
             $departure->staffQuota = $item->int('quota');
             $departure->closeMinutes = $item->int('close');
@@ -140,19 +141,19 @@ final readonly class Schedule
         $code = $data->string('id');
         $vehicle = $code ? $this->em->getRepository(Vehicle::class)->findOneBy(['code' => $code]) : new Vehicle();
         ApiException::unless(null !== $vehicle, $invalid);
-        $transport = $data->int('v', 0, \count(Network::TRANSPORTS) - 1, $invalid);
+        $transport = $data->transport();
         $capacity = $data->int('cap', 1, message: $invalid);
         $duration = $data->int('duration', 1, 1440, $invalid);
         $prep = $data->int('prep', 0, 1440, $invalid);
-        $indexes = $data->ints('dirs', 1, \count(Network::DIRECTIONS), \count(Network::DIRECTIONS) - 1);
+        $indexes = array_values(array_unique($data->ints('dirs', 1, 999, 999)));
         $directions = $this->em->getRepository(Direction::class)->findBy(['id' => array_map(Direction::idOf(...), $indexes)]);
+        $type = $this->em->find(TransportType::class, TransportType::idOf($transport));
+        ApiException::unless(null !== $type && \count($directions) === \count($indexes), $invalid);
         ApiException::unless($duration + $prep <= 1440 && (null === $vehicle->id || $vehicle->transport->index() === $transport), $invalid);
 
-        ApiException::unless(
-            !preg_match('/^V[012][01]$/D', $code)
-            || (\in_array((int) $code[2], $indexes, true) && $duration + $prep <= 60),
-            'У базового расписания интервал 60 минут',
-        );
+        if (null !== $vehicle->id) {
+            $this->assertFitsTimetable($vehicle, $directions, $duration + $prep);
+        }
 
         $wasPaused = null !== $vehicle->id && $vehicle->paused;
         if (null === $vehicle->id) {
@@ -166,7 +167,7 @@ final readonly class Schedule
             ApiException::unless(0 === (int) $tooSmall, 'Сначала измените параметры рейсов');
         }
         $vehicle->name = $data->required('name', 100, $invalid);
-        $vehicle->transport = $this->em->find(TransportType::class, TransportType::idOf($transport));
+        $vehicle->transport = $type;
         $vehicle->capacity = $capacity;
         $vehicle->directions->clear();
         array_map($vehicle->directions->add(...), $directions);
@@ -186,6 +187,19 @@ final readonly class Schedule
     }
 
     /** One vehicle cannot make two trips at the same time or go in a direction that is not allowed. */
+    /** @param list<Direction> $directions */
+    private function assertFitsTimetable(Vehicle $vehicle, array $directions, int $minutes): void
+    {
+        $previous = null;
+        foreach ($this->em->getRepository(ScheduleSlot::class)->findBy(['vehicle' => $vehicle], ['time' => 'ASC']) as $slot) {
+            ApiException::unless(\in_array($slot->direction, $directions, true), 'Направление есть в постоянном расписании');
+            [$hours, $rest] = array_map(intval(...), explode(':', $slot->time));
+            $start = $hours * 60 + $rest;
+            ApiException::unless(null === $previous || $start - $previous >= $minutes, 'Рейс дольше интервала в постоянном расписании');
+            $previous = $start;
+        }
+    }
+
     private function assertNoConflicts(Vehicle $vehicle): void
     {
         $this->em->flush();

@@ -4,7 +4,6 @@ namespace App\Api;
 
 use App\Domain\DepartureKey;
 use App\Domain\Moscow;
-use App\Domain\Network;
 use App\Exception\ApiException;
 use Symfony\Component\Uid\Uuid;
 
@@ -12,6 +11,8 @@ use Symfony\Component\Uid\Uuid;
 final readonly class Payload
 {
     private const string INVALID = 'Проверьте данные';
+    /** Largest index of a direction or a transport type, as in DepartureKey. */
+    private const int MAX_INDEX = 999;
 
     /** @param array<array-key, mixed> $data */
     public function __construct(private array $data)
@@ -105,18 +106,18 @@ final readonly class Payload
 
     public function direction(string $name = 'r'): int
     {
-        return $this->int($name, 0, \count(Network::DIRECTIONS) - 1, 'Проверьте маршрут и дату');
+        return $this->int($name, 0, self::MAX_INDEX, 'Проверьте маршрут и дату');
     }
 
     public function transport(string $name = 'v'): int
     {
-        return $this->int($name, 0, \count(Network::TRANSPORTS) - 1, 'Проверьте маршрут и дату');
+        return $this->int($name, 0, self::MAX_INDEX, 'Проверьте маршрут и дату');
     }
 
     /** The interface sends -1 for "all". */
-    public function indexOrAll(string $name, int $count): ?int
+    public function indexOrAll(string $name, int $max = self::MAX_INDEX): ?int
     {
-        $value = $this->int($name, -1, $count - 1);
+        $value = $this->int($name, -1, $max);
 
         return $value < 0 ? null : $value;
     }

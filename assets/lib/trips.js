@@ -1,9 +1,14 @@
-// Values before the first response. The administrator panel always uses them, the indexes match App\Domain\Network.
-export let routes = ["Керчь — Тамань", "Тамань — Керчь"],
-  types = ["Паром", "Электропоезд", "Катер"],
-  kinds = ["ferry", "train", "boat"];
+// The first response of the server fills these lists.
+export let routes = [],
+  types = [],
+  kinds = [],
+  // Index of the opposite direction, -1 when there is none.
+  back = [];
 export function setNetwork(directions, transports) {
   routes = directions.map((x) => x.name);
+  back = directions.map((x) =>
+    directions.findIndex((y) => y.from === x.to && y.to === x.from),
+  );
   types = transports.map((x) => x.name);
   kinds = transports.map((x) => x.icon);
 }
@@ -23,7 +28,7 @@ export const initial = () => ({
     ["Условия использования сайта", "/terms.pdf", 1],
     ["Политика обработки персональных данных", "/privacy.pdf", 1],
   ],
-  points: Array.from({ length: 6 }, () => Array(9).fill("")),
+  points: [Array(9).fill("")],
   tickets: [],
   demo: false,
   delivery: true,

@@ -18,7 +18,7 @@ final readonly class DepartureKey implements \Stringable
     public static function parse(string $key): self
     {
         ApiException::unless(
-            1 === preg_match('/^(\d{4}-\d\d-\d\d)\|([01])\|([012])\|((?:[01]\d|2[0-3]):[0-5]\d)$/D', $key, $m) && Moscow::isDate($m[1]),
+            1 === preg_match('/^(\d{4}-\d\d-\d\d)\|(\d{1,3})\|(\d{1,3})\|((?:[01]\d|2[0-3]):[0-5]\d)$/D', $key, $m) && Moscow::isDate($m[1]),
             'Проверьте рейс',
         );
 

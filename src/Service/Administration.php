@@ -5,7 +5,6 @@ namespace App\Service;
 use App\Api\Payload;
 use App\Domain\Actor;
 use App\Domain\HoldStatus;
-use App\Domain\Network;
 use App\Domain\NotificationKind;
 use App\Domain\Right;
 use App\Domain\Role;
@@ -44,11 +43,11 @@ final readonly class Administration
         ApiException::unless($actor->can(Right::Operations));
         $settings = $this->settings->get();
         $settings->dayLimit = $data->int('day');
-        foreach ($data->ints('dir', \count(Network::DIRECTIONS), \count(Network::DIRECTIONS)) as $index => $limit) {
-            $this->em->find(Direction::class, Direction::idOf($index))->dayLimit = $limit;
-        }
-        foreach ($data->ints('limits', \count(Network::TRANSPORTS), \count(Network::TRANSPORTS)) as $index => $limit) {
-            $this->em->find(TransportType::class, TransportType::idOf($index))->dayLimit = $limit;
+        foreach (['dir' => Direction::class, 'limits' => TransportType::class] as $field => $class) {
+            $rows = $this->em->getRepository($class)->findBy([], ['id' => 'ASC']);
+            foreach ($data->ints($field, \count($rows), \count($rows)) as $i => $limit) {
+                $rows[$i]->dayLimit = $limit;
+            }
         }
         $settings->maxGroup = $data->int('max', 1);
         $settings->ticketsPerEmail = $data->int('user', 1);
@@ -77,8 +76,8 @@ final readonly class Administration
         $rule->dateFrom = $data->date('d');
         $rule->dateTo = $data->date('end');
         ApiException::unless($rule->dateFrom <= $rule->dateTo, 'Проверьте период');
-        $rule->direction = $data->bool('allR') ? null : $this->em->find(Direction::class, Direction::idOf($data->direction()));
-        $rule->transport = $data->bool('allV') ? null : $this->em->find(TransportType::class, TransportType::idOf($data->transport()));
+        $rule->direction = $data->bool('allR') ? null : $this->find(Direction::class, $data->direction());
+        $rule->transport = $data->bool('allV') ? null : $this->find(TransportType::class, $data->transport());
         $rule->seatLimit = $data->int('limit');
         $this->em->persist($rule);
         $this->availability->assertUpcomingLoadFits();
@@ -131,10 +130,12 @@ final readonly class Administration
         $user->role = $role;
         $user->blocked = $data->bool('blocked');
         $user->rights = array_values(array_intersect(Right::values(), $data->strings('rights', 0, \count(Right::cases()))));
-        $user->direction = $this->find(Direction::class, $data->indexOrAll('r', \count(Network::DIRECTIONS)));
-        $user->transport = $this->find(TransportType::class, $data->indexOrAll('v', \count(Network::TRANSPORTS)));
-        $point = $data->indexOrAll('point', \count(Network::DIRECTIONS) * \count(Network::TRANSPORTS));
-        $user->point = null === $point ? null : $this->findPoint(intdiv($point, \count(Network::TRANSPORTS)), $point % \count(Network::TRANSPORTS));
+        $user->direction = $this->find(Direction::class, $data->indexOrAll('r'));
+        $user->transport = $this->find(TransportType::class, $data->indexOrAll('v'));
+        $transports = $this->em->getRepository(TransportType::class)->count();
+        $point = $data->indexOrAll('point', 100_000);
+        $user->point = null === $point ? null : ($this->findPoint(intdiv($point, $transports), $point % $transports)
+            ?? throw new ApiException('Точка посадки не найдена'));
         $user->departure = $data->string('key') ? $this->departures->find($data->key()) : null;
         ApiException::unless('' === $data->string('key') || $user->departure, 'Проверьте рейс');
 
@@ -173,6 +174,11 @@ final readonly class Administration
             }
         }
         $point = $this->findPoint($data->direction(), $data->transport());
+        if (!$point) {
+            // A direction or a transport type added later has no point yet.
+            $point = new BoardingPoint($this->find(Direction::class, $data->direction()), $this->find(TransportType::class, $data->transport()), $values);
+            $this->em->persist($point);
+        }
         $point->fill($values);
 
         return $point;
@@ -222,12 +228,11 @@ final readonly class Administration
      */
     private function find(string $class, ?int $index): ?object
     {
-        return null === $index ? null : $this->em->find($class, $class::idOf($index));
+        return null === $index ? null : ($this->em->find($class, $class::idOf($index)) ?? throw new ApiException('Проверьте направление и транспорт'));
     }
 
-    private function findPoint(int $direction, int $transport): BoardingPoint
+    private function findPoint(int $direction, int $transport): ?BoardingPoint
     {
-        return $this->em->getRepository(BoardingPoint::class)->findOneBy(['direction' => Direction::idOf($direction), 'transport' => TransportType::idOf($transport)])
-            ?? throw new ApiException('Точка посадки не найдена');
+        return $this->em->getRepository(BoardingPoint::class)->findOneBy(['direction' => Direction::idOf($direction), 'transport' => TransportType::idOf($transport)]);
     }
 }

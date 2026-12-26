@@ -58,6 +58,14 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(BoardingPointCrudController::class, 'Точки посадки'),
         ])->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(UserCrudController::class, 'Сотрудники', 'fa-solid fa-users')->setPermission('ROLE_ADMIN');
+        yield MenuItem::subMenu('Управление сайтом', 'fa-solid fa-globe')->setSubItems([
+            MenuItem::linkTo(ContactCrudController::class, 'Контакты'),
+            MenuItem::linkTo(TripStepCrudController::class, 'Шаги поездки'),
+            MenuItem::linkTo(ContentBlockCrudController::class, 'Контентные блоки'),
+            MenuItem::linkTo(AnnouncementCrudController::class, 'Объявления'),
+            MenuItem::linkTo(FaqItemCrudController::class, 'Вопросы и ответы'),
+            MenuItem::linkTo(SiteDocumentCrudController::class, 'Документы'),
+        ])->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(QrController::class, 'QR-контроль', 'fa-solid fa-qrcode')->setPermission('ROLE_ADMIN');
 //        yield MenuItem::linkToUrl('Рабочее место сотрудника', null, '/staff');
 //        yield MenuItem::linkToUrl('Панель администратора', null, '/admin')->setPermission('ROLE_ADMIN');

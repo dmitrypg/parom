@@ -20,7 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /** Texts of the site. */
 final readonly class SiteContent
 {
-    private const int MAX_ROWS = 50;
+    public const int MAX_ROWS = 50;
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -122,9 +122,10 @@ final readonly class SiteContent
                 $this->replace(Contact::class, $data, $this->fillContact(...));
                 break;
             case 'steps':
-                $this->replace(TripStep::class, $data, static function (TripStep $step, Payload $row): void {
+                $this->replace(TripStep::class, $data, function (TripStep $step, Payload $row): void {
                     $step->text = $row->required('text', 300, 'Заполните текст шага');
                     $step->icon = StepIcon::tryFrom($row->string('icon')) ?? throw new ApiException('Выберите иконку');
+                    $this->assertStep($step);
                 });
                 break;
             case 'blocks':
@@ -133,6 +134,7 @@ final readonly class SiteContent
                     $block->title = $row->string('title', 200);
                     $block->text = $row->string('text', 1000);
                     $block->enabled = $row->bool('enabled');
+                    $this->assertBlock($block);
                     $this->em->persist($block);
                 }
                 break;
@@ -141,13 +143,14 @@ final readonly class SiteContent
                     $item->text = $row->required('text', 500, 'Заполните текст объявления');
                     $item->startsAt = $this->instant($row->string('startsAt'));
                     $item->endsAt = $this->instant($row->string('endsAt'));
-                    ApiException::unless(!$item->startsAt || !$item->endsAt || $item->startsAt < $item->endsAt, 'Объявление должно закончиться позже, чем начнётся');
+                    $this->assertAnnouncement($item);
                 });
                 break;
             case 'faq':
-                $this->replace(FaqItem::class, $data, static function (FaqItem $item, Payload $row): void {
+                $this->replace(FaqItem::class, $data, function (FaqItem $item, Payload $row): void {
                     $item->question = $row->required('question', 300, 'Заполните вопрос');
                     $item->answer = $row->required('answer', 2000, 'Заполните ответ');
+                    $this->assertFaq($item);
                 });
                 break;
             default:
@@ -163,10 +166,48 @@ final readonly class SiteContent
         $contact->value = $row->required('value', 200, 'Заполните контакт');
         $contact->hours = $row->string('hours', 200);
         $contact->places = array_values(array_filter(array_column(ContactPlace::cases(), 'value'), $row->bool(...)));
+        $this->assertContact($contact);
+    }
+
+    public function assertContact(Contact $contact): void
+    {
+        ApiException::unless('' !== $contact->value && mb_strlen($contact->value) <= 200, 'Заполните контакт');
+        ApiException::unless(mb_strlen($contact->title) <= 100, 'Слишком длинное название');
+        ApiException::unless(mb_strlen($contact->hours) <= 200, 'Слишком длинные часы работы');
+        $allowed = array_column(ContactPlace::cases(), 'value');
+        $contact->places = array_values(array_unique(array_values(array_intersect($contact->places, $allowed))));
         ApiException::unless([] !== $contact->places, 'Выберите, где показывать контакт');
         ApiException::unless(ContactType::Email !== $contact->type || false !== filter_var($contact->value, \FILTER_VALIDATE_EMAIL), 'Проверьте почту');
         ApiException::unless(ContactType::Phone !== $contact->type || preg_match('/^\+?[\d\s()-]{5,}$/D', $contact->value), 'Проверьте телефон');
         ApiException::unless(ContactType::Telegram !== $contact->type || preg_match('#^(https://|@?\w{4,32}$)#D', $contact->value), 'Укажите имя в Telegram или ссылку https://');
+    }
+
+    public function assertStep(TripStep $step): void
+    {
+        ApiException::unless('' !== $step->text && mb_strlen($step->text) <= 300, 'Заполните текст шага');
+    }
+
+    public function assertBlock(ContentBlock $block): void
+    {
+        $block->title = trim($block->title);
+        $block->text = trim($block->text);
+        ApiException::unless(mb_strlen($block->title) <= 200, 'Слишком длинный заголовок');
+        ApiException::unless(mb_strlen($block->text) <= 1000, 'Слишком длинный текст');
+    }
+
+    public function assertAnnouncement(Announcement $item): void
+    {
+        $item->text = trim($item->text);
+        ApiException::unless('' !== $item->text && mb_strlen($item->text) <= 500, 'Заполните текст объявления');
+        ApiException::unless(!$item->startsAt || !$item->endsAt || $item->startsAt < $item->endsAt, 'Объявление должно закончиться позже, чем начнётся');
+    }
+
+    public function assertFaq(FaqItem $item): void
+    {
+        $item->question = trim($item->question);
+        $item->answer = trim($item->answer);
+        ApiException::unless('' !== $item->question && mb_strlen($item->question) <= 300, 'Заполните вопрос');
+        ApiException::unless('' !== $item->answer && mb_strlen($item->answer) <= 2000, 'Заполните ответ');
     }
 
     /**

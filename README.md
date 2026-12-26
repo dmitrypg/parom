@@ -106,6 +106,18 @@ The Schedule item lists departures. A departure card shows tickets and seat hold
 
 An administrator can set the assignment of a staff account: direction, transport type, boarding point and departure. An empty value means no limit.
 
+The Site section lists contacts. An administrator can add a contact, change its type, value, hours, places and order, and delete a contact. A disabled contact stays in the list and is hidden on the site. The site shows at most 50 contacts.
+
+The Site section also lists trip steps. An administrator can add a step, change its text, icon and order, and delete a step. A disabled step stays in the list and is hidden on the site. The site shows at most 50 steps.
+
+The Site section also lists content blocks. The four places are fixed: the hero, the booking note, the steps heading and the boarding heading. An administrator can change the title, the text and the enabled flag. A disabled block stays in the list and is hidden on the site.
+
+The Site section also lists announcements. An administrator can add an announcement, change its text and display window, and delete an announcement. The end must be later than the start. Times in the form are Moscow time. A disabled announcement stays in the list and is hidden on the site. The site shows at most 50 announcements.
+
+The Site section also lists questions and answers. An administrator can add a question, change its text, answer and order, and delete a question. A disabled question stays in the list and is hidden on the site. The site shows at most 50 questions. While the list is empty, the site hides the section.
+
+The Site section also lists documents. The two positions are fixed: the terms of use and the personal data policy. An administrator can change the name and upload a PDF up to 240 KB. A new file increases the version and changes the site link to `/documents/{position}/{version}.pdf`.
+
 ```bash
 symfony console app:user admin@example.org --role=ADMIN
 symfony console app:user staff@example.org --role=STAFF

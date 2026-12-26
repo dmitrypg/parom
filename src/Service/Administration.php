@@ -51,6 +51,7 @@ final readonly class Administration
         }
         $settings->maxGroup = $data->int('max', 1);
         $settings->ticketsPerEmail = $data->int('user', 1);
+        $settings->ticketsPerDeparture = $data->int('trip', 1);
         $settings->openDays = $data->int('open', 0, 365, 'Открытие продажи — не более 365 дней');
         $settings->closeMinutes = $data->int('close');
         $settings->staffQuota = $data->int('quota');

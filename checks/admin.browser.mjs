@@ -54,6 +54,19 @@ const t = (await rq("POST", "/tickets", { departureId: D[0].id, passengers: 2 },
         await p.getByText("отменён, места освобождены").waitFor();
         must(sql(`select status from ticket where number='${t.number}'`) == "cancelled", "не отменён");
     });
+    await step("лимиты: билеты на почту", p, async () => {
+        const saved = () => sql("select tickets_per_departure || '/' || tickets_per_email from settings");
+        must(saved() === "2/8", saved());
+        await nav("Лимиты");
+        const save = async (n) => {
+            await p.locator("[name=trip]").fill(n);
+            await p.getByRole("button", { name: "Сохранить лимиты" }).click();
+            for (let i = 0; i < 20 && saved() !== n + "/8"; i++) await p.waitForTimeout(150);
+            must(saved() === n + "/8", saved());
+        };
+        await save("3");
+        await save("2");
+    });
     await step("создание серии рейсов", p, async () => {
         await dates(day(25));
         await nav("Создание рейсов");

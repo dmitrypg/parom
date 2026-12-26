@@ -249,15 +249,24 @@ x = await rq("POST", "/tickets", { departureId: d.id, passengers: 1 }, T, "not-u
 ok("плохой ключ отклонён", x.s == 409 || x.s == 422, x);
 x = await rq("POST", "/tickets", { departureId: d.id, passengers: 1, point: "Касса" }, T, id());
 ok("point плаката", x.b.source == "Сайт · Касса", x.b?.source);
-x = await rq("POST", "/tickets", { departureId: d.id, passengers: 1, point: "Взлом" }, T, id());
+x = await rq("POST", "/tickets", { departureId: d.id, passengers: 1 }, T, id());
+ok("третий билет на рейс", x.s == 409 && x.b.error == "Лимит билетов на этот рейс исчерпан", x);
+x = await rq("POST", "/tickets", { departureId: D[1].departure.id, passengers: 1, point: "Взлом" }, T, id());
 ok("unknown point", x.b.source == "Сайт", x.b?.source);
 x = await rq("POST", "/tickets", { departureId: D[1].departure.id, passengers: 1 }, T, id());
-ok("4-я", x.s == 201, x);
-x = await rq("POST", "/tickets", { departureId: D[1].departure.id, passengers: 1 }, T, id());
-ok("5-я", x.s == 201, x);
+ok("4-й билет", x.s == 201, x);
 const last = x.b;
-x = await rq("POST", "/tickets", { departureId: D[1].departure.id, passengers: 1 }, T, id());
-ok("6-я на день отказ", x.s == 409, x);
+newIp();
+for (const n of [3, 3, 4, 4]) {
+    x = await rq("POST", "/tickets", { departureId: D[n].departure.id, passengers: 1 }, T, id());
+    ok("билеты 5–8", x.s == 201, x);
+}
+x = await rq("POST", "/tickets", { departureId: D[5].departure.id, passengers: 1 }, T, id());
+ok("9-й на день отказ", x.s == 409, x);
+x = await rq("POST", "/tickets/" + last.number + "/move", { departureId: D[3].departure.id }, T, id());
+ok("перенос третьим на рейс", x.s == 409 && x.b.error == "Лимит билетов на этот рейс исчерпан", x);
+x = await rq("GET", "/tickets/" + last.number, null, T);
+ok("после отказа билет действует", x.b.status == "valid", x.b);
 x = await rq("POST", "/tickets/" + last.number + "/move", { departureId: D[2].departure.id }, T, id());
 ok("перенос при полном лимите", x.s == 201, x);
 const moved = x.b;
@@ -269,7 +278,7 @@ ok("10 броней/мин → 429", rl.slice(0, 10).every((s) => s == 409) && r
 sec("мои билеты");
 newIp();
 x = await rq("GET", "/tickets", null, T);
-ok("list", x.s == 200 && x.b.length == 6, x.b.length);
+ok("list", x.s == 200 && x.b.length == 9, x.b.length);
 x = await rq("GET", "/tickets/" + t.number, null, T);
 ok("show", x.b?.token == t.token, x);
 const T2 = await client(`q${process.pid}@example.test`);
@@ -296,6 +305,25 @@ x = await rq("DELETE", "/tickets/" + t.number, null, T, id());
 ok("повтор отмены", x.s == 409, x);
 x = await rq("POST", `/tickets/${t.number}/resend`, null, T);
 ok("отменённый не шлём", x.s != 204, x);
+sec("предел броней за сегодня");
+{
+    const T3 = await client(`h${process.pid}@example.test`);
+    const targets = [];
+    for (let n = 22; n < 34; n++) targets.push((await deps(day(n))).find((y) => y.freeSeats > 5).departure.id);
+    // Different dates do not wait for each other, so the limit is checked under parallel requests.
+    const all = await Promise.all(
+        targets.map((departureId) => (newIp(), rq("POST", "/tickets", { departureId, passengers: 1 }, T3, id()))),
+    );
+    const done = all.filter((y) => y.s == 201);
+    ok(
+        "12 дат сразу: только 8 билетов",
+        done.length == 8 && all.every((y) => y.s == 201 || /Сегодня вы забронировали/.test(y.b.error)),
+        all.map((y) => [y.s, y.b.error]),
+    );
+    x = await rq("DELETE", "/tickets/" + done[0].b.number, null, T3, id());
+    x = await rq("POST", "/tickets", { departureId: targets[11], passengers: 1 }, T3, id());
+    ok("после отмены место в пределе есть", x.s == 201, x);
+}
 sec("закрытие рейса");
 sql(`update departure set departs_at=(now() at time zone 'utc')+interval '14 minutes' where id=${D[2].departure.id}`);
 x = (await deps(day(20))).find((y) => y.departure.id == D[2].departure.id);

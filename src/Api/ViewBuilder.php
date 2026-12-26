@@ -193,6 +193,7 @@ final readonly class ViewBuilder
             'day' => $settings->dayLimit,
             'dir' => $this->dayLimits(Direction::class),
             'user' => $settings->ticketsPerEmail,
+            'trip' => $settings->ticketsPerDeparture,
             'open' => $settings->openDays,
             'log' => !$reports ? [] : array_map(
                 static fn (array $row) => [strtotime($row['created_at'].' UTC') * 1000, $row['actor'], $row['action'], $row['object'], $row['details']],

@@ -1126,7 +1126,8 @@ export default function Desk({
                       {routes.map((x, i) => input("r" + i, x, s.dir[i]))}
                       {types.map((x, i) => input("v" + i, x, desk.limits[i]))}
                       {input("max", "Группа, чел.", s.max)}
-                      {input("user", "Броней на почту в день", s.user)}
+                      {input("trip", "Билетов на почту на рейс", s.trip)}
+                      {input("user", "Билетов на почту в день", s.user)}
                       {input("quota", "Служебная квота", desk.quota)}
                       {input("open", "Открытие за дней", s.open)}
                       {input("close", "Закрытие за минут", s.close)}

@@ -6,6 +6,7 @@ use App\Domain\Actor;
 use App\Domain\BoardingEventKind;
 use App\Domain\DepartureKey;
 use App\Domain\HoldStatus;
+use App\Domain\Moscow;
 use App\Domain\NotificationKind;
 use App\Domain\Right;
 use App\Domain\TicketStatus;
@@ -40,8 +41,15 @@ final readonly class Booking
     {
         $email = $actor->client->email ?? throw new ApiException('Подтвердите почту кодом из письма');
 
-        return $this->findProcessed($requestId, $email)
-            ?? $this->place($email, $key, $passengers, $this->siteSource($point), $requestId, NotificationKind::Ticket);
+        if ($ticket = $this->findProcessed($requestId, $email)) {
+            return $ticket;
+        }
+        // Bookings for different dates run in parallel, so the client row makes them count each other.
+        $this->em->getConnection()->fetchOne('SELECT id FROM client WHERE id = ? FOR UPDATE', [$actor->client->id]);
+        $this->assertDailyBookings($email);
+        $this->assertTicketsPerEmail($email, $key);
+
+        return $this->place($email, $key, $passengers, $this->siteSource($point), $requestId, NotificationKind::Ticket);
     }
 
     /** Ticket made out by an employee, from common seats or from the employee's hold. */
@@ -68,6 +76,8 @@ final readonly class Booking
             }
             $this->em->flush();
         }
+
+        $this->assertTicketsPerEmail($email, $key);
 
         return $this->place($email, $key, $passengers, $source, $requestId, NotificationKind::Ticket, $this->employee($actor), $hold);
     }
@@ -105,6 +115,7 @@ final readonly class Booking
         // The seats of the current ticket are free before the limits of the new departure are checked.
         $this->close($ticket, TicketStatus::Replaced);
         $this->em->flush();
+        $this->assertTicketsPerEmail($ticket->email, $key);
 
         return $this->place(
             $ticket->email, $key, $ticket->passengers, $ticket->source, $requestId, NotificationKind::Move,
@@ -254,6 +265,32 @@ final readonly class Booking
         return $this->em->getReference(User::class, $actor->userId);
     }
 
+    /** A departure offered by an administrator is not checked: the passenger did not choose it. */
+    private function assertTicketsPerEmail(?string $email, DepartureKey $key): void
+    {
+        if (null === $email) {
+            return;
+        }
+        $settings = $this->settings->get();
+        $departures = $this->em->createQuery(
+            'SELECT d.id, COUNT(t.id) AS tickets FROM App\Entity\Ticket t JOIN t.departure d WHERE t.email = :email AND d.date = :date AND t.status IN (:live) GROUP BY d.id',
+        )->setParameters(['email' => $email, 'date' => $key->date, 'live' => TicketStatus::LIVE])->getResult();
+        $tickets = array_column($departures, 'tickets', 'id');
+        ApiException::unless(array_sum($tickets) < $settings->ticketsPerEmail, 'Лимит бронирований на день исчерпан');
+        ApiException::unless(
+            ($tickets[$this->departures->find($key)?->id] ?? 0) < $settings->ticketsPerDeparture,
+            'Лимит билетов на этот рейс исчерпан',
+        );
+    }
+
+    private function assertDailyBookings(string $email): void
+    {
+        $count = $this->em->createQuery(
+            'SELECT COUNT(t.id) FROM App\Entity\Ticket t WHERE t.email = :email AND t.issuer IS NULL AND t.createdAt >= :today AND t.status IN (:live)',
+        )->setParameters(['email' => $email, 'today' => Moscow::instant(Moscow::today(), '00:00'), 'live' => TicketStatus::LIVE])->getSingleScalarResult();
+        ApiException::unless($count < $this->settings->get()->ticketsPerEmail, 'Сегодня вы забронировали максимум билетов. Попробуйте завтра.');
+    }
+
     private function place(
         ?string $email,
         DepartureKey $key,
@@ -266,10 +303,6 @@ final readonly class Booking
     ): Ticket {
         $settings = $this->settings->get();
         ApiException::unless($passengers >= 1 && $passengers <= $settings->maxGroup, 'Проверьте размер группы');
-        $count = null === $email ? 0 : $this->em->createQuery(
-            'SELECT COUNT(t.id) FROM App\Entity\Ticket t JOIN t.departure d WHERE t.email = :email AND d.date = :date AND t.status IN (:live)',
-        )->setParameters(['email' => $email, 'date' => $key->date, 'live' => TicketStatus::LIVE])->getSingleScalarResult();
-        ApiException::unless($count < $settings->ticketsPerEmail, 'Лимит бронирований на день исчерпан');
 
         $departure = $this->departures->find($key);
         $availability = $departure ? $this->availability->of($departure) : null;

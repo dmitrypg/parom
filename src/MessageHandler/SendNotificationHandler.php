@@ -117,6 +117,11 @@ final readonly class SendNotificationHandler
             $lines[] = implode(' · ', array_filter([$contact->title, $contact->value, $contact->hours]));
         }
 
-        return $email->text(implode("\n", array_filter($lines)));
+        $lines = array_filter($lines);
+        $paragraphs = array_map(static fn (string $line): string => '<p>'.nl2br(htmlspecialchars($line)).'</p>', $lines);
+
+        return $email
+            ->text(implode("\n", $lines))
+            ->html('<!DOCTYPE html><html lang="ru"><body>'.implode('', $paragraphs).'</body></html>');
     }
 }

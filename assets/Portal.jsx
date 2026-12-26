@@ -189,6 +189,8 @@ export default function App({ portal = "passenger" }) {
     f = s.rows.find((x) => x.time === time),
     alt = s.rows.find((x) => x.time > time && x.free >= n),
     admin = portal === "admin" && !!s.role,
+    // A used or closed ticket has no QR code.
+    boardable = item && live(item) && item.used < item.n,
     newTrip = item && s.rows.find((x) => x.key === target && x.free >= item.n);
   useEffect(() => {
     if (admin && new URLSearchParams(location.search).get("easyadmin") === "1")
@@ -392,6 +394,20 @@ export default function App({ portal = "passenger" }) {
       </button>
     </div>
   );
+  const loading =
+    notice && !busy ? (
+      <button
+        type="button"
+        onClick={() => {
+          H("");
+          call();
+        }}
+      >
+        Повторить
+      </button>
+    ) : (
+      "Загрузка рейсов…"
+    );
   const mail = (
     <label>
       {s.preview ? "Тестовая почта" : "Электронная почта"}
@@ -422,7 +438,7 @@ export default function App({ portal = "passenger" }) {
               aria-pressed={v === i}
               onClick={() => V(i)}
             >
-              <Icon />
+              {Icon && <Icon />}
               {x}
             </button>
           );
@@ -934,7 +950,7 @@ export default function App({ portal = "passenger" }) {
                             </small>
                           </button>
                         ))
-                    : "Загрузка рейсов…"}
+                    : loading}
                 </div>
               </div>
               {ready && !s.rows.some((x) => x.limit >= 0) && (
@@ -1169,16 +1185,20 @@ export default function App({ portal = "passenger" }) {
               <p>
                 {[item.source, item.email].filter(Boolean).join(" · ")}
               </p>
-              <QR value={item.token} />
+              {boardable && <QR value={item.token} />}
             </div>
-            <details>
-              <summary>Код для ручной проверки</summary>
-              {item.token}
-            </details>
-            <button className="primary" onClick={save}>
-              <Download />
-              Сохранить билет
-            </button>
+            {boardable && (
+              <>
+                <details>
+                  <summary>Код для ручной проверки</summary>
+                  {item.token}
+                </details>
+                <button className="primary" onClick={save}>
+                  <Download />
+                  Сохранить билет
+                </button>
+              </>
+            )}
             {service && (
               <button className="block" onClick={() => print()}>
                 Распечатать
@@ -1317,7 +1337,7 @@ export default function App({ portal = "passenger" }) {
             {calendar}
             <div className="times">
               {!ready
-                ? "Загрузка рейсов…"
+                ? loading
                 : s.rows
                     .filter((x) => x.limit >= 0)
                     .map((x) => (

@@ -266,6 +266,15 @@ export default function Desk({
     Y([]);
     document.querySelector(".workspace")?.scrollTo(0, 0);
   };
+  // A retry with the same form keeps the key, so a lost response does not create a second ticket or hold.
+  const keys = useRef({});
+  const once = async (a, form, x) => {
+    const same = a + JSON.stringify(form),
+      key = (keys.current[same] ??= uid()),
+      y = await run(a, { ...x, request: key, req: key });
+    if (y) delete keys.current[same];
+    return y;
+  };
   const run = async (a, x = {}, msg = "Изменения сохранены") => {
     let y = await call(a, { ...filter, request: uid(), ...x });
     if (y) H(msg);
@@ -1155,7 +1164,7 @@ export default function Desk({
                   <form
                     onSubmit={async (e) => {
                       let x = data(e),
-                        y = await run("reserve", {
+                        y = await once("reserve", x, {
                           key: x.key,
                           n: +x.n,
                           reason: x.reason,
@@ -1287,7 +1296,7 @@ export default function Desk({
                       onSubmit={async (e) => {
                         let x = data(e),
                           [day, dr, vt] = x.key.split("|");
-                        let y = await run("issue", {
+                        let y = await once("issue", x, {
                           ...x,
                           d: day,
                           r: +dr,
@@ -1295,7 +1304,6 @@ export default function Desk({
                           end: day,
                           n: +x.n,
                           consent: !!x.consent,
-                          req: uid(),
                         });
                         if (y) show(y.item);
                       }}

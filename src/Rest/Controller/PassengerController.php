@@ -98,9 +98,9 @@ final class PassengerController extends AbstractController
     #[Route('/tickets/{number}/resend', methods: 'POST')]
     #[OA\Post(summary: 'Отправить билет на почту ещё раз')]
     #[OA\Response(response: 204, description: 'Письмо поставлено в очередь')]
-    public function resend(string $number, #[MapRequestPayload] ResendInput $input): JsonResponse
+    public function resend(string $number, #[MapRequestPayload] ?ResendInput $input = null): JsonResponse
     {
-        $this->gateway->run($this->gateway->actor(), 'resend', ['id' => $number, 'token' => $input->token]);
+        $this->gateway->run($this->gateway->actor(), 'resend', ['id' => $number, 'token' => $input->token ?? '']);
 
         return $this->json(null, 204);
     }

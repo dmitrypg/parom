@@ -134,7 +134,31 @@ const t = (await rq("POST", "/tickets", { departureId: D[0].id, passengers: 2 },
             must(r.status() === 200, r.status());
             await p.locator("h1").first().waitFor();
         });
-    clean(p, "EasyAdmin");
+    await step("EasyAdmin: посадка по коду", p, async () => {
+        newIp();
+        const b = (await rq("POST", "/tickets", { departureId: D[1].id, passengers: 2 }, T, id())).b;
+        await p.getByRole("button", { name: "Проверить билет" }).click();
+        const d = p.locator("dialog");
+        await d.getByLabel("Код из билета").fill(b.token);
+        await d.getByRole("button", { name: "Проверить билет" }).click();
+        await d.getByText("Билет действителен").waitFor();
+        await d.getByRole("button", { name: "Подтвердить посадку" }).click();
+        await d.getByText("Посадка подтверждена").waitFor();
+        must(sql(`select status from ticket where number='${b.number}'`) === "used", "не погашен");
+    });
+    await step("EasyAdmin: перенос билета", p, async () => {
+        newIp();
+        const b = (await rq("POST", "/tickets", { departureId: D[1].id, passengers: 1 }, T, id())).b;
+        const d = p.locator("dialog");
+        await d.getByRole("button", { name: "Следующий билет" }).click();
+        await d.getByLabel("Код из билета").fill(b.token);
+        await d.getByRole("button", { name: "Проверить билет" }).click();
+        await d.getByRole("button", { name: "Перенести на другой рейс" }).click();
+        await d.locator(".times button:enabled").first().click();
+        await d.getByRole("button", { name: /Перенести на / }).click();
+        await d.locator(".pass svg").waitFor();
+        must(sql(`select status from ticket where number='${b.number}'`) === "replaced", "не перенесён");
+    });
     await step("EasyAdmin: после выхода", p, async () => {
         await p.goto(W + "/admin");
         await p.getByRole("button", { name: "Выйти" }).first().click();

@@ -29,20 +29,22 @@ final readonly class UserCommand
         #[Argument('Почта')] string $email,
         #[Option('Роль: staff, admin или owner')] string $role = 'staff',
     ): int {
-        $email = mb_strtolower($email);
-        if (false === filter_var($email, \FILTER_VALIDATE_EMAIL) || null === Role::tryFrom($role)) {
+        $email = mb_strtolower(trim($email));
+        $role = strtolower(trim($role));
+        $selectedRole = Role::tryFrom(str_starts_with($role, 'role_') ? substr($role, 5) : $role);
+        if (mb_strlen($email) > 180 || false === filter_var($email, \FILTER_VALIDATE_EMAIL) || null === $selectedRole) {
             $io->error('Проверьте почту и роль');
 
             return Command::INVALID;
         }
         $user = $this->em->getRepository(User::class)->findOneBy(['email' => $email]) ?? new User($email);
-        $user->role = Role::from($role);
+        $user->role = $selectedRole;
         if (null === $user->id) {
-            $user->rights = Role::Staff === $user->role ? [Right::Reports->value] : Right::values();
+            $user->rights = $selectedRole->isAdmin() ? Right::values() : [Right::Reports->value];
         }
         $password = (string) $io->askHidden('Пароль (пустой ввод создаст случайный)');
         $generated = '' === $password;
-        $password = $generated ? bin2hex(random_bytes(8)) : $password;
+        $password = $generated ? bin2hex(random_bytes(16)) : $password;
         try {
             $this->authentication->setPassword($user, $password);
         } catch (ApiException $e) {

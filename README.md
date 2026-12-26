@@ -90,7 +90,18 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 Сайт `/` и кабинет сотрудника `/staff` работают через REST API (`assets/api/rest.js`). Токен страница хранит в `localStorage` один час, выход завершает сеансы на всех устройствах.
 
-Панель `/admin` пока работает через `/admin/trip-api` (`assets/api/admin.js`): адрес один, поле `a` задаёт действие. Её заменит EasyAdmin. Правила и блокировки у обоих API общие (`src/Api/ApiHandler.php`).
+Панель `/admin` пока работает через `/admin/trip-api` (`assets/api/admin.js`): адрес один, поле `a` задаёт действие. Правила и блокировки у обоих API общие (`src/Api/ApiHandler.php`).
+
+### EasyAdmin
+
+Administrators and owners can open `/admin/easyadmin` and sign in through `/admin` with a password and an email code. Staff sign in at `/staff` with a password.
+
+```bash
+symfony console app:user admin@example.org --role=ADMIN
+symfony console app:user staff@example.org --role=STAFF
+```
+
+The command asks for a password. Press Enter to generate one. For an existing email, the command changes the role and password and revokes active sessions.
 
 ### REST API и Swagger
 

@@ -34,6 +34,7 @@ security:
         pages:
             lazy: true
             stateless: true
+            entry_point_path: '/admin?easyadmin=1'
             provider: staff
             user_checker: App\Security\AccountChecker
             custom_authenticators:
@@ -41,6 +42,7 @@ security:
 
     # The first matching rule wins. The last rule closes each API address that has no rule of its own.
     access_control:
+        - { path: ^/admin/easyadmin(/|$), roles: ROLE_ADMIN }
         - { path: ^/api/v1/staff/, roles: ROLE_STAFF }
         - { path: ^/api/v1/auth/session$, roles: IS_AUTHENTICATED }
         - { path: ^/api/v1/(site|content|directions|transports|departures|captcha)$, roles: PUBLIC_ACCESS }

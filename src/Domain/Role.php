@@ -10,7 +10,7 @@ enum Role: string
 
     public function isAdmin(): bool
     {
-        return self::Staff !== $this;
+        return self::Owner === $this || self::Admin === $this;
     }
 
     public function label(): string

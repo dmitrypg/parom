@@ -1,0 +1,16 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Панель управления{% endblock %}
+
+{% block main %}
+    <dl>
+        <dt>Учётная запись</dt>
+        <dd>{{ app.user.email }}</dd>
+        <dt>Роль</dt>
+        <dd>{{ app.user.role.label() }}</dd>
+    </dl>
+    <p>Для оформления билетов и контроля посадки войдите в <a href="/staff">рабочее место сотрудника</a>.</p>
+    {% if is_granted('ROLE_ADMIN') %}
+        <p>Рейсы, транспорт и настройки сайта доступны в <a href="/admin">панели администратора</a>.</p>
+    {% endif %}
+{% endblock %}

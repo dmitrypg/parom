@@ -8,7 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
-/** Employee, administrator or owner. Passengers are in App\Entity\Client. */
+/** Staff accounts. Passengers are in App\Entity\Client. */
 #[ORM\Entity]
 // The backticks: "user" is a reserved word in PostgreSQL.
 #[ORM\Table(name: '`user`')]
@@ -89,12 +89,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getRoles(): array
     {
-        return match ($this->role) {
-            Role::Owner => ['ROLE_OWNER'],
-            Role::Admin => ['ROLE_ADMIN'],
-            Role::Staff => ['ROLE_STAFF'],
-            null => [],
-        };
+        return null === $this->role ? [] : ['ROLE_'.strtoupper($this->role->value)];
     }
 
     public function getPassword(): ?string

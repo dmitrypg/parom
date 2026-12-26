@@ -190,6 +190,10 @@ export default function App({ portal = "passenger" }) {
     alt = s.rows.find((x) => x.time > time && x.free >= n),
     admin = portal === "admin" && !!s.role,
     newTrip = item && s.rows.find((x) => x.key === target && x.free >= item.n);
+  useEffect(() => {
+    if (admin && new URLSearchParams(location.search).get("easyadmin") === "1")
+      location.replace("/admin/easyadmin");
+  }, [admin]);
   function open(x) {
     if (modal === "admin" && x !== "admin") call("read");
     M(x);
@@ -796,6 +800,7 @@ export default function App({ portal = "passenger" }) {
                 <button className="primary" onClick={() => open("admin")}>
                   Продолжить работу
                 </button>
+                {admin && <a href="/admin/easyadmin">EasyAdmin</a>}
                 <button className="block" onClick={() => account("logout")}>
                   Выйти
                 </button>

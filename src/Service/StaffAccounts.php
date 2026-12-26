@@ -70,6 +70,10 @@ final readonly class StaffAccounts
         $user->deleted = false;
         $user->blocked = false;
         $user->rights = $draft->role->isAdmin() ? Right::values() : [Right::Reports->value];
+        $user->direction = $draft->direction;
+        $user->transport = $draft->transport;
+        $user->point = $draft->point;
+        $user->departure = $draft->departure;
         $this->authentication->setPassword($user, $password);
         $this->save($user);
 

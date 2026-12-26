@@ -51,6 +51,7 @@ final class BoardingPointCrudController extends AbstractCrudController
         yield TextareaField::new('entrance', 'Въезд и проход')->setRequired(true)->hideOnIndex();
         yield TextField::new('photo', 'Фото посадки')->setRequired(false)->setHelp('Пусто, адрес https:// или путь от корня сайта.')->hideOnIndex();
         yield TextField::new('parkingPhoto', 'Фото парковки')->setRequired(false)->setHelp('Пусто, адрес https:// или путь от корня сайта.')->hideOnIndex();
+        yield AssociationField::new('users', 'Сотрудники')->onlyOnDetail()->setCrudController(UserCrudController::class);
     }
 
     public function createEntity(string $entityFqcn): BoardingPoint

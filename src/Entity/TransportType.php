@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -46,12 +48,42 @@ class TransportType
     #[ORM\Column]
     public bool $visible = true;
 
+    /** @var Collection<int, BoardingPoint> */
+    #[ORM\OneToMany(targetEntity: BoardingPoint::class, mappedBy: 'transport')]
+    public Collection $boardingPoints;
+
+    /** @var Collection<int, Vehicle> */
+    #[ORM\OneToMany(targetEntity: Vehicle::class, mappedBy: 'transport')]
+    public Collection $vehicles;
+
+    /** @var Collection<int, Departure> */
+    #[ORM\OneToMany(targetEntity: Departure::class, mappedBy: 'transport')]
+    public Collection $departures;
+
+    /** @var Collection<int, ScheduleSlot> */
+    #[ORM\OneToMany(targetEntity: ScheduleSlot::class, mappedBy: 'transport')]
+    public Collection $scheduleSlots;
+
+    /** @var Collection<int, User> */
+    #[ORM\OneToMany(targetEntity: User::class, mappedBy: 'transport')]
+    public Collection $users;
+
+    /** @var Collection<int, LimitRule> */
+    #[ORM\OneToMany(targetEntity: LimitRule::class, mappedBy: 'transport')]
+    public Collection $limitRules;
+
     public function __construct(?int $id = null, string $name = '', string $slug = '', string $icon = '')
     {
         $this->id = $id;
         $this->name = $name;
         $this->slug = $slug;
         $this->icon = $icon;
+        $this->boardingPoints = new ArrayCollection();
+        $this->vehicles = new ArrayCollection();
+        $this->departures = new ArrayCollection();
+        $this->scheduleSlots = new ArrayCollection();
+        $this->users = new ArrayCollection();
+        $this->limitRules = new ArrayCollection();
     }
 
     public function iconUrl(): string

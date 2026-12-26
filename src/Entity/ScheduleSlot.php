@@ -16,21 +16,28 @@ class ScheduleSlot
     #[ORM\Column]
     public ?int $id = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'scheduleSlots')]
     #[ORM\JoinColumn(nullable: false)]
     public Direction $direction;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'scheduleSlots')]
     #[ORM\JoinColumn(nullable: false)]
     public TransportType $transport;
 
     #[ORM\Column(name: 'departure_time', type: LocalTimeType::NAME)]
-    public string $time;
+    public string $time = '';
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'scheduleSlots')]
     #[ORM\JoinColumn(nullable: false)]
     public Vehicle $vehicle;
 
     #[ORM\Column]
-    public int $seatLimit;
+    public int $seatLimit = 0;
+
+    public function __toString(): string
+    {
+        $direction = isset($this->direction) ? (string) $this->direction : '';
+
+        return trim("$this->time $direction");
+    }
 }

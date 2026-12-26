@@ -10,9 +10,11 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Constraints\File;
@@ -59,6 +61,13 @@ final class TransportTypeCrudController extends AbstractCrudController
             ->isDeletable(false)
             ->setHeight(40);
         yield BooleanField::new('visible', 'Виден');
+        yield IntegerField::new('dayLimit', 'Лимит');
+        yield AssociationField::new('boardingPoints', 'Точки посадки')->hideOnForm()->setCrudController(BoardingPointCrudController::class);
+        yield AssociationField::new('vehicles', 'Суда')->hideOnForm()->setCrudController(VehicleCrudController::class);
+        yield AssociationField::new('departures', 'Рейсы')->hideOnForm()->setCrudController(DepartureCrudController::class);
+        yield AssociationField::new('scheduleSlots', 'Слоты расписания')->hideOnForm()->setCrudController(ScheduleSlotCrudController::class);
+        yield AssociationField::new('users', 'Сотрудники')->onlyOnDetail()->setCrudController(UserCrudController::class);
+        yield AssociationField::new('limitRules', 'Правила лимита')->onlyOnDetail()->setCrudController(LimitRuleCrudController::class);
     }
 
     public function createEntity(string $entityFqcn): TransportType

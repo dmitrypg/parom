@@ -10,6 +10,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -46,6 +47,12 @@ final class DirectionCrudController extends AbstractCrudController
         yield TextField::new('from', 'Откуда')->setRequired(true);
         yield TextField::new('to', 'Куда')->setRequired(true);
         yield IntegerField::new('prior', 'Приоритет')->setHelp('Большее значение показывается раньше.');
+        yield AssociationField::new('boardingPoints', 'Точки посадки')->hideOnForm()->setCrudController(BoardingPointCrudController::class);
+        yield AssociationField::new('vehicles', 'Суда')->hideOnForm()->setCrudController(VehicleCrudController::class);
+        yield AssociationField::new('departures', 'Рейсы')->hideOnForm()->setCrudController(DepartureCrudController::class);
+        yield AssociationField::new('scheduleSlots', 'Слоты расписания')->hideOnForm()->setCrudController(ScheduleSlotCrudController::class);
+        yield AssociationField::new('users', 'Сотрудники')->onlyOnDetail()->setCrudController(UserCrudController::class);
+        yield AssociationField::new('limitRules', 'Правила лимита')->onlyOnDetail()->setCrudController(LimitRuleCrudController::class);
     }
 
     public function createEntity(string $entityFqcn): Direction

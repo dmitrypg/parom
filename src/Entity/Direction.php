@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -42,12 +44,42 @@ class Direction
     #[ORM\Column]
     public int $prior = 0;
 
+    /** @var Collection<int, BoardingPoint> */
+    #[ORM\OneToMany(targetEntity: BoardingPoint::class, mappedBy: 'direction')]
+    public Collection $boardingPoints;
+
+    /** @var Collection<int, Vehicle> */
+    #[ORM\ManyToMany(targetEntity: Vehicle::class, mappedBy: 'directions')]
+    public Collection $vehicles;
+
+    /** @var Collection<int, Departure> */
+    #[ORM\OneToMany(targetEntity: Departure::class, mappedBy: 'direction')]
+    public Collection $departures;
+
+    /** @var Collection<int, ScheduleSlot> */
+    #[ORM\OneToMany(targetEntity: ScheduleSlot::class, mappedBy: 'direction')]
+    public Collection $scheduleSlots;
+
+    /** @var Collection<int, User> */
+    #[ORM\OneToMany(targetEntity: User::class, mappedBy: 'direction')]
+    public Collection $users;
+
+    /** @var Collection<int, LimitRule> */
+    #[ORM\OneToMany(targetEntity: LimitRule::class, mappedBy: 'direction')]
+    public Collection $limitRules;
+
     public function __construct(?int $id = null, string $from = '', string $to = '')
     {
         $this->id = $id;
         $this->from = $from;
         $this->to = $to;
         $this->name = '' === $from && '' === $to ? '' : "$from — $to";
+        $this->boardingPoints = new ArrayCollection();
+        $this->vehicles = new ArrayCollection();
+        $this->departures = new ArrayCollection();
+        $this->scheduleSlots = new ArrayCollection();
+        $this->users = new ArrayCollection();
+        $this->limitRules = new ArrayCollection();
     }
 
     #[ORM\PrePersist]

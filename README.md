@@ -98,7 +98,11 @@ Administrators and owners can open `/admin/easyadmin` and sign in through `/admi
 
 The Employees section lists staff accounts. An administrator can add a user, change the role and the password, and mark a user as deleted. An administrator can block another administrator or a staff account, and can unblock any blocked account. A blocked or deleted user stays in the list and cannot sign in. The list shows active users first. Only the owner can assign the administrator role. The owner account cannot be changed in the panel. An administrator cannot block their own account.
 
-The Directories section lists transport types, directions and boarding points. An administrator can add a type and change its name, slug, icon and visibility. The icon is an image file in `public/transport_type`. A hidden type stays in the table and in staff lists. An administrator can add a direction and change its origin, destination and priority. The direction name is built from those two places. The admin list and the site show directions from the higher priority to the lower one. An administrator can add a boarding point and change its direction, transport type, place, parking and photo links. A type, a direction or a boarding point used by trips cannot be deleted from the panel.
+The Directories section lists transport types, directions, boarding points and vehicles. An administrator can add a type and change its name, slug, icon, visibility and day limit. The icon is an image file in `public/transport_type`. A hidden type stays in the table and in staff lists. The type card shows its boarding points and vehicles. An administrator can add a direction and change its origin, destination and priority. The direction name is built from those two places. The direction card shows boarding points and vehicles. The admin list and the site show directions from the higher priority to the lower one. An administrator can add a boarding point and change its direction, transport type, place, parking and photo links. A vehicle has a code, a name, a transport type, a capacity, directions, duration, preparation time, a day limit and a pause flag. A type, a direction, a boarding point or a vehicle used by trips cannot be deleted from the panel.
+
+The Schedule section lists departures, schedule slots, schedule templates and limit rules. A departure card shows tickets and seat holds. On an existing departure the direction and the transport type are read-only. The date and the time can change. A slot, a template and a limit rule can be added and changed. An empty direction or transport on a limit rule means every direction or every type.
+
+An administrator can set the assignment of a staff account: direction, transport type, boarding point and departure. An empty value means no limit.
 
 ```bash
 symfony console app:user admin@example.org --role=ADMIN
@@ -132,7 +136,7 @@ The command asks for a password. Press Enter to generate one. For an existing em
 
 ### Расписание
 
-Базовые отправления хранятся в `schedule_slot`, из них `ScheduleFiller` создаёт рейсы. Экрана для правки этой таблицы нет. Отдельные рейсы создаются и меняются в панели администратора.
+Базовые отправления хранятся в `schedule_slot`, из них `ScheduleFiller` создаёт рейсы. Слоты, шаблоны, суда и отдельные рейсы правятся в EasyAdmin.
 
 ## Рабочий сервер
 

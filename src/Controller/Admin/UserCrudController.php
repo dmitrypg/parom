@@ -14,6 +14,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
+use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
@@ -117,6 +118,22 @@ final class UserCrudController extends AbstractCrudController
             ->setHelp('Не короче 10 символов. Пустое поле при правке пароль не меняет.');
         yield BooleanField::new('blocked', 'Заблокирован')->renderAsSwitch(false)->hideOnForm();
         yield BooleanField::new('deleted', 'Удалён')->renderAsSwitch(false)->hideWhenCreating();
+        yield AssociationField::new('direction', 'Направление')
+            ->setRequired(false)
+            ->hideOnIndex()
+            ->setHelp('Пустое значение: без ограничения.');
+        yield AssociationField::new('transport', 'Вид транспорта')
+            ->setRequired(false)
+            ->hideOnIndex()
+            ->setHelp('Пустое значение: без ограничения.');
+        yield AssociationField::new('point', 'Точка посадки')
+            ->setRequired(false)
+            ->hideOnIndex()
+            ->setHelp('Пустое значение: без ограничения.');
+        yield AssociationField::new('departure', 'Рейс')
+            ->setRequired(false)
+            ->hideOnIndex()
+            ->setHelp('Пустое значение: без ограничения.');
         yield DateTimeField::new('createdAt', 'Создан')->hideOnForm();
         yield DateTimeField::new('lastLoginAt', 'Последний вход')->hideOnForm();
     }

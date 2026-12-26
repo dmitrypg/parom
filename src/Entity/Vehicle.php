@@ -16,20 +16,20 @@ class Vehicle
     public ?int $id = null;
 
     #[ORM\Column(length: 36, unique: true)]
-    public string $code;
+    public string $code = '';
 
     #[ORM\Column(length: 100)]
-    public string $name;
+    public string $name = '';
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'vehicles')]
     #[ORM\JoinColumn(nullable: false)]
     public TransportType $transport;
 
     #[ORM\Column]
-    public int $capacity;
+    public int $capacity = 0;
 
     /** @var Collection<int, Direction> */
-    #[ORM\ManyToMany(targetEntity: Direction::class)]
+    #[ORM\ManyToMany(targetEntity: Direction::class, inversedBy: 'vehicles')]
     #[ORM\JoinTable(name: 'vehicle_direction')]
     #[ORM\OrderBy(['id' => 'ASC'])]
     public Collection $directions;
@@ -46,9 +46,29 @@ class Vehicle
     #[ORM\Column]
     public bool $paused = false;
 
+    /** @var Collection<int, Departure> */
+    #[ORM\OneToMany(targetEntity: Departure::class, mappedBy: 'vehicle')]
+    public Collection $departures;
+
+    /** @var Collection<int, ScheduleSlot> */
+    #[ORM\OneToMany(targetEntity: ScheduleSlot::class, mappedBy: 'vehicle')]
+    public Collection $scheduleSlots;
+
+    /** @var Collection<int, ScheduleTemplate> */
+    #[ORM\OneToMany(targetEntity: ScheduleTemplate::class, mappedBy: 'vehicle')]
+    public Collection $scheduleTemplates;
+
     public function __construct()
     {
         $this->directions = new ArrayCollection();
+        $this->departures = new ArrayCollection();
+        $this->scheduleSlots = new ArrayCollection();
+        $this->scheduleTemplates = new ArrayCollection();
+    }
+
+    public function __toString(): string
+    {
+        return $this->name;
     }
 
     /** @return list<int> */

@@ -37,7 +37,7 @@ class Ticket
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     public ?Client $client = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'tickets')]
     #[ORM\JoinColumn(nullable: false)]
     public Departure $departure;
 
@@ -76,6 +76,11 @@ class Ticket
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
+    }
+
+    public function __toString(): string
+    {
+        return $this->number;
     }
 
     public function canMissBoarding(int $noShowMinutes): bool

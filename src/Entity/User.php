@@ -56,16 +56,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public array $rights = [];
 
     /** The four assignment fields limit the work of an employee. Null means no limit. */
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'users')]
     public ?Direction $direction = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'users')]
     public ?TransportType $transport = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'users')]
     public ?BoardingPoint $point = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'users')]
     public ?Departure $departure = null;
 
     #[ORM\Column]
@@ -102,5 +102,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getPassword(): ?string
     {
         return $this->passwordHash;
+    }
+
+    public function __toString(): string
+    {
+        return $this->email;
     }
 }

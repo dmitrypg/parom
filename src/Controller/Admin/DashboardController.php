@@ -26,14 +26,21 @@ final class DashboardController extends AbstractDashboardController
     public function configureMenuItems(): iterable
     {
         yield MenuItem::linkToDashboard('Главная', 'internal:home');
+        yield MenuItem::linkTo(VehicleCrudController::class, 'Транспорт');
         yield MenuItem::subMenu('Справочники', 'internal:folder-open')->setSubItems([
             MenuItem::linkTo(TransportTypeCrudController::class, 'Виды транспорта'),
             MenuItem::linkTo(DirectionCrudController::class, 'Направления'),
             MenuItem::linkTo(BoardingPointCrudController::class, 'Точки посадки'),
         ])->setPermission('ROLE_ADMIN');
+        yield MenuItem::subMenu('Расписание', 'internal:file-lines')->setSubItems([
+            MenuItem::linkTo(DepartureCrudController::class, 'Рейсы'),
+            MenuItem::linkTo(ScheduleSlotCrudController::class, 'Слоты'),
+            MenuItem::linkTo(ScheduleTemplateCrudController::class, 'Шаблоны'),
+            MenuItem::linkTo(LimitRuleCrudController::class, 'Правила лимита'),
+        ])->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(UserCrudController::class, 'Сотрудники')->setPermission('ROLE_ADMIN');
-        yield MenuItem::linkToUrl('Рабочее место сотрудника', null, '/staff');
-        yield MenuItem::linkToUrl('Панель администратора', null, '/admin')->setPermission('ROLE_ADMIN');
+//        yield MenuItem::linkToUrl('Рабочее место сотрудника', null, '/staff');
+//        yield MenuItem::linkToUrl('Панель администратора', null, '/admin')->setPermission('ROLE_ADMIN');
     }
 
     public function configureUserMenu(UserInterface $user): UserMenu

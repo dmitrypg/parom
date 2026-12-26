@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -24,12 +26,12 @@ class BoardingPoint
     public ?int $id = null;
 
     #[Assert\NotNull]
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'boardingPoints')]
     #[ORM\JoinColumn(nullable: false)]
     public Direction $direction;
 
     #[Assert\NotNull]
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'boardingPoints')]
     #[ORM\JoinColumn(nullable: false)]
     public TransportType $transport;
 
@@ -78,9 +80,14 @@ class BoardingPoint
     #[ORM\Column(length: 1000)]
     public string $parkingPhoto = '';
 
+    /** @var Collection<int, User> */
+    #[ORM\OneToMany(targetEntity: User::class, mappedBy: 'point')]
+    public Collection $users;
+
     /** @param list<string> $values in the order of FIELDS */
     public function __construct(?Direction $direction = null, ?TransportType $transport = null, array $values = [])
     {
+        $this->users = new ArrayCollection();
         if (null !== $direction) {
             $this->direction = $direction;
         }
@@ -90,6 +97,11 @@ class BoardingPoint
         if ([] !== $values) {
             $this->fill($values);
         }
+    }
+
+    public function __toString(): string
+    {
+        return $this->name;
     }
 
     /** Place of the point in lists of the interface. */

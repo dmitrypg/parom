@@ -10,6 +10,7 @@ import Login from "./dialogs/Login";
 import MyTickets from "./dialogs/MyTickets";
 import Rebook, { rebooked } from "./dialogs/Rebook";
 import TicketCard from "./dialogs/TicketCard";
+import { pathOf, useAddress } from "./lib/address.js";
 import { back, date, initial, shown, types, uid } from "./lib/trips.js";
 import Agreements from "./site/Agreements";
 import Booking from "./site/Booking";
@@ -51,7 +52,8 @@ export default function Portal({ portal = "passenger" }) {
     lock = useRef(false),
     serial = useRef(0),
     challengeSerial = useRef(0),
-    directOpened = useRef(false),
+    // Address of a ticket that waits for the login.
+    wanted = useRef(""),
     // Key of the booking that the form prepares.
     bookingKey = useRef(""),
     // Booking that waits for the code from the letter.
@@ -72,7 +74,10 @@ export default function Portal({ portal = "passenger" }) {
     setModal(x);
     setNotice("");
     setContactsOpen(false);
-    if (!x) pending.current = null;
+    if (!x) {
+      pending.current = null;
+      wanted.current = "";
+    }
     if (x === "login") {
       setTerms(false);
       setPolicy(false);
@@ -186,23 +191,23 @@ export default function Portal({ portal = "passenger" }) {
     if (d && !captcha && ((!modal && ready && !signedIn) || modal === "login"))
       refreshCaptcha();
   }, [!!d, !!captcha, modal, ready, s.email, s.role]);
-  useEffect(() => {
-    if (!ready || service || directOpened.current) return;
-    directOpened.current = true;
-    if (new URLSearchParams(location.search).get("cabinet") === "1")
-      open(s.email ? "mine" : "login");
-  }, [ready, service, s.email]);
+  useAddress({
+    active: ready && !service,
+    path: pathOf(modal, item),
+    onVisit: visit,
+  });
 
   async function changeSession(a, extra = {}, next = "") {
     if (!(await call(a, extra))) return;
     sessionStorage.removeItem("myTickets");
-    await call();
+    const x = await call();
     setTerms(false);
     setPolicy(false);
     setCaptcha(null);
     if (service) setEmail("");
     setItem(null);
-    open(next);
+    if (next === "mine" && x) visit(wanted.current || "/tickets", x);
+    else open(next);
   }
   const logout = () => changeSession("logout");
   async function requestCode() {
@@ -248,6 +253,23 @@ export default function Portal({ portal = "passenger" }) {
     if (await requestCode()) pending.current = booking;
   }
 
+  /** Opens the dialog of an address of the site. */
+  function visit(path, { email, tickets } = s) {
+    const [, section, id, action] = path.split("/");
+    if (!section) return open("");
+    if (!email) {
+      open("login");
+      wanted.current = section === "tickets" ? path : "";
+      return;
+    }
+    const t = id && tickets.find((x) => x.id === id);
+    if (!t) {
+      open("mine");
+      if (id) setNotice("Билет № " + id + " не найден в вашем кабинете.");
+    } else if (action === "move" && t.changeUntil) startRebook(t);
+    else if (action === "cancel" && t.cancellable) startCancel(t);
+    else show(t);
+  }
   function show(t) {
     setItem(t);
     open("ticket");

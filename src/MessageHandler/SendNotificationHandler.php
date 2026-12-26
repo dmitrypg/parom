@@ -109,7 +109,7 @@ final readonly class SendNotificationHandler
 
         if (NotificationKind::Offer === $notification->kind) {
             $lines[] = 'Мы предлагаем перенести поездку на этот рейс.';
-            $lines[] = 'Чтобы согласиться или отказаться, откройте «Мои билеты»: '.rtrim($this->siteUrl, '/').'/?cabinet=1';
+            $lines[] = 'Чтобы согласиться или отказаться, откройте «Мои билеты»: '.rtrim($this->siteUrl, '/').'/tickets';
             $lines[] = 'Пока вы не ответили, действует прежний билет. Место на новом рейсе за вами не закреплено.';
         }
         $lines[] = $settings->mailSignature;

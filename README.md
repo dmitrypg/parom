@@ -98,7 +98,7 @@ Administrators and owners can open `/admin/easyadmin` and sign in through `/admi
 
 The Employees section lists staff accounts. An administrator can add a user, change the role and the password, and mark a user as deleted. An administrator can block another administrator or a staff account, and can unblock any blocked account. A blocked or deleted user stays in the list and cannot sign in. The list shows active users first. Only the owner can assign the administrator role. The owner account cannot be changed in the panel. An administrator cannot block their own account.
 
-The Directories section lists transport types. An administrator can add a type and change its name, slug, icon and visibility. The icon is an image file in `public/transport_type`. A hidden type stays in the table and in staff lists. A type used by directions and trips cannot be deleted from the panel.
+The Directories section lists transport types and directions. An administrator can add a type and change its name, slug, icon and visibility. The icon is an image file in `public/transport_type`. A hidden type stays in the table and in staff lists. An administrator can add a direction and change its origin, destination and priority. The direction name is built from those two places. The admin list and the site show directions from the higher priority to the lower one. A type or a direction used by trips cannot be deleted from the panel.
 
 ```bash
 symfony console app:user admin@example.org --role=ADMIN

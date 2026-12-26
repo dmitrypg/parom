@@ -63,7 +63,7 @@ final class SiteApiController extends AbstractController
         return $this->json(new SiteView(
             $demo, $this->notifier->isDeliveryEnabled(), $settings->ticketTitle, $phone->value ?? '', $phone->hours ?? '', $settings->maxGroup,
             array_map(static fn (TripStep $s) => $s->text, $this->content->steps()), $settings->sources,
-            array_map(Reference::from(...), $all(Direction::class, ['id' => 'ASC'])),
+            array_map(Reference::from(...), $all(Direction::class, ['prior' => 'DESC', 'id' => 'ASC'])),
             array_map(Reference::from(...), $all(TransportType::class, ['id' => 'ASC'])),
             array_map(BoardingPointView::from(...), $all(BoardingPoint::class, ['id' => 'ASC'])),
             array_map(DocumentView::from(...), $all(SiteDocument::class, ['position' => 'ASC'])),
@@ -89,7 +89,7 @@ final class SiteApiController extends AbstractController
 
         return $this->json(array_map(
             static fn (Direction $d) => DirectionView::from($d, $points),
-            $this->em->getRepository(Direction::class)->findBy([], ['id' => 'ASC']),
+            $this->em->getRepository(Direction::class)->findBy([], ['prior' => 'DESC', 'id' => 'ASC']),
         ));
     }
 

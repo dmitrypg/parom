@@ -28,6 +28,7 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkToDashboard('Главная', 'internal:home');
         yield MenuItem::subMenu('Справочники', 'internal:folder-open')->setSubItems([
             MenuItem::linkTo(TransportTypeCrudController::class, 'Виды транспорта'),
+            MenuItem::linkTo(DirectionCrudController::class, 'Направления'),
         ])->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(UserCrudController::class, 'Сотрудники')->setPermission('ROLE_ADMIN');
         yield MenuItem::linkToUrl('Рабочее место сотрудника', null, '/staff');

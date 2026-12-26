@@ -69,4 +69,9 @@ class TransportType
     {
         return $index + 1;
     }
+
+    public function __toString(): string
+    {
+        return $this->name;
+    }
 }

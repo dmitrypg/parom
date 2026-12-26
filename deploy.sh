@@ -1,6 +1,11 @@
 #!/bin/sh
-# Обновление сайта из git. Работает на сервере, запуск с компьютера: ssh myrus /var/www/proliv/deploy.sh
+# Обновление сайта из git: ставит то, что лежит в main на GitHub.
+# С компьютера скрипт сам заходит на сервер. Адрес: DEPLOY_HOST, по умолчанию myrus из ~/.ssh/config.
 set -eu
+if ! id proliv >/dev/null 2>&1; then
+  exec ssh "${DEPLOY_HOST:-myrus}" /var/www/proliv/deploy.sh
+fi
+[ "$(id -u)" = 0 ] || { echo "На сервере запускайте от root" >&2; exit 1; }
 umask 027
 cd "$(dirname "$(readlink -f "$0")")"
 

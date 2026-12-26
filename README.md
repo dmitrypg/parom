@@ -137,8 +137,18 @@ The command asks for a password. Press Enter to generate one. For an existing em
 ```bash
 npm run build                                  # если меняли assets
 git add -A && git commit && git push
-ssh myrus /var/www/proliv/deploy.sh
+./deploy.sh
 ```
+
+С компьютера `deploy.sh` сам заходит на сервер. Ваш SSH-ключ должен быть на сервере, а адрес сервера в `~/.ssh/config` под именем `myrus`:
+
+```
+Host myrus
+    HostName <адрес сервера>
+    User root
+```
+
+Без этой настройки укажите адрес в команде: `DEPLOY_HOST=root@<адрес сервера> ./deploy.sh`.
 
 Скрипт забирает `main` через `git pull`, ставит зависимости (`composer install`), чистит кеш, делает копию базы, накатывает миграции и перезапускает PHP и фоновый обработчик. При ошибке останавливается.
 

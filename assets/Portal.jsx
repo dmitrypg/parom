@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import "./desk.css";
-import adminApi from "./api/admin";
-import restApi from "./api/rest";
 import Entrance from "./cabinet/Entrance";
 import Cancel from "./dialogs/Cancel";
 import Code from "./dialogs/Code";
@@ -11,7 +9,9 @@ import MyTickets from "./dialogs/MyTickets";
 import Rebook, { rebooked } from "./dialogs/Rebook";
 import TicketCard from "./dialogs/TicketCard";
 import { pathOf, useAddress } from "./lib/address.js";
-import { back, date, initial, shown, types, uid } from "./lib/trips.js";
+import { uid } from "./lib/trips.js";
+import { useLogin } from "./lib/useLogin.js";
+import { forgetTickets, useTrips } from "./lib/useTrips.js";
 import Agreements from "./site/Agreements";
 import Booking from "./site/Booking";
 import MailField from "./site/MailField";
@@ -24,50 +24,38 @@ import TransportPicker from "./ui/TransportPicker";
 /** State and dialogs of the site "/", of the cabinet "/staff" and of the panel "/admin". */
 export default function Portal({ portal = "passenger" }) {
   const service = portal !== "passenger",
-    staffMode = portal === "staff",
-    purpose = service ? "password" : "code",
-    [api] = useState(() => (portal === "admin" ? adminApi : restApi(portal)));
-  const [s, setS] = useState({ ...initial(), rows: [], email: "", role: "" }),
-    // Day, direction and type of transport: every change loads the departures again.
-    [d, setDay] = useState(""),
-    [r, setRoute] = useState(0),
-    [v, setType] = useState(0),
-    [ready, setReady] = useState(false),
-    [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState(""),
-    [modal, setModal] = useState(""),
-    // Pages of the staff. Passengers do not download them.
-    [cabinet, setCabinet] = useState({}),
+    staffMode = portal === "staff";
+  const [modal, setModal] = useState(""),
     // Ticket shown in the open dialog.
     [item, setItem] = useState(null),
-    [email, setEmail] = useState(""),
-    [terms, setTerms] = useState(false),
-    [policy, setPolicy] = useState(false),
-    [captcha, setCaptcha] = useState(null),
-    [demoCode, setDemoCode] = useState(""),
-    [source, setSource] = useState(""),
+    // Pages of the staff. Passengers do not download them.
+    [cabinet, setCabinet] = useState({}),
     [contactsOpen, setContactsOpen] = useState(false),
-    [history, setHistory] = useState(false);
+    [history, setHistory] = useState(false),
+    // Mark of the place where the visitor scanned the QR code of the site.
+    [source] = useState(
+      () => new URLSearchParams(location.search).get("point") || "",
+    );
   const dialog = useRef(),
-    lock = useRef(false),
-    serial = useRef(0),
-    challengeSerial = useRef(0),
     // Address of a ticket that waits for the login.
     wanted = useRef(""),
     // Key of the booking that the form prepares.
     bookingKey = useRef(""),
     // Booking that waits for the code from the letter.
     pending = useRef(null);
-  const admin = portal === "admin" && !!s.role,
-    point = s.points[r * types.length + v],
-    arrival = back[r] >= 0 ? s.points[back[r] * types.length + v] : null,
-    // The site shows a type of transport only in the directions where it has a boarding point.
-    offered = types
-      .map((_, i) => i)
-      .filter(
-        (i) =>
-          service || (shown.includes(i) && s.points[r * types.length + i]?.[0]),
-      );
+  const trips = useTrips({ portal, onOffline: () => open("mine") }),
+    { s, trip, choose, offered, ready, busy, notice, setNotice, call } = trips,
+    signedIn = !!(service ? s.role : s.email),
+    admin = portal === "admin" && signedIn,
+    login = useLogin({
+      service,
+      s,
+      trip,
+      api: trips.api,
+      call,
+      needed: modal === "login" || (!modal && ready && !signedIn),
+      onError: setNotice,
+    });
 
   function open(x) {
     if (modal === "admin" && x !== "admin") call("read");
@@ -78,91 +66,9 @@ export default function Portal({ portal = "passenger" }) {
       pending.current = null;
       wanted.current = "";
     }
-    if (x === "login") {
-      setTerms(false);
-      setPolicy(false);
-      setCaptcha(null);
-    }
-  }
-  async function call(a = "read", extra = {}) {
-    const write = a !== "read";
-    if (write && lock.current) return;
-    if (write) {
-      setBusy(true);
-      lock.current = true;
-      setNotice("");
-    }
-    const i = ++serial.current;
-    try {
-      const x = await api(a, {
-        d,
-        r,
-        v,
-        email,
-        terms,
-        policy,
-        captcha: captcha ? { id: captcha.id, answer: captcha.answer } : null,
-        source,
-        version: s.docs
-          .slice(0, 2)
-          .map((x) => x[2])
-          .join(),
-        ...extra,
-      });
-      if (i === serial.current) {
-        setS(x);
-        if (x.testEmail && !service) setEmail(x.testEmail);
-        if (x.email && !x.role)
-          try {
-            sessionStorage.setItem(
-              "myTickets",
-              JSON.stringify({
-                tickets: x.tickets,
-                points: x.points,
-                title: x.title,
-              }),
-            );
-          } catch {}
-        setReady(true);
-      }
-      return x;
-    } catch (e) {
-      setNotice(e.message);
-      if (!service && !navigator.onLine && a === "read") {
-        const saved = JSON.parse(sessionStorage.getItem("myTickets") || "null");
-        if (saved) {
-          setS({
-            ...s,
-            ...saved,
-            email: "Локальная копия • статус не проверен",
-          });
-          open("mine");
-        }
-      }
-      if (["code", "password"].includes(a)) setCaptcha(null);
-      if (write && (["book", "rebook", "cancel"].includes(a) || e.signedOut))
-        await call("read");
-    } finally {
-      if (write) {
-        lock.current = false;
-        setBusy(false);
-      }
-    }
-  }
-  async function refreshCaptcha() {
-    const i = ++challengeSerial.current;
-    try {
-      const x = await api("challenge", { d, r, v, purpose });
-      if (i === challengeSerial.current)
-        setCaptcha({ ...x.challenge, answer: "" });
-    } catch (e) {
-      setNotice(e.message);
-    }
+    if (x === "login") login.reset();
   }
   useEffect(() => {
-    const query = new URLSearchParams(location.search);
-    setDay(date(1));
-    setSource(query.get("point") || "");
     // The file has another name after an update of the site, so an old page may not get it.
     if (service)
       import("./cabinet").then(setCabinet, () => setCabinet({ failed: true }));
@@ -172,77 +78,53 @@ export default function Portal({ portal = "passenger" }) {
       location.replace("/admin/easyadmin");
   }, [admin]);
   useEffect(() => {
-    if (d) {
-      setReady(false);
-      call();
-    }
-  }, [d, r, v]);
-  useEffect(() => {
-    if (ready && offered.length && !offered.includes(v)) setType(offered[0]);
-  }, [ready, r, s.points]);
-  useEffect(() => {
     if (modal) {
       dialog.current.showModal();
       dialog.current.scrollTop = 0;
     } else dialog.current.close();
   }, [modal]);
-  useEffect(() => {
-    const signedIn = service ? s.role : s.email;
-    if (d && !captcha && ((!modal && ready && !signedIn) || modal === "login"))
-      refreshCaptcha();
-  }, [!!d, !!captcha, modal, ready, s.email, s.role]);
   useAddress({
     active: ready && !service,
     path: pathOf(modal, item),
     onVisit: visit,
   });
 
-  async function changeSession(a, extra = {}, next = "") {
-    if (!(await call(a, extra))) return;
-    sessionStorage.removeItem("myTickets");
+  /** After a login or a logout: loads the new state and opens the next dialog. */
+  async function changeSession(next = "") {
+    forgetTickets();
     const x = await call();
-    setTerms(false);
-    setPolicy(false);
-    setCaptcha(null);
-    if (service) setEmail("");
+    login.reset();
+    if (service) login.setEmail("");
     setItem(null);
     if (next === "mine" && x) visit(wanted.current || "/tickets", x);
     else open(next);
   }
-  const logout = () => changeSession("logout");
-  async function requestCode() {
-    const x = await call("code");
-    if (!x) return false;
-    setCaptcha(null);
-    setDemoCode(x.code);
-    open("code");
-    return true;
+  async function logout() {
+    if (await call("logout")) await changeSession();
   }
-  async function login(values) {
-    const x = await call("password", values);
-    if (!x) return;
-    setCaptcha(null);
-    if (x.next === "code") {
-      setEmail(values.email);
-      setDemoCode(x.code);
-      return open("code");
-    }
+  async function requestCode() {
+    const sent = await login.requestCode();
+    if (sent) open("code");
+    return sent;
+  }
+  async function enterPassword(values) {
+    const next = await login.enterPassword(values);
+    if (next === "code") return open("code");
+    if (!next) return;
     await call();
     open("admin");
   }
   async function confirmCode(values) {
     const booking = pending.current;
-    if (!booking)
-      return changeSession("verify", values, service ? "admin" : "mine");
-    if (!(await call("verify", values))) return;
-    sessionStorage.removeItem("myTickets");
-    setTerms(false);
-    setPolicy(false);
+    if (!(await login.verify(values))) return;
+    if (!booking) return changeSession(service ? "admin" : "mine");
+    forgetTickets();
+    login.reset();
     // A failed booking leaves its message on the page.
     if (!(await book(booking))) setModal("");
   }
   async function book(booking) {
-    const x = await call("book", booking);
+    const x = await call("book", { ...booking, source });
     if (!x) return false;
     bookingKey.current = uid();
     show(x.item);
@@ -274,17 +156,10 @@ export default function Portal({ portal = "passenger" }) {
     setItem(t);
     open("ticket");
   }
-  function choose(t) {
-    setRoute(t.r);
-    setType(t.v);
-    setDay(t.d);
-  }
   function startRebook(t) {
     setItem(t);
-    choose(t);
-    setReady(false);
     open("rebook");
-    call("read", { d: t.d, r: t.r, v: t.v });
+    trips.load({ d: t.d, r: t.r, v: t.v });
   }
   function startCancel(t) {
     setItem(t);
@@ -324,37 +199,26 @@ export default function Portal({ portal = "passenger" }) {
     ) : (
       "Загрузка рейсов…"
     );
-  const challenge = (
-    <Challenge
-      captcha={captcha}
-      onAnswer={(answer) => setCaptcha((x) => ({ ...x, answer }))}
-      onRefresh={refreshCaptcha}
-      onError={setNotice}
-    />
-  );
+  const challenge = <Challenge {...login.challenge} />;
   const mail = (
-    <MailField value={email} onChange={setEmail} preview={s.preview} />
-  );
-  const agreements = (
-    <Agreements
-      docs={s.docs}
-      terms={terms}
-      onTerms={setTerms}
-      policy={policy}
-      onPolicy={setPolicy}
+    <MailField
+      value={login.email}
+      onChange={login.setEmail}
+      preview={s.preview}
     />
   );
+  const agreements = <Agreements docs={s.docs} {...login.agreements} />;
   const route = (
-    <RoutePicker value={r} onChange={setRoute}>
+    <RoutePicker value={trip.r} onChange={(r) => choose({ r })}>
       <TransportPicker
         offered={offered}
-        value={v}
+        value={trip.v}
         ready={ready}
-        onChange={setType}
+        onChange={(v) => choose({ v })}
       />
     </RoutePicker>
   );
-  const calendar = <DateField value={d} onChange={setDay} />;
+  const calendar = <DateField value={trip.d} onChange={(d) => choose({ d })} />;
   const hint = s.preview && (
     <div className="hint">
       Тестовая почта назначена этому браузеру. Используйте только вымышленные
@@ -372,19 +236,19 @@ export default function Portal({ portal = "passenger" }) {
           notice={pageNotice}
           onOpen={() => open("admin")}
           onLogout={logout}
-          email={email}
+          email={login.email}
           captcha={challenge}
-          answered={!!captcha?.answer}
+          answered={login.answered}
           busy={busy}
-          onLogin={login}
+          onLogin={enterPassword}
         />
       ) : (
         <Site
           s={s}
           hint={hint}
-          point={point}
-          arrival={arrival}
-          type={v}
+          point={trips.point}
+          arrival={trips.arrival}
+          type={trip.v}
           header={{
             contactsOpen,
             onContacts: () => setContactsOpen(!contactsOpen),
@@ -402,7 +266,7 @@ export default function Portal({ portal = "passenger" }) {
               busy={busy}
               notice={pageNotice}
               note={note}
-              selection={[d, r, v, email].join("|")}
+              selection={[trip.d, trip.r, trip.v, login.email].join("|")}
               request={bookingKey}
               route={route}
               calendar={modal !== "rebook" && calendar}
@@ -410,7 +274,7 @@ export default function Portal({ portal = "passenger" }) {
               mail={mail}
               agreements={agreements}
               captcha={!modal && !s.email && challenge}
-              answered={!!captcha?.answer}
+              answered={login.answered}
               onSubmit={submitBooking}
             />
           )}
@@ -431,8 +295,8 @@ export default function Portal({ portal = "passenger" }) {
             mail={mail}
             agreements={agreements}
             captcha={challenge}
-            accepted={terms}
-            answered={!!captcha?.answer}
+            accepted={login.agreements.terms}
+            answered={login.answered}
             busy={busy}
             clearNotice={() => setNotice("")}
             onSubmit={requestCode}
@@ -440,8 +304,8 @@ export default function Portal({ portal = "passenger" }) {
         )}
         {modal === "code" && (
           <Code
-            email={email}
-            demoCode={demoCode}
+            email={login.email}
+            demoCode={login.demoCode}
             booking={!!pending.current}
             busy={busy}
             onSubmit={confirmCode}
@@ -480,7 +344,7 @@ export default function Portal({ portal = "passenger" }) {
             onCancel={() => startCancel(item)}
             onUnboard={unboard}
             onOffer={() => {
-              choose(item);
+              choose({ d: item.d, r: item.r, v: item.v });
               open("move");
             }}
             onBack={() => open(service ? "admin" : s.email ? "mine" : "login")}
@@ -506,10 +370,10 @@ export default function Portal({ portal = "passenger" }) {
             ready={ready}
             loading={loading}
             offered={offered}
-            type={v}
-            onType={setType}
-            day={d}
-            onDay={setDay}
+            type={trip.v}
+            onType={(v) => choose({ v })}
+            day={trip.d}
+            onDay={(d) => choose({ d })}
             byStaff={staffMode}
             onDone={(t) => {
               show(t);

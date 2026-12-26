@@ -86,6 +86,7 @@
   "issuer": "staff@example.test",
   "offer": null,
   "canCancel": false,
+  "changeUntil": "2026-12-26T06:00:00+00:00",
   "canMarkAbsence": false,
   "createdAt": "2026-12-25T10:52:00+00:00"
 }

@@ -186,6 +186,11 @@ export default function App({ portal = "passenger" }) {
     // One key for one chosen departure: a retry after a lost response returns the same ticket.
     moveReq = useRef("");
   const point = s.points[r * types.length + v],
+    arrival = back[r] >= 0 ? s.points[back[r] * types.length + v] : null,
+    // The site shows a type of transport only in the directions where it has a boarding point.
+    offered = types
+      .map((_, i) => i)
+      .filter((i) => service || s.points[r * types.length + i]?.[0]),
     f = s.rows.find((x) => x.time === time),
     alt = s.rows.find((x) => x.time > time && x.free >= n),
     admin = portal === "admin" && !!s.role,
@@ -293,6 +298,9 @@ export default function App({ portal = "passenger" }) {
     const first = s.rows.find((x) => x.free) || s.rows[0];
     if (ready && first && !f) T(first.time);
   }, [ready, s.rows]);
+  useEffect(() => {
+    if (ready && offered.length && !offered.includes(v)) V(offered[0]);
+  }, [ready, r, s.points]);
   useEffect(() => {
     req.current = uid();
   }, [d, r, v, time, n, email]);
@@ -429,8 +437,9 @@ export default function App({ portal = "passenger" }) {
     <div>
       <b>Вид транспорта</b>
       <div className="options transport">
-        {types.map((x, i) => {
-          let Icon = icons[kinds[i]];
+        {offered.map((i) => {
+          let Icon = icons[kinds[i]],
+            x = types[i];
           return (
             <button
               key={x}
@@ -444,6 +453,9 @@ export default function App({ portal = "passenger" }) {
           );
         })}
       </div>
+      {ready && !offered.length && (
+        <div className="warn">По этому направлению рейсов нет.</div>
+      )}
     </div>
   );
   const selectors = (
@@ -953,7 +965,7 @@ export default function App({ portal = "passenger" }) {
                     : loading}
                 </div>
               </div>
-              {ready && !s.rows.some((x) => x.limit >= 0) && (
+              {ready && offered.length > 0 && !s.rows.some((x) => x.limit >= 0) && (
                 <div className="warn">На эту дату рейсов нет. Выберите другую дату.</div>
               )}
               {ready && s.rows.some((x) => x.limit >= 0) && (!f || f.free < n) && (
@@ -1012,30 +1024,41 @@ export default function App({ portal = "passenger" }) {
             )}
             {blocks.boarding && <h2>{blocks.boarding.title}</h2>}
             <section className="pair card info">
-              {[0, 1].map((i) => (
-                <div key={i}>
-                  {i ? <ParkingCircle /> : <MapPin />}
-                  <h3>{i ? "Парковка · " + point[5] : point[0]}</h3>
-                  <b>{point[i ? 3 : 1]}</b>
-                  <p>{point[i ? 4 : 2]}</p>
-                  {i === 1 && <p>{point[6]}</p>}
-                  {point[7 + i] ? (
-                    <img
-                      src={point[7 + i]}
-                      alt={i ? "Парковка" : "Место посадки"}
-                    />
-                  ) : i ? (
-                    <div className="scheme">
-                      Ⓟ · · · · {point[5]} · · · · <MapPin /> {types[v]}
-                    </div>
+              <div>
+                <MapPin />
+                <h3>{point?.[0]}</h3>
+                {point?.[1] && <b>{point[1]}</b>}
+                {point?.[2] && <p>{point[2]}</p>}
+                {arrival?.[0] && (
+                  <p>Прибытие: {arrival.slice(0, 2).filter(Boolean).join(", ")}</p>
+                )}
+                {point?.[7] ? (
+                  <img src={point[7]} alt="Место посадки" />
+                ) : (
+                  <small>
+                    {s.preview && "Ориентиры условные · "}
+                    {types[v]}
+                  </small>
+                )}
+              </div>
+              {point?.[3] && (
+                <div>
+                  <ParkingCircle />
+                  <h3>{["Парковка", point[5]].filter(Boolean).join(" · ")}</h3>
+                  <b>{point[3]}</b>
+                  {point[4] && <p>{point[4]}</p>}
+                  {point[6] && <p>{point[6]}</p>}
+                  {point[8] ? (
+                    <img src={point[8]} alt="Парковка" />
                   ) : (
-                    <small>
-                      {s.preview && "Ориентиры условные · "}
-                      {types[v]}
-                    </small>
+                    point[5] && (
+                      <div className="scheme">
+                        Ⓟ · · · · {point[5]} · · · · <MapPin /> {types[v]}
+                      </div>
+                    )
                   )}
                 </div>
-              ))}
+              )}
             </section>
             {content.faq.length > 0 && (
               <>

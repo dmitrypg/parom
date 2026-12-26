@@ -33,6 +33,8 @@ final readonly class Holds
         ApiException::unless($departure && $actor->covers($departure) && $seats > 0, 'Резерв недоступен');
         $availability = $this->availability->of($departure);
         ApiException::unless(!$availability->closed, 'Резерв недоступен');
+        // Also for a request over the quota: an administrator cannot approve more seats than the departure has.
+        ApiException::unless($availability->free >= $seats, 'Недостаточно мест');
 
         $hold = new SeatHold();
         $hold->id = Uuid::v7()->toRfc4122();
@@ -60,7 +62,6 @@ final readonly class Holds
                 $this->notifier->notify($email, NotificationKind::Request, $departure, info: $reason);
             }
         } else {
-            ApiException::unless($availability->free >= $seats, 'Недостаточно мест');
             $hold->status = HoldStatus::Active;
         }
         $this->em->persist($hold);

@@ -301,7 +301,7 @@ export default function Desk({
   } = desk;
   const can = (i) =>
     [0, 1, 6, 8, 15].includes(i) ||
-    (i === 12 && rights.includes("reports")) ||
+    ([12, ...(admin ? [13] : [])].includes(i) && rights.includes("reports")) ||
     (admin &&
       ([2, 3, 4, 5, 7].includes(i)
         ? rights.includes("ops")
@@ -309,7 +309,7 @@ export default function Desk({
           ? rights.includes("people")
           : [10, 11, 14].includes(i)
             ? rights.includes("config")
-            : true));
+            : false));
   const flights = list.filter(
       (x) => x.status !== "Отменён" && x.status !== "Черновик",
     ),
@@ -1202,6 +1202,7 @@ export default function Desk({
                           name="n"
                           type="number"
                           min={1}
+                          max={Math.max(1, current.free)}
                           required
                           value={want}
                           onChange={(e) => setWant(+e.target.value)}

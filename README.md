@@ -90,7 +90,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 | `src/Rest` | REST API `/api/v1` для сайта, кабинета сотрудника и внешних программ |
 | `src/Service` | Бронирование, резервы, расписание, лимиты, вход |
 | `src/Entity`, `src/Migrations` | Таблицы PostgreSQL |
-| `assets` | Интерфейс на React, запросы к API в `assets/api` |
+| `assets` | Интерфейс на React: запросы к API в `api`, сайт в `site`, окна билета в `dialogs`, разделы кабинета в `cabinet`, общие компоненты в `ui` |
 
 Сайт `/` и кабинет сотрудника `/staff` работают через REST API (`assets/api/rest.js`). Токен страница хранит в `localStorage` один час, выход завершает сеансы на всех устройствах.
 

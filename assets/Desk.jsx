@@ -18,20 +18,24 @@ import {
   Settings,
   ScanLine,
   Waves,
-  Plus,
-  Download,
   RefreshCw,
   LogOut,
-  Check,
   Menu,
 } from "lucide-react";
-import { date, types, routes, uid, live } from "./lib/trips.js";
+import { date, types, routes, uid } from "./lib/trips.js";
 import SiteEditor from "./SiteEditor";
-import Field from "./ui/Field";
 import Panel from "./ui/Panel";
 import QR from "./ui/QR";
+import { excel } from "./cabinet/download.js";
+import { HoldForm, HoldList } from "./cabinet/Holds";
+import Overview from "./cabinet/Overview";
+import { Table, data, input, label, ranges, sel } from "./cabinet/parts";
+import Reports from "./cabinet/Reports";
+import { heads, reports } from "./cabinet/reports.js";
+import Schedule from "./cabinet/Schedule";
+import Tickets from "./cabinet/Tickets";
 import Submit from "./ui/Submit";
-import { count, seats, shortDate, shortTime } from "./lib/format.js";
+import { shortDate, shortTime } from "./lib/format.js";
 const names = [
   "Обзор",
   "Расписание",
@@ -68,84 +72,6 @@ const icons = [
   Settings,
   ScanLine,
 ];
-const label = (k) => {
-  if (!k) return "Все рейсы";
-  let [d, r, v, t] = k.split("|");
-  return [shortDate(d), t, routes[r], types[v]].join(" · ");
-};
-const sum = (list, k) => list.reduce((a, x) => a + (x[k] || 0), 0);
-const data = (e) => {
-  e.preventDefault();
-  return Object.fromEntries(new FormData(e.currentTarget));
-};
-const input = (name, title, value = "", kind = "number", required = true) => (
-  <Field key={name} name={name} title={title} kind={kind} value={value} required={required} min={kind === "number" ? 0 : undefined} />
-);
-const sel = (name, title, values, value, onChange) => (
-  <Field name={name} title={title} kind={values} value={value} onChange={onChange} />
-);
-const ranges = (arr) => [[-1, "Все"], ...arr.map((x, i) => [i, x])];
-function Table({ heads, rows }) {
-  return (
-    <div className="scroll">
-      <table>
-        <thead>
-          <tr>
-            {heads.split("|").map((x) => (
-              <th key={x}>{x}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((x, j) => (
-                <td key={j}>{x}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!rows.length && <p>По выбранным условиям записей нет.</p>}
-    </div>
-  );
-}
-async function excel() {
-  return (await import("exceljs")).default;
-}
-async function download(title, values, ext) {
-  let content;
-  if (ext === "xlsx") {
-    let E = await excel(),
-      book = new E.Workbook(),
-      sheet = book.addWorksheet(title.slice(0, 31));
-    sheet.addRows(values);
-    sheet.columns.forEach((c) => (c.width = 26));
-    sheet.getRow(1).font = { bold: true };
-    content = await book.xlsx.writeBuffer();
-  } else
-    content =
-      "\uFEFF" +
-      values
-        .map((row) =>
-          row
-            .map(
-              (x) =>
-                '"' +
-                String(x ?? "")
-                  .replace(/^[=+@-]/, "'$&")
-                  .replaceAll('"', '""') +
-                '"',
-            )
-            .join(";"),
-        )
-        .join("\r\n");
-  let a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([content]));
-  a.download = title + "." + ext;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-}
 export default function Desk({
   s,
   admin,
@@ -177,8 +103,7 @@ export default function Desk({
     [ready, O] = useState(false),
     [locationIndex, A] = useState(0),
     [tmpl, U] = useState(0),
-    [look, setLook] = useState(""),
-    [want, setWant] = useState(1);
+    [look, setLook] = useState("");
   const filter = {
     d,
     end,
@@ -251,11 +176,8 @@ export default function Desk({
     list,
     fleet,
     holds,
-    events,
-    records,
     templates,
     staff,
-    queue,
     rights,
   } = desk;
   const can = (i) =>
@@ -272,13 +194,7 @@ export default function Desk({
   const flights = list.filter(
       (x) => x.status !== "Отменён" && x.status !== "Черновик",
     ),
-    active = records.filter(live),
     pending = holds.filter((x) => x.status === "На согласовании"),
-    used = sum(flights, "used"),
-    held = sum(flights, "held"),
-    capacity = sum(flights, "cap"),
-    onSale = flights.reduce((a, x) => a + Math.max(0, x.limit), 0),
-    nearest = flights.find((x) => x.free > 0),
     current = flights.find((x) => x.key === trip) || flights[0],
     choices = flights.map((x) => [
       x.key,
@@ -286,191 +202,33 @@ export default function Desk({
     ]),
     point = s.points[locationIndex];
   const tripSelect = sel("key", "Рейс", choices, current?.key || "", K);
-  const mine = holds.filter((x) => x.key === current?.key && x.actor === s.email),
-    own = mine.filter((x) => x.status === "Активен"),
-    quotaLeft = Math.max(
-      0,
-      (current?.quota || 0) - sum(mine, "spent") - sum(own, "n"),
-    ),
-    needsApproval = want > quotaLeft;
-  const state = (x) =>
-    x.paused
-      ? "Приостановлен"
-      : x.closed
-        ? x.status
-        : !x.free
-          ? "Нет мест"
-          : x.status === "Опубликован"
-            ? "Бронирование открыто"
-            : x.status;
   const buttons = (text) => (
     <Submit className="cta" busy={busy}>
       {text}
     </Submit>
   );
-  const allKeys = list.filter((x) => x.status !== "Отменён").map((x) => x.key);
-  const stats = [
-    ["Вместимость", capacity],
-    ["Брони", active.length],
-    ["Занято мест", used],
-    ["В резерве", held],
-    ["Посадка по QR", sum(active, "used")],
-    ["Неявки", sum(records, "absent")],
-    ["Отмены рейсов", list.filter((x) => x.status === "Отменён").length],
-    ["Согласования", pending.length],
-  ];
-  const schedule = (data, select) => (
-    <Table
-      heads={
-        (select ? "Выбор|" : "") +
-        "Отправление|Маршрут и транспорт|Статус|Загрузка|Резерв|Свободно|Квота|Действия"
-      }
-      rows={data.map((x) => [
-        ...(select
-          ? [
-              <input
-                aria-label={label(x.key)}
-                type="checkbox"
-                disabled={x.status === "Отменён"}
-                checked={picked.includes(x.key)}
-                onChange={() =>
-                  P(
-                    picked.includes(x.key)
-                      ? picked.filter((y) => y !== x.key)
-                      : [...picked, x.key],
-                  )
-                }
-              />,
-            ]
-          : []),
-        <>
-          <b>{x.time}</b>
-          {shortDate(x.d)}
-        </>,
-        <>
-          {routes[x.r]}
-          <small>
-            {types[x.v]} · {x.name}
-          </small>
-        </>,
-        <span className={"tag " + (!x.closed && x.free ? "green" : "")}>
-          {state(x)}
-        </span>,
-        <>
-          {x.used} из {Math.max(0, x.limit)}
-          <progress value={x.used + x.held} max={Math.max(1, x.limit)} />
-        </>,
-        x.held,
-        <b>{x.free}</b>,
-        x.quota,
-        x.status === "Отменён" || x.status === "Черновик" ? (
-          "—"
-        ) : (
-          <>
-            <button
-              onClick={() => {
-                K(x.key);
-                go(8);
-              }}
-            >
-              Билеты
-            </button>
-            <button
-              onClick={() => {
-                K(x.key);
-                go(6);
-              }}
-            >
-              Резерв
-            </button>
-          </>
-        ),
-      ])}
-    />
-  );
-  const reportData = {
-    Бронирования: records.map((t) => [
-      t.id,
-      label(t.key),
-      t.n,
-      t.status,
-      t.email,
-      t.source,
-      shortTime(t.at),
-    ]),
-    Посадка: events
-      .filter((x) => x.kind !== "Неявка")
-      .map((x) => [
-        x.ticket,
-        label(x.key),
-        x.kind === "Посадка" ? x.n : -x.n,
-        x.actor,
-        shortTime(x.at),
-      ]),
-    Неявки: events
-      .filter((x) => x.kind === "Неявка")
-      .map((x) => [x.ticket, label(x.key), x.n, x.actor, shortTime(x.at)]),
-    Квоты: holds.map((x) => [
-      label(x.key),
-      x.actor,
-      x.initial,
-      x.spent,
-      x.status,
-    ]),
-    Загрузка: list.map((x) => [label(x.key), x.cap, x.used, x.held, x.free]),
-    "Билеты сотрудников": records
-      .filter((x) => x.issuer)
-      .map((x) => [x.id, label(x.key), x.n, x.issuer, x.status]),
-    ...(admin
-      ? {
-          Пользователи: Object.entries(desk.accounts).map(([e, t]) => [
-            e,
-            shortTime(t),
-          ]),
-          "Изменения рейсов": s.log.filter((x) =>
-            ["create", "batch", "delay", "vehicle"].includes(x[2]),
-          ),
-          Уведомления: queue.map((x) => [
-            shortTime(x.at),
-            x.kind,
-            x.to,
-            x.state,
-            x.tries,
-          ]),
-          Аудит: s.log,
-        }
-      : {}),
+  // Common props of the sections in assets/cabinet.
+  const tools = {
+    s,
+    admin,
+    can,
+    run,
+    once,
+    go,
+    H,
+    show,
+    rebook,
+    buttons,
+    d,
+    end,
+    flights,
+    current,
+    tripSelect,
+    onOpen: (section, key) => {
+      K(key);
+      go(section);
+    },
   };
-  const heads = {
-    Бронирования: "Билет|Рейс|Мест|Статус|Почта|Источник|Оформлен",
-    Посадка: "Билет|Рейс|Мест|Сотрудник|Время",
-    Неявки: "Билет|Рейс|Мест|Сотрудник|Время",
-    Квоты: "Рейс|Сотрудник|Запрошено|Использовано|Статус",
-    Загрузка: "Рейс|Ёмкость|Занято|Резерв|Свободно",
-    "Билеты сотрудников": "Билет|Рейс|Мест|Сотрудник|Статус",
-    Пользователи: "Почта|Подтверждена",
-    Уведомления: "Время|Событие|Получатель|Статус|Попытки",
-    "Изменения рейсов": "Время|Автор|Операция|Объект|Детали",
-    Аудит: "Время|Автор|Операция|Объект|Детали",
-  };
-  // Cancelled tickets stay in the list, but their seats are free.
-  const activeSeats = (list) => sum(list.filter(live), "n");
-  const totals = {
-    Бронирования: [activeSeats(records), "мест в действующих билетах"],
-    Посадка: [reportData.Посадка.reduce((a, x) => a + x[2], 0), "прошли посадку"],
-    Неявки: [reportData.Неявки.reduce((a, x) => a + x[2], 0), "не явились"],
-    Квоты: [sum(holds, "spent"), "мест выдано из резервов"],
-    Загрузка: [used, "мест занято на рейсах, кроме отменённых"],
-    "Билеты сотрудников": [
-      activeSeats(records.filter((x) => x.issuer)),
-      "мест в действующих билетах",
-    ],
-  };
-  const total = totals[report];
-  const reportFile = (title) =>
-    ["Пользователи", "Изменения рейсов", "Уведомления", "Аудит"].includes(title)
-      ? title
-      : title + " " + shortDate(d) + (end === d ? "" : "–" + shortDate(end));
   const routeSel = sel("r", "Направление", ranges(routes), r, (x) => R(+x)),
     typeSel = sel("v", "Транспорт", ranges(types), v, (x) => V(+x));
   const available = fleet.filter(
@@ -478,12 +236,6 @@ export default function Desk({
       !x.paused && (r === -1 || x.dirs.includes(r)) && (v === -1 || x.v === v),
   );
   const bus = available.find((x) => x.id === sample?.bus) || available[0];
-  const logs = [
-    "Пользователи",
-    "Изменения рейсов",
-    "Уведомления",
-    "Аудит",
-  ].includes(report);
   return (
     <div className="console">
       <section className={"rail " + (menu ? "visible" : "")}>
@@ -563,167 +315,9 @@ export default function Desk({
           <p>Выберите период не более 32 дней</p>
         ) : (
           <div key={tab} className="area">
-            {tab === 0 && (
-              <>
-                <section className="summary">
-                  <div>
-                    <small>Занято от мест в продаже</small>
-                    <strong>
-                      {onSale ? Math.round((100 * used) / onSale) : 0}%
-                    </strong>
-                    <progress value={used} max={onSale || 1} />
-                  </div>
-                  <div>
-                    <small>Ближайший рейс со свободными местами</small>
-                    <strong>
-                      {seats(nearest?.free || 0)}
-                    </strong>
-                    {nearest ? label(nearest.key) : "Свободных мест нет"}
-                  </div>
-                  {admin && (
-                    <div>
-                      <small>За сутки · все маршруты · {shortDate(d)}</small>
-                      <strong>
-                        {list.find((x) => x.d === d)?.day || 0} / {s.day}
-                      </strong>
-                      Включая резерв
-                    </div>
-                  )}
-                </section>
-                <section className="figures">
-                  {stats.map(([l, x]) => (
-                    <div key={l}>
-                      <small>{l}</small>
-                      <b>{x}</b>
-                    </div>
-                  ))}
-                </section>
-                <Panel>
-                  <div className="bar">
-                    <h3>Отправления</h3>
-                    <button onClick={() => go(1)}>Все рейсы</button>
-                    {can(2) && (
-                      <button className="cta" onClick={() => go(2)}>
-                        <Plus />
-                        Создать рейс
-                      </button>
-                    )}
-                  </div>
-                  {schedule(list.slice(0, 8), false)}
-                </Panel>
-              </>
-            )}
+            {tab === 0 && <Overview {...tools} />}
             {tab === 1 && (
-              <Panel>
-                <div className="bar">
-                  <h3>Расписание · {list.length}</h3>
-                  {can(2) && (
-                    <>
-                      <button onClick={() => P(picked.length ? [] : allKeys)}>
-                        {picked.length ? "Снять выбор" : "Выбрать все"}
-                      </button>
-                      <button className="cta" onClick={() => go(2)}>
-                        <Plus />
-                        Создать рейс
-                      </button>
-                    </>
-                  )}
-                </div>
-                {can(2) && picked.length > 0 && (
-                  <>
-                    <form
-                      className="fields"
-                      onSubmit={async (e) => {
-                        let x = data(e),
-                          patch = {};
-                        for (let k in x)
-                          if (x[k] !== "")
-                            patch[k] = k === "status" ? x[k] : +x[k];
-                        if (!Object.keys(patch).length)
-                          return H("Укажите параметры");
-                        if (
-                          patch.status === "Отменён" &&
-                          !confirm(
-                            "Аннулировать билеты и резервы выбранных рейсов?",
-                          )
-                        )
-                          return;
-                        if (await run("batch", { keys: picked, patch })) P([]);
-                      }}
-                    >
-                      {sel(
-                        "status",
-                        "Статус",
-                        [
-                          "",
-                          "Опубликован",
-                          "Бронирование открыто",
-                          "Посадка",
-                          "Отправлен",
-                          "Завершён",
-                          "Отменён",
-                        ].map((x) => [x, x || "Без изменений"]),
-                      )}
-                      {input("limit", "Лимит", "", "number", false)}
-                      {input("quota", "Квота", "", "number", false)}
-                      {input("close", "Закрытие, мин", "", "number", false)}
-                      {input(
-                        "release",
-                        "Освобождение, мин",
-                        "",
-                        "number",
-                        false,
-                      )}
-                      {buttons("Применить · " + picked.length)}
-                    </form>
-                    {picked.length === 1 && (
-                      <form
-                        className="fields"
-                        onSubmit={async (e) => {
-                          let x = data(e);
-                          if (
-                            await run("delay", {
-                              key: picked[0],
-                              target: x.day + picked[0].slice(10, 15) + x.time,
-                            })
-                          )
-                            P([]);
-                        }}
-                      >
-                        {input(
-                          "day",
-                          "Новая дата",
-                          picked[0].slice(0, 10),
-                          "date",
-                        )}
-                        {input(
-                          "time",
-                          "Новое время",
-                          picked[0].slice(-5),
-                          "time",
-                        )}
-                        {buttons("Перенести рейс")}
-                      </form>
-                    )}
-                  </>
-                )}
-                {d === end
-                  ? schedule(list, can(2))
-                  : [...new Set(list.map((x) => x.d))]
-                      .map((day) => [day, list.filter((x) => x.d === day)])
-                      .map(
-                      ([day, trips], i) => (
-                        <details key={day} open={i === 0} className="day">
-                          <summary>
-                            <b>{shortDate(day)}</b> ·{" "}
-                            {count(trips.length, "рейс", "рейса", "рейсов")} ·
-                            свободно {sum(trips, "free")}
-                          </summary>
-                          {schedule(trips, can(2))}
-                        </details>
-                      ),
-                    )}
-              </Panel>
+              <Schedule {...tools} picked={picked} onPick={P} />
             )}
 
             {tab === 2 && (
@@ -1112,262 +706,9 @@ export default function Desk({
                 </Panel>
               </>
             )}
-            {tab === 6 && (
-              <Panel title="Служебный резерв">
-                {current && (
-                  <form
-                    onSubmit={async (e) => {
-                      let x = data(e),
-                        y = await once("reserve", x, {
-                          key: x.key,
-                          n: +x.n,
-                          reason: x.reason,
-                          // "0" means up to the common release before departure, which the server applies.
-                          until: +x.hours
-                            ? Date.now() + 3600000 * x.hours
-                            : Date.parse(
-                                x.key.slice(0, 10) +
-                                  "T" +
-                                  x.key.slice(-5) +
-                                  ":00+03:00",
-                              ),
-                        }),
-                        hold = y?.desk.holds.find(
-                          (h) => h.key === x.key && h.actor === s.email,
-                        );
-                      if (y)
-                        H(
-                          hold?.status === "На согласовании"
-                            ? "Запрос отправлен администратору. Места пока не держим."
-                            : "Резерв оформлен. Места закреплены за вами.",
-                        );
-                    }}
-                  >
-                    {tripSelect}
-                    <small>
-                      Осталось {quotaLeft} из {current.quota} по квоте на этот
-                      рейс · резерв снимается за {current.release} мин до
-                      отправления.
-                    </small>
-                    <div className="fields">
-                      <label>
-                        Мест
-                        <input
-                          name="n"
-                          type="number"
-                          min={1}
-                          max={Math.max(1, current.free)}
-                          required
-                          value={want}
-                          onChange={(e) => setWant(+e.target.value)}
-                        />
-                      </label>
-                      {sel("hours", "Срок", [
-                        [1, "1 час"],
-                        [3, "3 часа"],
-                        [0, "До снятия перед рейсом"],
-                      ])}
-                      {input(
-                        "reason",
-                        needsApproval ? "Причина, обязательно" : "Причина",
-                        "",
-                        "text",
-                        needsApproval,
-                      )}
-                    </div>
-                    {needsApproval && (
-                      <p>
-                        Мест больше, чем осталось по квоте. Запрос рассмотрит
-                        администратор, до его решения места не держим.
-                      </p>
-                    )}
-                    {buttons(
-                      needsApproval
-                        ? "Отправить на согласование"
-                        : "Запросить резерв",
-                    )}
-                  </form>
-                )}
-              </Panel>
-            )}
-            {[6, 7].includes(tab) && (
-              <Panel title="История и остатки">
-                <Table
-                  heads="Рейс|Сотрудник|Статус|До|Запрос / выдано / резерв|Действия"
-                  rows={holds.map((h) => [
-                    label(h.key),
-                    <>
-                      {h.actor}
-                      <small>{h.reason}</small>
-                    </>,
-                    h.status,
-                    shortTime(h.expires),
-                    [h.initial, h.spent, h.status === "Активен" ? h.n : 0].join(
-                      " / ",
-                    ),
-                    h.status === "На согласовании" && can(7) ? (
-                      <>
-                        <button
-                          onClick={() =>
-                            run("approve", { id: h.id, yes: true })
-                          }
-                        >
-                          Согласовать
-                        </button>
-                        <button
-                          onClick={() =>
-                            run("approve", { id: h.id, yes: false })
-                          }
-                        >
-                          Отклонить
-                        </button>
-                      </>
-                    ) : h.status === "На согласовании" && h.actor === s.email ? (
-                      <button
-                        onClick={() =>
-                          run("releaseHold", { id: h.id }, "Запрос отозван")
-                        }
-                      >
-                        Отозвать
-                      </button>
-                    ) : h.status === "Активен" ? (
-                      <button onClick={() => run("releaseHold", { id: h.id })}>
-                        Освободить
-                      </button>
-                    ) : (
-                      "—"
-                    ),
-                  ])}
-                />
-              </Panel>
-            )}
-            {tab === 8 && (
-              <>
-                <Panel title="Оформление билета">
-                  {current && (
-                    <form
-                      onSubmit={async (e) => {
-                        let x = data(e),
-                          [day, dr, vt] = x.key.split("|");
-                        let y = await once("issue", x, {
-                          ...x,
-                          d: day,
-                          r: +dr,
-                          v: +vt,
-                          end: day,
-                          n: +x.n,
-                          consent: !!x.consent,
-                        });
-                        if (y) show(y.item);
-                      }}
-                    >
-                      {tripSelect}
-                      <div className="fields">
-                        {input(
-                          "email",
-                          "Почта пассажира, если есть",
-                          "",
-                          "email",
-                          false,
-                        )}
-                        {input("n", "Пассажиров", 1)}
-                        {sel(
-                          "source",
-                          "Источник",
-                          desk.sources
-                            .filter((x) => x !== "Сайт")
-                            .map((x) => [x, x]),
-                          "Касса",
-                        )}
-                        {sel("hold", "Остаток", [
-                          ["", "Общий"],
-                          ...own.map((x) => [
-                            x.id,
-                            "Резерв · " + x.n + " до " + shortTime(x.expires),
-                          ]),
-                        ])}
-                      </div>
-                      <label>
-                        <input type="checkbox" name="consent" />
-                        Пассажир согласен на обработку почты и получение письма
-                      </label>
-                      <small>
-                        Без почты сохраните или распечатайте билет сразу после
-                        оформления.
-                      </small>
-                      {buttons("Оформить билет")}
-                    </form>
-                  )}
-                </Panel>
-                <Panel title="Пассажиры">
-                  <input
-                    placeholder="Номер билета или полный адрес почты"
-                    value={term}
-                    onChange={(e) => Q(e.target.value)}
-                  />
-                  <Table
-                    heads="Билет|Поездка|Посадка|Статус|Действия"
-                    rows={records
-                      .filter(
-                        (x) =>
-                          desk.found?.includes(x.id) ||
-                          (x.id + x.email)
-                            .toLowerCase()
-                            .includes(term.trim().toLowerCase()),
-                      )
-                      .map((x) => [
-                        <>
-                          {x.id}
-                          <small>{x.email || "без почты"}</small>
-                        </>,
-                        label(x.key),
-                        <>
-                          {x.n > 0 && x.used + " / " + x.n}
-                          {x.absent > 0 && <small>Не пришли: {x.absent}</small>}
-                        </>,
-                        x.status,
-                        <>
-                          {admin && (
-                            <button
-                              onClick={() =>
-                                show(s.tickets.find((t) => t.id === x.id))
-                              }
-                            >
-                              Открыть
-                            </button>
-                          )}
-                          {x.changeUntil && (
-                            <button onClick={() => rebook(x)}>Перенести</button>
-                          )}
-                          {live(x) && x.email && (
-                            <button
-                              onClick={() =>
-                                run(
-                                  "resend",
-                                  { id: x.id, token: "" },
-                                  "Письмо поставлено в очередь",
-                                )
-                              }
-                            >
-                              Отправить ещё раз
-                            </button>
-                          )}
-                          {x.missable && (
-                            <button
-                              onClick={() =>
-                                confirm("Освободить непогашенные места?") &&
-                                run("absence", { id: x.id, used: x.used })
-                              }
-                            >
-                              Неявка
-                            </button>
-                          )}
-                        </>,
-                      ])}
-                  />
-                </Panel>
-              </>
-            )}
+            {tab === 6 && <HoldForm {...tools} />}
+            {[6, 7].includes(tab) && <HoldList {...tools} />}
+            {tab === 8 && <Tickets {...tools} term={term} onTerm={Q} />}
 
             {tab === 9 && (
               <Panel title="Доступ и назначения">
@@ -1498,7 +839,7 @@ export default function Desk({
                   </p>
                   <Table
                     heads={heads.Уведомления}
-                    rows={reportData.Уведомления}
+                    rows={reports({ s, admin, flights }).rows.Уведомления}
                   />
                 </Panel>
                 <Panel title="Темы уведомлений">
@@ -1634,70 +975,7 @@ export default function Desk({
               </>
             )}
             {tab === 12 && (
-              <Panel>
-                <div className="bar">
-                  {sel(
-                    "report",
-                    "Отчёт",
-                    Object.keys(reportData).map((x) => [x, x]),
-                    report,
-                    J,
-                  )}
-                  {["xlsx", "csv"].map((ext) => (
-                    <button
-                      key={ext}
-                      onClick={async () => {
-                        let x = await run(
-                          "export",
-                          { report: report + " " + ext },
-                          "Выгрузка зарегистрирована",
-                        );
-                        if (x)
-                          try {
-                            await download(
-                              reportFile(report),
-                              [
-                                heads[report].split("|"),
-                                ...reportData[report],
-                                ...(total
-                                  ? [["Итого: " + total[1], "", total[0]]]
-                                  : []),
-                              ],
-                              ext,
-                            );
-                          } catch {
-                            H("Не удалось создать файл");
-                          }
-                      }}
-                    >
-                      <Download />
-                      {ext.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-                <p>
-                  {logs
-                    ? "Общий журнал или справочник без фильтров."
-                    : "Выбранный период · " +
-                      count(
-                        reportData[report].length,
-                        "запись",
-                        "записи",
-                        "записей",
-                      ) +
-                      "."}{" "}
-                  Посадка подтверждает использование билета, личность пассажира
-                  не устанавливается.
-                </p>
-                {total && (
-                  <p>
-                    <b>
-                      Итого: {total[0]} · {total[1]}
-                    </b>
-                  </p>
-                )}
-                <Table heads={heads[report]} rows={reportData[report]} />
-              </Panel>
+              <Reports {...tools} report={report} onReport={J} />
             )}
             {tab === 13 && (
               <Panel title="Последние операции">

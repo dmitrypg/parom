@@ -1,29 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  CalendarDays,
-  Check,
-  ChevronDown,
-  Minus,
-  Plus,
-  ScanLine,
-  UsersRound,
-  X,
-} from "lucide-react";
+import { ScanLine, X } from "lucide-react";
 import "./desk.css";
 import "./easyadmin-qr.css";
 import adminApi from "./api/admin";
-import Camera from "./ui/Camera";
+import Control from "./dialogs/Control";
+import Rebook, { rebooked } from "./dialogs/Rebook";
+import { longDate } from "./lib/format.js";
+import { date, routes, types } from "./lib/trips.js";
 import Panel from "./ui/Panel";
 import QR from "./ui/QR";
-import { longDate, seats, weekday } from "./lib/format.js";
-import signal from "./lib/signal.js";
-import { date, kinds, live, routes, types, uid } from "./lib/trips.js";
 
 function App() {
   const dialog = useRef(),
-    dateInput = useRef(),
-    moveReq = useRef(""),
     lock = useRef(false);
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
@@ -33,12 +22,7 @@ function App() {
     [r, setRoute] = useState(0),
     [v, setType] = useState(0),
     [modal, setModal] = useState(""),
-    [token, setToken] = useState(""),
-    [qty, setQty] = useState(1),
-    [scan, setScan] = useState(false),
-    [item, setItem] = useState(null),
-    [verdict, setVerdict] = useState(null),
-    [target, setTarget] = useState("");
+    [item, setItem] = useState(null);
 
   async function call(a, extra = {}) {
     const write = a !== "read";
@@ -72,8 +56,6 @@ function App() {
   function open(next) {
     setModal(next);
     setNotice("");
-    setScan(false);
-    setVerdict(null);
   }
 
   useEffect(() => {
@@ -88,52 +70,19 @@ function App() {
     } else dialog.current.close();
   }, [modal]);
 
-  async function check(value) {
-    setScan(false);
-    setItem(null);
-    setVerdict(null);
-    setToken(value);
-    let x = await call("check", { token: value }),
-      left = x ? x.item.n - x.item.used : 0;
-    if (x) {
-      setItem(x.item);
-      setQty(Math.max(1, left));
-    }
-    setVerdict(
-      left > 0
-        ? { ok: true, text: "Билет действителен" }
-        : { ok: false, text: x ? "Все пассажиры уже прошли" : "" },
-    );
-    signal(left > 0);
-  }
-
-  function next() {
-    setItem(null);
-    setToken("");
-    setNotice("");
-    setVerdict(null);
-    setScan(true);
-  }
-
-  function startControl() {
-    setItem(null);
-    setToken("");
-    open("control");
+  function load(trip) {
+    setDay(trip.d);
+    setRoute(trip.r);
+    setType(trip.v);
+    setReady(false);
+    call("read", trip).then((x) => x && setReady(true));
   }
 
   function startRebook(t) {
     setItem(t);
-    setRoute(t.r);
-    setType(t.v);
-    setDay(t.d);
-    setTarget("");
-    setReady(false);
     open("rebook");
-    call("read", { d: t.d, r: t.r, v: t.v }).then((x) => x && setReady(true));
+    load({ d: t.d, r: t.r, v: t.v });
   }
-
-  const newTrip = item && rows.find((x) => x.key === target && x.free >= item.n);
-  const canRebook = item && item.status === "Действителен" && live(item);
 
   if (!ready && !modal) return <p>{notice || "Загружаем QR-контроль…"}</p>;
 
@@ -144,7 +93,7 @@ function App() {
           Для сканирования разрешите доступ к камере или введите код билета
           вручную.
         </p>
-        <button className="cta" onClick={startControl}>
+        <button className="cta" onClick={() => open("control")}>
           <ScanLine />
           Проверить билет
         </button>
@@ -154,259 +103,37 @@ function App() {
           <X />
         </button>
         {modal === "control" && (
-          <>
-            <h2>Контроль посадки</h2>
-            <button onClick={() => open("")}>Рабочая панель</button>
-            <button className="primary" onClick={() => setScan(!scan)}>
-              <ScanLine />
-              {scan ? "Остановить" : "Сканировать QR-код"}
-            </button>
-            {scan && <Camera read={check} />}
-            {verdict && !busy && (
-              <div className={"verdict " + (verdict.ok ? "good" : "bad")} role="status">
-                {verdict.ok ? <Check /> : <X />}
-                {verdict.text || notice || "Билет не прошёл проверку"}
-              </div>
-            )}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                check(token);
-              }}
-            >
-              <label>
-                Код из билета
-                <input
-                  value={token}
-                  required
-                  onChange={(e) => {
-                    setItem(null);
-                    setVerdict(null);
-                    setToken(e.target.value.trim());
-                  }}
-                />
-              </label>
-              <button>Проверить билет</button>
-            </form>
-            {item && (
-              <>
-                <h2>{routes[item.r]}</h2>
-                <p>
-                  {types[item.v]} · {longDate(item.d)} в {item.time}
-                </p>
-                <strong>
-                  {item.status} · № {item.id}
-                </strong>
-                <p>
-                  Пассажиров — {item.n} · Места — {item.seats.join(", ")}
-                </p>
-                <h3>Осталось мест — {item.n - item.used}</h3>
-                {canRebook && (
-                  <button onClick={() => startRebook(item)}>
-                    Перенести на другой рейс
-                  </button>
-                )}
-                {item.used < item.n && (
-                  <>
-                    <div className="field count">
-                      <UsersRound />
-                      <span>
-                        {qty} {qty === 1 ? "пассажир" : qty < 5 ? "пассажира" : "пассажиров"}
-                      </span>
-                      <button
-                        aria-label="Уменьшить"
-                        type="button"
-                        disabled={qty <= 1}
-                        onClick={() => setQty(qty - 1)}
-                      >
-                        <Minus />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Увеличить"
-                        disabled={qty >= item.n - item.used}
-                        onClick={() => setQty(qty + 1)}
-                      >
-                        <Plus />
-                      </button>
-                    </div>
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={async () => {
-                        let x = await call("board", {
-                          token,
-                          used: item.used,
-                          n: qty,
-                        });
-                        if (x) {
-                          setItem(x.item);
-                          setQty(Math.max(1, x.item.n - x.item.used));
-                          setVerdict({ ok: true, text: "Посадка подтверждена" });
-                        } else {
-                          setItem(null);
-                          setVerdict({ ok: false, text: "" });
-                        }
-                        signal(!!x);
-                      }}
-                    >
-                      Подтвердить посадку
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-            {verdict && (
-              <button className="block" onClick={next}>
-                <ScanLine />
-                Следующий билет
-              </button>
-            )}
-          </>
+          <Control
+            call={call}
+            busy={busy}
+            notice={notice}
+            clearNotice={() => setNotice("")}
+            canRebook={(t) => t.status === "Действителен"}
+            onRebook={startRebook}
+            onBack={() => open("")}
+          />
         )}
         {modal === "rebook" && item && (
-          <>
-            <h2>Перенос на другой рейс</h2>
-            <div className="trip">
-              <small>
-                Сейчас · билет № {item.id} · пассажиров: {item.n}
-              </small>
-              <b>{routes[item.r]}</b>
-              <span>
-                {types[item.v]} · {longDate(item.d)} в {item.time}
-              </span>
-            </div>
-            <div>
-              <b>Вид транспорта</b>
-              <div className="options transport">
-                {types.map((name, i) => (
-                  <button
-                    key={name}
-                    type="button"
-                    aria-pressed={v === i}
-                    onClick={() => {
-                      setType(i);
-                      setTarget("");
-                      setReady(false);
-                      call("read", { d, r, v: i }).then((x) => x && setReady(true));
-                    }}
-                  >
-                    {kinds[i] ? <img src={kinds[i]} alt="" /> : null}
-                    {name}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label>
-              Дата поездки
-              <div
-                className="field date"
-                onClick={(e) => {
-                  if (e.target !== dateInput.current) dateInput.current?.showPicker?.();
-                }}
-              >
-                <CalendarDays />
-                {d && longDate(d)}{" "}
-                <small>{d && weekday(d)}</small>
-                <ChevronDown />
-                <input
-                  aria-label="Дата поездки"
-                  ref={dateInput}
-                  type="date"
-                  min={date()}
-                  value={d}
-                  onChange={(e) => {
-                    if (!e.target.value) return;
-                    setDay(e.target.value);
-                    setTarget("");
-                    setReady(false);
-                    call("read", { d: e.target.value, r, v }).then(
-                      (x) => x && setReady(true),
-                    );
-                  }}
-                />
-              </div>
-            </label>
-            <div className="times">
-              {!ready
-                ? "Загрузка рейсов…"
-                : rows
-                    .filter((x) => x.limit >= 0)
-                    .map((x) => (
-                      <button
-                        type="button"
-                        key={x.key}
-                        aria-pressed={newTrip?.key === x.key}
-                        disabled={busy || x.key === item.key || x.free < item.n}
-                        onClick={() => {
-                          moveReq.current = uid();
-                          setTarget(x.key);
-                        }}
-                      >
-                        {x.time}
-                        <small>
-                          {x.key === item.key
-                            ? "Текущий"
-                            : x.closed
-                              ? "Закрыто"
-                              : x.free
-                                ? seats(x.free)
-                                : "Нет мест"}
-                        </small>
-                      </button>
-                    ))}
-            </div>
-            {ready && !rows.some((x) => x.key !== item.key && x.free >= item.n) && (
-              <p>
-                Нет рейса, где хватает мест на всю группу. Выберите другую дату или
-                транспорт.
-              </p>
-            )}
-            {newTrip && (
-              <>
-                <div className="trip">
-                  <small>Станет</small>
-                  <b>{routes[newTrip.r]}</b>
-                  <span>
-                    {types[newTrip.v]} · {longDate(newTrip.d)} в {newTrip.time}
-                  </span>
-                </div>
-                <p>
-                  Пассажир получит новый билет с новым QR-кодом, номера мест могут
-                  измениться. Прежний QR-код перестанет действовать.
-                </p>
-                <p>Согласуйте новый рейс с пассажиром до переноса.</p>
-              </>
-            )}
-            <button
-              className="primary"
-              disabled={busy || !newTrip}
-              onClick={async () => {
-                const x = await call("rebook", {
-                  id: item.id,
-                  key: newTrip.key,
-                  req: moveReq.current,
-                });
-                if (!x) return;
-                setItem(x.item);
-                open("ticket");
-                setNotice(
-                  !x.item.email
-                    ? "Билет перенесён. Почты у билета нет: покажите пассажиру новый QR-код или распечатайте билет."
-                    : "Билет перенесён. Новый билет придёт на почту.",
-                );
-              }}
-            >
-              {busy
-                ? "Подождите…"
-                : newTrip
-                  ? "Перенести на " + longDate(newTrip.d) + ", " + newTrip.time
-                  : "Выберите новое время"}
-            </button>
-            <button className="block" disabled={busy} onClick={() => open("")}>
-              Оставить прежний рейс
-            </button>
-          </>
+          <Rebook
+            item={item}
+            call={call}
+            busy={busy}
+            rows={rows}
+            ready={ready}
+            loading="Загрузка рейсов…"
+            offered={types.map((_, i) => i)}
+            type={v}
+            onType={(x) => load({ d, r, v: x })}
+            day={d}
+            onDay={(x) => load({ d: x, r, v })}
+            byStaff
+            onDone={(t) => {
+              setItem(t);
+              open("ticket");
+              setNotice(rebooked(t, true));
+            }}
+            onBack={() => open("")}
+          />
         )}
         {modal === "ticket" && item && (
           <div className="pass">
@@ -423,7 +150,7 @@ function App() {
             </button>
           </div>
         )}
-        {notice && !(modal === "control" && verdict) && (
+        {notice && modal !== "control" && (
           <div role="alert" className="warn">
             {notice}
           </div>

@@ -26,7 +26,7 @@ final readonly class RoleResolver
     /** @return Role|null null when the user cannot work in the portal */
     public function roleOf(User $user, Portal $portal): ?Role
     {
-        if (Portal::Passenger === $portal || (self::DEMO_EMAIL === $user->email && !$this->demo)) {
+        if ($user->deleted || Portal::Passenger === $portal || (self::DEMO_EMAIL === $user->email && !$this->demo)) {
             return null;
         }
         if ($this->isDemoAccount($user->email)) {

@@ -17,6 +17,9 @@ final class AccountChecker implements UserCheckerInterface
         if (($user instanceof User || $user instanceof Client) && $user->blocked) {
             throw new CustomUserMessageAccountStatusException('Доступ заблокирован');
         }
+        if ($user instanceof User && $user->deleted) {
+            throw new CustomUserMessageAccountStatusException('Доступ закрыт');
+        }
     }
 
     public function checkPostAuth(UserInterface $user, ?TokenInterface $token = null): void

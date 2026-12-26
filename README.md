@@ -73,7 +73,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 | Сотрудник | `admin@admin.ru` и пароль кабинета | почта и пароль |
 | Администратор, владелец | `admin@admin.ru` и пароль кабинета | почта и пароль, затем код из письма |
 
-После 5 ошибок в пароле вход закрыт на 15 минут. На одну почту уходит не больше 5 кодов в час, на один код даём 5 попыток. Пароль сотруднику задаёт администратор в разделе «Сотрудники», владельцу и в запасном случае: `bin/console app:user`.
+После 5 ошибок в пароле вход закрыт на 15 минут. На одну почту уходит не больше 5 кодов в час, на один код даём 5 попыток. Пароль сотруднику задаёт администратор в EasyAdmin, в разделе «Сотрудники», владельцу и в запасном случае: `bin/console app:user`.
 
 Без `MAILER_DSN` в рабочем режиме войдёт только сотрудник: пассажиру и администратору нужен код из письма. На компьютере пароли тестовой записи лежат в `.env.dev`, свои укажите в `.env.dev.local`.
 
@@ -94,7 +94,9 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 ### EasyAdmin
 
-Administrators and owners can open `/admin/easyadmin` and sign in through `/admin` with a password and an email code. Staff sign in at `/staff` with a password.
+Administrators and owners can open `/admin/easyadmin` and sign in through `/admin` with a password and an email code. Staff sign in at `/staff` with a password and cannot open EasyAdmin.
+
+The Employees section lists staff accounts. An administrator can add a user, change the role and the password, and mark a user as deleted. An administrator can block another administrator or a staff account, and can unblock any blocked account. A blocked or deleted user stays in the list and cannot sign in. The list shows active users first. Only the owner can assign the administrator role. The owner account cannot be changed in the panel. An administrator cannot block their own account.
 
 ```bash
 symfony console app:user admin@example.org --role=ADMIN

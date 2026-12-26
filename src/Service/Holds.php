@@ -55,7 +55,7 @@ final readonly class Holds
         if ($spent + $seats > $availability->quota) {
             ApiException::unless('' !== $reason, 'Укажите причину превышения квоты');
             $hold->status = HoldStatus::Pending;
-            $admins = $this->em->createQuery("SELECT u.email FROM App\Entity\User u WHERE u.role IN ('owner', 'admin') AND u.blocked = false")->getSingleColumnResult();
+            $admins = $this->em->createQuery("SELECT u.email FROM App\Entity\User u WHERE u.role IN ('owner', 'admin') AND u.blocked = false AND u.deleted = false")->getSingleColumnResult();
             foreach ($admins as $email) {
                 $this->notifier->notify($email, NotificationKind::Request, $departure, info: $reason);
             }

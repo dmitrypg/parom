@@ -101,7 +101,7 @@ final readonly class Authentication
             return new LoginResult($this->enterClient($email));
         }
         $user = $this->findUser($email);
-        ApiException::unless($user && !$user->blocked && null !== $this->roles->roleOf($user, $portal));
+        ApiException::unless($user && !$user->blocked && !$user->deleted && null !== $this->roles->roleOf($user, $portal));
         $user->lastLoginAt = new \DateTimeImmutable();
         $this->em->flush();
 
@@ -124,7 +124,7 @@ final readonly class Authentication
             $this->countFailure($user);
             throw new ApiException(self::WRONG_PASSWORD);
         }
-        ApiException::unless(!$user->blocked, 'Доступ заблокирован');
+        ApiException::unless(!$user->blocked && !$user->deleted, 'Доступ заблокирован');
         $user->failedLogins = 0;
         $user->lockedUntil = null;
         if ($this->hasher->needsRehash($user)) {
@@ -216,7 +216,7 @@ final readonly class Authentication
         $secret = Portal::Admin === $portal ? $this->adminSecret : $this->staffSecret;
         ApiException::unless('' !== $secret && hash_equals($secret, $password), self::WRONG_PASSWORD);
         $user = $this->findUser($email);
-        ApiException::unless(!$user?->blocked, 'Доступ заблокирован');
+        ApiException::unless(!$user?->blocked && !$user?->deleted, 'Доступ заблокирован');
         if (!$user) {
             $user = new User($email);
             $user->role = Role::Owner;

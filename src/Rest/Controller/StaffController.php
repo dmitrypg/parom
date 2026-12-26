@@ -18,6 +18,7 @@ use App\Rest\Input\ExportInput;
 use App\Rest\Input\HoldInput;
 use App\Rest\Input\IssueInput;
 use App\Rest\Input\PeriodQuery;
+use App\Rest\Input\RebookInput;
 use App\Rest\Input\TokenInput;
 use App\Rest\Output\BoardingEventView;
 use App\Rest\Output\ErrorView;
@@ -32,6 +33,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Nelmio\ApiDocBundle\Attribute\Model;
 use OpenApi\Attributes as OA;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
@@ -52,6 +54,8 @@ final class StaffController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly SettingsProvider $settings,
         private readonly AvailabilityCalculator $availability,
+        #[Autowire('%env(int:NO_SHOW_MINUTES)%')]
+        private readonly int $noShowMinutes,
     ) {
     }
 
@@ -99,7 +103,7 @@ final class StaffController extends AbstractController
         $settings = $this->settings->get();
 
         return $this->json(array_map(
-            static fn (Ticket $t) => TicketView::from($t, $settings, $employee, withToken: false),
+            fn (Ticket $t) => TicketView::from($t, $settings, $employee, withToken: false, noShowMinutes: $this->noShowMinutes),
             $this->em->getRepository(Ticket::class)->findBy($criteria, ['id' => 'DESC']),
         ));
     }
@@ -119,7 +123,7 @@ final class StaffController extends AbstractController
             'hold' => $input->holdId ?? '',
         ]);
 
-        return $this->json(TicketView::from($result->entity, $this->settings->get(), $this->gateway->employee()), 201);
+        return $this->json(TicketView::from($result->entity, $this->settings->get(), $this->gateway->employee(), noShowMinutes: $this->noShowMinutes), 201);
     }
 
     #[Route('/tickets/check', methods: 'POST')]
@@ -127,7 +131,7 @@ final class StaffController extends AbstractController
     #[OA\Response(response: 200, description: 'Билет действителен', content: new Model(type: TicketView::class))]
     public function check(#[MapRequestPayload] TokenInput $input): JsonResponse
     {
-        return $this->json(TicketView::from($this->gateway->run($this->gateway->employee(), 'check', ['token' => $input->token])->entity, $this->settings->get(), $this->gateway->employee()));
+        return $this->json(TicketView::from($this->gateway->run($this->gateway->employee(), 'check', ['token' => $input->token])->entity, $this->settings->get(), $this->gateway->employee(), noShowMinutes: $this->noShowMinutes));
     }
 
     #[Route('/tickets/board', methods: 'POST')]
@@ -139,7 +143,21 @@ final class StaffController extends AbstractController
             'token' => $input->token, 'n' => $input->passengers, 'used' => $input->seenBoarded,
         ]);
 
-        return $this->json(TicketView::from($result->entity, $this->settings->get(), $this->gateway->employee()));
+        return $this->json(TicketView::from($result->entity, $this->settings->get(), $this->gateway->employee(), noShowMinutes: $this->noShowMinutes));
+    }
+
+    #[Route('/tickets/{number}/move', methods: 'POST')]
+    #[OA\Post(summary: 'Перенести билет на другой рейс', description: 'До отправления, если посадки ещё не было. Оба рейса должны быть назначены сотруднику')]
+    #[OA\Response(response: 201, description: 'Новый билет, прежний заменён', content: new Model(type: TicketView::class))]
+    #[OA\Parameter(name: 'Idempotency-Key', in: 'header', description: 'UUID операции. Повтор с тем же ключом не выполняется второй раз', schema: new OA\Schema(type: 'string', format: 'uuid'))]
+    public function move(string $number, #[MapRequestPayload] RebookInput $input): JsonResponse
+    {
+        $result = $this->gateway->run($this->gateway->employee(), 'rebook', [
+            'id' => $number,
+            'key' => $this->gateway->departureKey($input->departureId),
+        ]);
+
+        return $this->json(TicketView::from($result->entity, $this->settings->get(), $this->gateway->employee(), noShowMinutes: $this->noShowMinutes), 201);
     }
 
     #[Route('/tickets/{number}/resend', methods: 'POST')]
@@ -153,7 +171,7 @@ final class StaffController extends AbstractController
     }
 
     #[Route('/tickets/{number}/absence', methods: 'POST')]
-    #[OA\Post(summary: 'Отметить неявку и освободить места', description: 'Доступно с закрытия брони на рейс или после посадки части группы')]
+    #[OA\Post(summary: 'Отметить неявку и освободить места', description: 'Доступно через заданное число минут после отправления')]
     #[OA\Response(response: 204, description: 'Места освобождены')]
     #[OA\Parameter(name: 'Idempotency-Key', in: 'header', description: 'UUID операции. Повтор с тем же ключом не выполняется второй раз', schema: new OA\Schema(type: 'string', format: 'uuid'))]
     public function absence(string $number, #[MapRequestPayload] AbsenceInput $input): JsonResponse

@@ -18,6 +18,7 @@ use App\Entity\Ticket;
 use App\Entity\User;
 use App\Exception\ApiException;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
 
 /** Life of a ticket. Every method must run inside App\Service\Transaction. */
@@ -29,6 +30,8 @@ final readonly class Booking
         private AvailabilityCalculator $availability,
         private SettingsProvider $settings,
         private Notifier $notifier,
+        #[Autowire('%env(int:NO_SHOW_MINUTES)%')]
+        private int $noShowMinutes,
     ) {
     }
 
@@ -84,6 +87,29 @@ final readonly class Booking
         $this->em->flush();
 
         return $this->place($ticket->email, $key, $ticket->passengers, $ticket->source, $requestId, NotificationKind::Move);
+    }
+
+    /** The passenger or an employee chooses another departure. The new ticket has its own QR code. */
+    public function rebook(Actor $actor, Ticket $ticket, DepartureKey $key, string $requestId): Ticket
+    {
+        $byEmployee = $actor->isEmployee();
+        ApiException::unless($byEmployee ? $actor->covers($ticket->departure) : $actor->owns($ticket));
+        if ($processed = $this->findProcessed($requestId, $ticket->email, $byEmployee ? $actor->email : null)) {
+            return $processed;
+        }
+        ApiException::unless(null !== $ticket->changeableUntil($this->settings->get(), $byEmployee), 'Этот билет уже нельзя перенести');
+        $target = $this->departures->find($key);
+        ApiException::unless($target && $target !== $ticket->departure, 'Выберите другой рейс');
+        ApiException::unless($target->direction === $ticket->departure->direction, 'При переносе направление не меняется');
+        ApiException::unless(!$byEmployee || $actor->covers($target));
+        // The seats of the current ticket are free before the limits of the new departure are checked.
+        $this->close($ticket, TicketStatus::Replaced);
+        $this->em->flush();
+
+        return $this->place(
+            $ticket->email, $key, $ticket->passengers, $ticket->source, $requestId, NotificationKind::Move,
+            $byEmployee ? $this->employee($actor) : null,
+        );
     }
 
     public function declineOffer(Actor $actor, Ticket $ticket): void
@@ -180,7 +206,7 @@ final readonly class Booking
             && $ticket->boarded < $ticket->passengers && $ticket->boarded === $seenBoarded,
             'Проверьте остаток билета',
         );
-        ApiException::unless($ticket->canMissBoarding($this->settings->get()), 'Неявку можно отметить с началом посадки');
+        ApiException::unless($ticket->canMissBoarding($this->noShowMinutes), 'Неявку можно отметить через '.$this->noShowMinutes.' мин после отправления');
         $missed = $ticket->passengers - $ticket->boarded;
         $freed = \array_slice($ticket->seats, $ticket->boarded);
         $ticket->absent = $missed;

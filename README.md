@@ -52,6 +52,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 | `DEFAULT_URI` | Адрес сайта для ссылок в письмах |
 | `SMARTCAPTCHA_CLIENT_KEY`, `SMARTCAPTCHA_SERVER_KEY` | Ключи Yandex SmartCaptcha. Без них показываем картинку с цифрами |
 | `TICKET_RETENTION_DAYS` | Через сколько дней после рейса удаляем почту пассажира из билета, по умолчанию 365 |
+| `NO_SHOW_MINUTES` | Через сколько минут после отправления сотрудник может отметить неявку, по умолчанию 120 |
 | `JWT_PASSPHRASE` | Пароль закрытого ключа токенов, может быть пустым |
 | `APP_SECRET` | Секрет приложения, на рабочем сервере обязателен |
 | `TRUSTED_PROXIES` | Адреса прокси перед приложением |

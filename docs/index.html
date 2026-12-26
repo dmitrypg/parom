@@ -868,7 +868,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>Неявка</td>
-<td>сотрудник, когда посадка началась</td>
+<td>сотрудник, через <code>NO_SHOW_MINUTES</code> после отправления</td>
 <td>места непришедших свободны</td>
 </tr>
 <tr>
@@ -878,14 +878,15 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>Заменён</td>
-<td>клиент принял перенос</td>
+<td>клиент принял перенос; клиент или сотрудник перенёс билет</td>
 <td>свободны, в новом рейсе заняты другие</td>
 </tr>
 </tbody></table>
 <p>Статус всегда ставит сервер. Билеты не удаляются, история сохраняется.</p>
-<p><strong>Два вида переноса:</strong></p>
+<p><strong>Три вида переноса:</strong></p>
 <ul>
 <li><strong>Перенесли сам рейс.</strong> Билет, места и QR-код прежние, меняются только дата и время.</li>
+<li><strong>Перенесли билет.</strong> Клиент до закрытия рейса или сотрудник до отправления выбирает другой рейс в том же направлении. Создаём новый билет с новым QR-кодом, прежний заменён.</li>
 <li><strong>Предложили другой рейс.</strong> Пока клиент не согласился, действует прежний билет. Место на новом рейсе за ним не держим: если оно закончится, принять перенос не получится.</li>
 </ul>
 <h2>Одновременные брони</h2>
@@ -954,6 +955,12 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>204</code></td>
 </tr>
 <tr>
+<td><code>POST /tickets/{number}/move</code> 🔑</td>
+<td>клиент</td>
+<td>перенести билет</td>
+<td><code>201</code>, новый билет</td>
+</tr>
+<tr>
 <td><code>POST /tickets/{number}/offer/accept</code> 🔑</td>
 <td>клиент</td>
 <td>принять перенос</td>
@@ -976,6 +983,12 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>сотрудник</td>
 <td>билеты участка за период</td>
 <td><code>200</code>, список</td>
+</tr>
+<tr>
+<td><code>POST /staff/tickets/{number}/move</code> 🔑</td>
+<td>сотрудник</td>
+<td>перенести билет</td>
+<td><code>201</code>, новый билет</td>
 </tr>
 <tr>
 <td><code>POST /staff/tickets/{number}/resend</code></td>
@@ -2634,6 +2647,11 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>работает</td>
 </tr>
 <tr>
+<td><code>POST /staff/tickets/{number}/move</code></td>
+<td>кнопка «Перенести»</td>
+<td>работает</td>
+</tr>
+<tr>
 <td><code>POST /staff/tickets/{number}/resend</code></td>
 <td>кнопка «Отправить ещё раз»</td>
 <td>работает</td>
@@ -2698,9 +2716,9 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li><strong>Участок</strong> – направление, транспорт, точка посадки или конкретный рейс. Его задаёт администратор. Если участок не задан, доступны все рейсы.</li>
 <li>Сотрудник видит все билеты на свои рейсы, а не только те, что оформил сам.</li>
 <li><strong>Почта пассажира скрыта:</strong> <code>d***@example.test</code>. Полный адрес сервер сотруднику не отдаёт. Почта коллег скрыта так же, свою сотрудник видит целиком.</li>
-<li><strong>QR-код в списке не приходит:</strong> <code>token</code> = <code>null</code>. Он есть только в ответе на оформление.</li>
+<li><strong>QR-код в списке не приходит:</strong> <code>token</code> = <code>null</code>. Он есть только в ответе на оформление и перенос.</li>
 </ul>
-<p><strong>Чего здесь нет для сотрудника:</strong> открыть старый билет, отменить его или предложить перенос. Это делает администратор.</p>
+<p><strong>Чего здесь нет для сотрудника:</strong> открыть старый билет или отменить его. Это делает администратор.</p>
 <p>Передаём заголовок <code>Authorization: Bearer &lt;token&gt;</code>.</p>
 <h2>Фильтры</h2>
 <p>Те же, что в расписании: <code>from</code> и <code>to</code> обязательны, период до 32 дней, <code>directionId</code> и <code>transportId</code> при выборе «Все» не передаём. Даты – это даты <strong>рейсов</strong>.</p>
@@ -2731,6 +2749,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
     &quot;issuer&quot;: null,
     &quot;offer&quot;: null,
     &quot;canCancel&quot;: false,
+    &quot;changeUntil&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
     &quot;canMarkAbsence&quot;: false,
     &quot;createdAt&quot;: &quot;2026-12-25T09:20:00+00:00&quot;
   }
@@ -2763,7 +2782,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>Действия</td>
-<td>«Отправить ещё раз», если билет действует и почта указана; «Неявка», если <code>canMarkAbsence</code> равно <code>true</code></td>
+<td>«Перенести», если <code>changeUntil</code> не <code>null</code>; «Отправить ещё раз», если билет действует и почта указана; «Неявка», если <code>canMarkAbsence</code> равно <code>true</code></td>
 </tr>
 </tbody></table>
 <h3>Остальные поля</h3>
@@ -2805,6 +2824,10 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><code>canCancel</code></td>
 <td>для клиента; сотруднику всегда <code>false</code></td>
+</tr>
+<tr>
+<td><code>changeUntil</code></td>
+<td>до этого времени сотрудник может перенести билет, то есть до отправления; <code>null</code> – перенос недоступен</td>
 </tr>
 </tbody></table>
 <h3>Статусы</h3>
@@ -2953,7 +2976,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <pre><code class="language-json">{ &quot;seenBoarded&quot;: 0 }
 </code></pre>
 <p><code>seenBoarded</code> – сколько пассажиров прошло, по данным нашего экрана (<code>boarded</code>). Если за это время кто-то прошёл посадку, сервер откажет, и мы не снимем лишнего.</p>
-<p><strong>Когда можно отметить:</strong> когда бронь на рейс закрылась (по умолчанию за 15 минут до отправления) или когда часть группы уже прошла. Раньше сервер откажет.</p>
+<p><strong>Когда можно отметить:</strong> через <code>NO_SHOW_MINUTES</code> после отправления, по умолчанию через 120 минут. Раньше сервер откажет.</p>
 <p>Перед отправкой спрашиваем: «Освободить непогашенные места?» <strong>Отменить неявку нельзя.</strong></p>
 <p><strong>Ответ 204:</strong> тела нет, обновляем билеты и рейсы.</p>
 <table>
@@ -2991,6 +3014,10 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tbody><tr>
 <td>Билет оформлен</td>
 <td>пассажиру, с билетом</td>
+</tr>
+<tr>
+<td>Билет перенесён</td>
+<td>пассажиру, с новым билетом</td>
 </tr>
 <tr>
 <td>Отмечена неявка</td>
@@ -3041,7 +3068,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td><code>409</code></td>
-<td>«Неявку можно отметить с началом посадки»</td>
+<td>«Неявку можно отметить через 120 мин после отправления»</td>
 <td>показываем текст</td>
 </tr>
 <tr>
@@ -3083,6 +3110,43 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <h2>4. Отправить билет ещё раз</h2>
 <p><strong>Запрос:</strong> <code>POST /staff/tickets/{number}/resend</code>, тела нет. <strong>Ответ 204:</strong> письмо поставлено в очередь.</p>
 <p>Нужно, если пассажир потерял билет или окно закрыли сразу после оформления. QR-код сотруднику при этом не показываем.</p>
+<h2>5. Перенести билет</h2>
+<p><strong>Запрос:</strong> <code>POST /staff/tickets/{number}/move</code>, заголовок <code>Idempotency-Key</code>.</p>
+<pre><code class="language-json">{ &quot;departureId&quot;: 12 }
+</code></pre>
+<p><strong>Ответ 201:</strong> новый билет с новым <code>token</code>. Прежний билет получает статус <code>replaced</code>, его QR-код не действует.</p>
+<ul>
+<li>Перенести можно действующий билет до отправления, даже если бронь на рейс уже закрыта. Посадки по билету быть не должно.</li>
+<li>Новый рейс должен принимать брони. Направление и число пассажиров не меняются.</li>
+<li>Оба рейса должны входить в участок сотрудника.</li>
+<li>Согласие пассажира система не спрашивает: сотрудник договаривается с ним до переноса.</li>
+<li>Если почты нет, показываем или печатаем новый билет сразу.</li>
+<li>В поле <code>issuer</code> нового билета записан сотрудник, который сделал перенос.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Код</th>
+<th>Текст</th>
+<th>Что делаем</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>409</code></td>
+<td>«Этот билет уже нельзя перенести»</td>
+<td>обновляем билеты</td>
+</tr>
+<tr>
+<td><code>409</code></td>
+<td>«Недостаточно мест. Выберите другой рейс.»</td>
+<td>обновляем рейсы, прежний билет действует</td>
+</tr>
+<tr>
+<td><code>409</code></td>
+<td>«При переносе направление не меняется», «Выберите другой рейс»</td>
+<td>показываем текст</td>
+</tr>
+</tbody></table>
 </article><article id="d9" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D0%BE%D1%82%D1%87%D1%91%D1%82%D0%BE%D0%B2%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Отчёты» сотрудника</h1>
 <p>Пятая вкладка кабинета <code>/staff</code>. Сотрудник выбирает отчёт, видит таблицу и скачивает её в XLSX или CSV. Данные вкладка не меняет.</p>
 <h2>Какие методы нужны</h2>
@@ -3933,6 +3997,10 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>true</code> – показываем кнопку «Отменить»</td>
 </tr>
 <tr>
+<td><code>changeUntil</code></td>
+<td>до этого времени билет можно перенести; <code>null</code> – кнопку «Перенести» не показываем</td>
+</tr>
+<tr>
 <td><code>canMarkAbsence</code></td>
 <td>для сотрудника; клиенту всегда <code>false</code></td>
 </tr>
@@ -3995,6 +4063,10 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>поставить копию письма в очередь; без входа нужен <code>token</code> в теле</td>
 </tr>
 <tr>
+<td><code>POST /api/v1/tickets/{number}/move</code></td>
+<td>перенести на другой рейс; нужен <code>Idempotency-Key</code>, придёт <strong>новый билет с новым QR</strong></td>
+</tr>
+<tr>
 <td><code>POST /api/v1/tickets/{number}/offer/accept</code></td>
 <td>принять перенос; нужен <code>Idempotency-Key</code>, придёт <strong>новый билет с новым QR</strong></td>
 </tr>
@@ -4007,7 +4079,8 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>отменить бронь, места сразу свободны</td>
 </tr>
 </tbody></table>
-<p><strong>Отмена клиентом.</strong> Отменить можно действующий билет, пока рейс не закрыт для брони (по умолчанию за 15 минут до отправления) и никто из группы не прошёл посадку. Билет отменяем целиком. Перед отправкой спрашиваем подтверждение.</p>
+<p><strong>Отмена клиентом.</strong> Отменить можно действующий билет, пока рейс не закрыт для брони (по умолчанию за 15 минут до отправления) и никто из группы не прошёл посадку. Билет отменяем целиком. Перед отправкой показываем рейс, последствия и предлагаем перенос.</p>
+<p><strong>Перенос клиентом.</strong> Условия те же, что для отмены. В теле передаём <code>{ &quot;departureId&quot;: 12 }</code>. Направление и число пассажиров не меняются, дату, время и транспорт клиент выбирает. Прежний билет получает статус <code>replaced</code>. Если мест не хватило, придёт <code>409</code>, а прежний билет продолжит действовать.</p>
 <h3>Статусы билета</h3>
 <table>
 <thead>
@@ -4155,6 +4228,11 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>Клиент принял предложенный перенос</td>
+<td>Перенос</td>
+<td>да, новый код</td>
+</tr>
+<tr>
+<td>Клиент или сотрудник перенёс билет</td>
 <td>Перенос</td>
 <td>да, новый код</td>
 </tr>

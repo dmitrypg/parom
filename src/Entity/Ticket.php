@@ -78,16 +78,23 @@ class Ticket
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    /** A passenger can be marked absent only when the boarding goes on. */
-    public function canMissBoarding(Settings $settings): bool
+    public function canMissBoarding(int $noShowMinutes): bool
     {
         return $this->status->isLive() && $this->boarded < $this->passengers
-            && ($this->boarded > 0 || $this->departure->bookingClosesAt($settings) <= new \DateTimeImmutable());
+            && $this->departure->departsAt->modify('+'.$noShowMinutes.' minutes') <= new \DateTimeImmutable();
     }
 
     public function isCancellable(Settings $settings): bool
     {
-        return TicketStatus::Valid === $this->status && $this->departure->bookingClosesAt($settings) > new \DateTimeImmutable();
+        return null !== $this->changeableUntil($settings);
+    }
+
+    /** An employee can move the ticket until the departure, the passenger until the booking is closed. */
+    public function changeableUntil(Settings $settings, bool $byEmployee = false): ?\DateTimeImmutable
+    {
+        $until = $byEmployee ? $this->departure->departsAt : $this->departure->bookingClosesAt($settings);
+
+        return TicketStatus::Valid === $this->status && $until > new \DateTimeImmutable() ? $until : null;
     }
 
     /** @return array<string, mixed> */

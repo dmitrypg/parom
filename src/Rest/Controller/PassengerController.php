@@ -5,6 +5,7 @@ namespace App\Rest\Controller;
 use App\Entity\Ticket;
 use App\Rest\Gateway;
 use App\Rest\Input\BookingInput;
+use App\Rest\Input\RebookInput;
 use App\Rest\Input\ResendInput;
 use App\Rest\Output\ErrorView;
 use App\Rest\Output\TicketView;
@@ -78,6 +79,20 @@ final class PassengerController extends AbstractController
         $this->gateway->run($this->gateway->user(), 'cancel', ['id' => $number]);
 
         return $this->json(null, 204);
+    }
+
+    #[Route('/tickets/{number}/move', methods: 'POST')]
+    #[OA\Post(summary: 'Перенести билет на другой рейс', description: 'До закрытия рейса, если посадки ещё не было. Направление и число пассажиров прежние')]
+    #[OA\Response(response: 201, description: 'Новый билет, прежний заменён', content: new Model(type: TicketView::class))]
+    #[OA\Parameter(name: 'Idempotency-Key', in: 'header', description: 'UUID операции. Повтор с тем же ключом не выполняется второй раз', schema: new OA\Schema(type: 'string', format: 'uuid'))]
+    public function move(string $number, #[MapRequestPayload] RebookInput $input): JsonResponse
+    {
+        $result = $this->gateway->run($this->gateway->user(), 'rebook', [
+            'id' => $number,
+            'key' => $this->gateway->departureKey($input->departureId),
+        ]);
+
+        return $this->json(TicketView::from($result->entity, $this->settings->get()), 201);
     }
 
     #[Route('/tickets/{number}/resend', methods: 'POST')]

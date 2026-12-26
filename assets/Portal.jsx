@@ -50,6 +50,14 @@ const icons = { ferry: Ship, train: TrainFront, boat: Sailboat },
         : [2, 3, 4].includes(n % 10)
           ? "места"
           : "мест";
+const clock = (t) =>
+  new Date(t).toLocaleString("ru", {
+    timeZone: "Europe/Moscow",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 const stepIcons = {
   calendar: CalendarDays,
   ticket: Ticket,
@@ -165,18 +173,23 @@ export default function App({ portal = "passenger" }) {
     [contact, W] = useState(false),
     [history, Y] = useState(false),
     [reg, J] = useState(false),
-    [ready, O] = useState(false);
+    [ready, O] = useState(false),
+    // Departure chosen for moving a ticket.
+    [target, setTarget] = useState("");
   const req = useRef(""),
     serial = useRef(0),
     dialog = useRef(),
     lock = useRef(false),
     dateInput = useRef(),
     // Booking that waits for the code from the letter.
-    pending = useRef(null);
+    pending = useRef(null),
+    // One key for one chosen departure: a retry after a lost response returns the same ticket.
+    moveReq = useRef("");
   const point = s.points[r * types.length + v],
     f = s.rows.find((x) => x.time === time),
     alt = s.rows.find((x) => x.time > time && x.free >= n),
-    admin = portal === "admin" && !!s.role;
+    admin = portal === "admin" && !!s.role,
+    newTrip = item && s.rows.find((x) => x.key === target && x.free >= item.n);
   function open(x) {
     if (modal === "admin" && x !== "admin") call("read");
     M(x);
@@ -244,7 +257,7 @@ export default function App({ portal = "passenger" }) {
         }
       }
       if (["code", "password"].includes(a)) C(false);
-      if (write && (a === "book" || e.signedOut)) await call("read");
+      if (write && (["book", "rebook", "cancel"].includes(a) || e.signedOut)) await call("read");
     } finally {
       if (write) {
         lock.current = false;
@@ -387,6 +400,27 @@ export default function App({ portal = "passenger" }) {
       </div>
     </label>
   );
+  const transportPicker = (
+    <div>
+      <b>Вид транспорта</b>
+      <div className="options transport">
+        {types.map((x, i) => {
+          let Icon = icons[kinds[i]];
+          return (
+            <button
+              key={x}
+              type="button"
+              aria-pressed={v === i}
+              onClick={() => V(i)}
+            >
+              <Icon />
+              {x}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
   const selectors = (
     <div className="pair">
       <div>
@@ -404,25 +438,7 @@ export default function App({ portal = "passenger" }) {
           ))}
         </div>
       </div>
-      <div>
-        <b>Вид транспорта</b>
-        <div className="options transport">
-          {types.map((x, i) => {
-            let Icon = icons[kinds[i]];
-            return (
-              <button
-                key={x}
-                type="button"
-                aria-pressed={v === i}
-                onClick={() => V(i)}
-              >
-                <Icon />
-                {x}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {transportPicker}
     </div>
   );
   const calendar = (
@@ -490,6 +506,29 @@ export default function App({ portal = "passenger" }) {
           : "Демо • копия добавлена в очередь, отправка отключена",
       );
   };
+  function startRebook(t) {
+    I(t);
+    R(t.r);
+    V(t.v);
+    D(t.d);
+    setTarget("");
+    O(false);
+    open("rebook");
+    call("read", { d: t.d, r: t.r, v: t.v });
+  }
+  function startCancel(t) {
+    I(t);
+    open("cancel");
+  }
+  const trip = (title, t) => (
+    <div className="trip">
+      <small>{title}</small>
+      <b>{routes[t.r]}</b>
+      <span>
+        {types[t.v]} · {fmt(t.d)} в {t.time}
+      </span>
+    </div>
+  );
   const ticket = (t) => (
     <>
       <h2>{routes[t.r]}</h2>
@@ -605,17 +644,13 @@ export default function App({ portal = "passenger" }) {
               </button>
             </div>
           )}
+          {t.changeUntil && (
+            <button disabled={busy} onClick={() => startRebook(t)}>
+              Перенести
+            </button>
+          )}
           {t.cancellable && (
-            <button
-              disabled={busy}
-              onClick={async () => {
-                if (
-                  confirm("Отменить бронь? Места освободятся, билет перестанет действовать.") &&
-                  (await call("cancel", { id: t.id }))
-                )
-                  H("Бронь отменена");
-              }}
-            >
+            <button disabled={busy} onClick={() => startCancel(t)}>
               Отменить
             </button>
           )}
@@ -857,7 +892,7 @@ export default function App({ portal = "passenger" }) {
             >
               {selectors}
               <div className="pair">
-                {!["admin", "move"].includes(modal) && calendar}
+                {!["admin", "move", "rebook"].includes(modal) && calendar}
                 <div>
                   <b>Количество пассажиров</b>
                   {counters(n, N, s.max)}
@@ -1142,6 +1177,14 @@ export default function App({ portal = "passenger" }) {
                 Повторить отправку {!s.delivery && "· демо"}
               </button>
             )}
+            {item.changeUntil && (
+              <button className="block" onClick={() => startRebook(item)}>
+                Перенести на другой рейс
+              </button>
+            )}
+            {item.cancellable && (
+              <button className="block" onClick={() => startCancel(item)}>Отменить бронь</button>
+            )}
             {admin && live(item) && item.used > 0 && (
               <button
                 onClick={async () => {
@@ -1171,17 +1214,7 @@ export default function App({ portal = "passenger" }) {
                   Предложить перенос
                 </button>
                 )}
-                <button
-                  onClick={async () => {
-                    if (
-                      confirm("Аннулировать билет?") &&
-                      (await call("cancel", { id: item.id }))
-                    )
-                      open("admin");
-                  }}
-                >
-                  Аннулировать
-                </button>
+                <button onClick={() => startCancel(item)}>Аннулировать</button>
               </>
             )}
             <button
@@ -1227,6 +1260,128 @@ export default function App({ portal = "passenger" }) {
             <p>Показаны только подходящие рейсы.</p>
           </>
         )}
+        {modal === "cancel" && item && (
+          <>
+            <h2>{admin ? "Аннулировать билет?" : "Отменить бронь?"}</h2>
+            {trip("Билет № " + item.id, item)}
+            <ul>
+              <li>
+                Билет отменяется целиком. Пассажиров: {item.n}, места:{" "}
+                {item.seats.join(", ")}.
+              </li>
+              <li>Места сразу станут доступны другим пассажирам.</li>
+              <li>QR-код перестанет действовать. Вернуть билет нельзя.</li>
+              {item.email && s.delivery && <li>Письмо об отмене придёт на почту.</li>}
+            </ul>
+            {item.cancellable && item.changeUntil && (
+              <p>Отменить можно до {clock(item.changeUntil)} (МСК).</p>
+            )}
+            <button className="primary" disabled={busy} onClick={() => open(item.cancellable ? "mine" : "ticket")}>
+              Оставить билет
+            </button>
+            {item.changeUntil && (
+              <button className="block" disabled={busy} onClick={() => startRebook(item)}>
+                Перенести на другой рейс
+              </button>
+            )}
+            <button
+              className="block danger"
+              disabled={busy}
+              onClick={async () => {
+                if (!(await call("cancel", { id: item.id }))) return;
+                open(admin ? "admin" : "mine");
+                H("Билет № " + item.id + " отменён, места освобождены");
+              }}
+            >
+              {busy ? "Подождите…" : admin ? "Аннулировать билет" : "Отменить бронь"}
+            </button>
+          </>
+        )}
+        {modal === "rebook" && item && (
+          <>
+            <h2>Перенос на другой рейс</h2>
+            {trip("Сейчас · билет № " + item.id + " · пассажиров: " + item.n, item)}
+            {transportPicker}
+            {calendar}
+            <div className="times">
+              {!ready
+                ? "Загрузка рейсов…"
+                : s.rows
+                    .filter((x) => x.limit >= 0)
+                    .map((x) => (
+                      <button
+                        type="button"
+                        key={x.key}
+                        aria-pressed={newTrip?.key === x.key}
+                        disabled={busy || x.key === item.key || x.free < item.n}
+                        onClick={() => {
+                          moveReq.current = uid();
+                          setTarget(x.key);
+                        }}
+                      >
+                        {x.time}
+                        <small>
+                          {x.key === item.key
+                            ? "Текущий"
+                            : x.closed
+                              ? "Закрыто"
+                              : x.free
+                                ? x.free + " " + plural(x.free)
+                                : "Нет мест"}
+                        </small>
+                      </button>
+                    ))}
+            </div>
+            {ready && !s.rows.some((x) => x.key !== item.key && x.free >= item.n) && (
+              <p>
+                Нет рейса, где хватает мест на всю группу. Выберите другую дату или
+                транспорт.
+              </p>
+            )}
+            {newTrip && (
+              <>
+                {trip("Станет", newTrip)}
+                <p>
+                  {staffMode ? "Пассажир получит" : "Вы получите"} новый билет с новым
+                  QR-кодом, номера мест могут измениться. Прежний QR-код перестанет действовать.
+                </p>
+                {staffMode && <p>Согласуйте новый рейс с пассажиром до переноса.</p>}
+              </>
+            )}
+            {item.changeUntil && (
+              <p>Перенести можно до {clock(item.changeUntil)} (МСК).</p>
+            )}
+            <button
+              className="primary"
+              disabled={busy || !newTrip}
+              onClick={async () => {
+                const x = await call("rebook", {
+                  id: item.id,
+                  key: newTrip.key,
+                  req: moveReq.current,
+                });
+                if (!x) return;
+                show(x.item);
+                H(
+                  !x.item.email
+                    ? "Билет перенесён. Почты у билета нет: покажите пассажиру новый QR-код или распечатайте билет."
+                    : s.delivery
+                      ? "Билет перенесён. Новый билет придёт на почту."
+                      : "Билет перенесён.",
+                );
+              }}
+            >
+              {busy
+                ? "Подождите…"
+                : newTrip
+                  ? "Перенести на " + fmt(newTrip.d) + ", " + newTrip.time
+                  : "Выберите новое время"}
+            </button>
+            <button className="block" disabled={busy} onClick={() => open(service ? "admin" : "mine")}>
+              Оставить прежний рейс
+            </button>
+          </>
+        )}
         {modal === "control" && (
           <>
             <h2>Контроль посадки</h2>
@@ -1266,6 +1421,11 @@ export default function App({ portal = "passenger" }) {
               <>
                 {ticket(item)}
                 <h3>Осталось мест — {item.n - item.used}</h3>
+                {item.changeUntil && (
+                  <button onClick={() => startRebook(item)}>
+                    Перенести на другой рейс
+                  </button>
+                )}
                 {item.used < item.n && (
                   <>
                     {counters(qty, Q, item.n - item.used)}
@@ -1311,6 +1471,7 @@ export default function App({ portal = "passenger" }) {
               call={call}
               open={open}
               show={show}
+              rebook={startRebook}
               field={field}
               notice={notice}
               H={H}

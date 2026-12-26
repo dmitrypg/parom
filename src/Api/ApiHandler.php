@@ -27,10 +27,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class ApiHandler
 {
     private const array GUEST = ['read', 'challenge', 'logout', 'resend'];
-    private const array EMPLOYEE = ['password', 'verify', 'issue', 'board', 'check', 'absence', 'reserve', 'releaseHold', 'export'];
+    private const array EMPLOYEE = ['password', 'verify', 'issue', 'board', 'check', 'absence', 'reserve', 'releaseHold', 'export', 'rebook'];
 
     /** Actions that change seats of known dates and can run in parallel with other dates. */
-    private const array SHARED = ['book', 'issue', 'move', 'respond', 'cancel', 'board', 'absence', 'resend', 'reserve', 'releaseHold', 'export', 'unboard'];
+    private const array SHARED = ['book', 'issue', 'move', 'rebook', 'respond', 'cancel', 'board', 'absence', 'resend', 'reserve', 'releaseHold', 'export', 'unboard'];
     private const array EXCLUSIVE = [
         'create', 'batch', 'delay', 'vehicle', 'template', 'rule', 'approve', 'offer',
         'limits', 'content', 'site', 'doc', 'staff', 'messages', 'settings',
@@ -61,7 +61,7 @@ final readonly class ApiHandler
     public static function isAllowed(Portal $portal, string $action): bool
     {
         return \in_array($action, match ($portal) {
-            Portal::Passenger => [...self::GUEST, 'code', 'verify', 'book', 'move', 'respond', 'cancel'],
+            Portal::Passenger => [...self::GUEST, 'code', 'verify', 'book', 'move', 'rebook', 'respond', 'cancel'],
             Portal::Staff => [...self::GUEST, ...self::EMPLOYEE],
             Portal::Admin => [...self::GUEST, ...self::EMPLOYEE, ...self::EXCLUSIVE, 'cancel', 'unboard', 'preview'],
         }, true);
@@ -129,7 +129,7 @@ final readonly class ApiHandler
         return $this->transaction->shared(
             fn () => match ($action) {
                 'book', 'issue', 'reserve' => [$data->key()->date],
-                'move' => [$this->ticketDate('number', $data->string('id')), $data->key()->date],
+                'move', 'rebook' => [$this->ticketDate('number', $data->string('id')), $data->key()->date],
                 'respond', 'cancel', 'absence', 'resend', 'unboard' => [$this->ticketDate('number', $data->string('id'))],
                 'board' => [$this->ticketDate('token', $data->string('token'))],
                 'releaseHold' => [$this->holdDate($data->string('id'))],
@@ -148,6 +148,7 @@ final readonly class ApiHandler
             'book' => $this->booking->book($actor, $data->key(), $data->int('n', 1), $data->string('source', 200), $data->uuid('req')),
             'issue' => $this->issue($data, $actor),
             'move' => $this->booking->acceptOffer($actor, $this->ticket($data), $data->key(), $data->uuid('req')),
+            'rebook' => $this->booking->rebook($actor, $this->ticket($data), $data->key(), $data->uuid('req')),
             'board' => $this->booking->board($actor, $data->required('token'), $data->int('n', 1), $data->int('used')),
             'respond' => $this->booking->declineOffer($actor, $this->ticket($data)),
             'offer' => $this->booking->offer($actor, $this->ticket($data), $data->key()),
@@ -257,7 +258,7 @@ final readonly class ApiHandler
         $object = $all['id'] ?? $result->data['item']['id'] ?? $all['key'] ?? $all['report'] ?? $all['section'] ?? $member['email'] ?? $all['vehicle']['name'] ?? '';
         $details = $all['patch'] ?? $member ?? $all['vehicle'] ?? $all['keys']
             ?? (\is_array($all['items'] ?? null) ? array_column($all['items'], 'key') : null)
-            ?? $all['target'] ?? $all['n'] ?? '';
+            ?? $all['target'] ?? $all['n'] ?? $all['key'] ?? '';
         $this->em->persist(new AuditLog(
             $email ?: 'Гость',
             $action,

@@ -44,6 +44,8 @@ final readonly class ViewBuilder
         private SiteContent $content,
         #[Autowire('%env(bool:APP_DEMO)%')]
         private bool $demo,
+        #[Autowire('%env(int:NO_SHOW_MINUTES)%')]
+        private int $noShowMinutes,
     ) {
     }
 
@@ -140,7 +142,7 @@ final readonly class ViewBuilder
             'records' => array_map(static fn (Ticket $t) => array_diff_key($t->toArray(false), ['token' => true]) + [
                 'issuer' => $t->issuer ? $actor->nameOf($t->issuer) : null,
                 'at' => Moscow::millis($t->createdAt),
-                'missable' => $t->canMissBoarding($settings),
+                'missable' => $t->canMissBoarding($this->noShowMinutes),
             ], $tickets),
             'rights' => $actor->rights(),
         ];

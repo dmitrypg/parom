@@ -134,6 +134,7 @@ export default function restApi(portal) {
     at: Date.parse(t.createdAt),
     cancellable: t.canCancel,
     missable: t.canMarkAbsence,
+    changeUntil: t.changeUntil && Date.parse(t.changeUntil),
   });
   const flight = (x) => ({
     ...place(x.departure),
@@ -233,9 +234,18 @@ export default function restApi(portal) {
           }),
       fresh,
     ]);
-    const [tickets, desk] = await Promise.all([
+    const [tickets, desk, staffRows] = await Promise.all([
       me && !staff ? get("/tickets") : [],
       me && p.desk ? loadDesk(p) : null,
+      // Departures for moving a ticket. The desk loads its own list.
+      me && staff && !p.desk
+        ? get("/staff/departures", {
+            from: p.d,
+            to: p.d,
+            directionId: site.directions[p.r].id,
+            transportId: site.transports[p.v].id,
+          })
+        : [],
     ]);
     const points = [];
     for (const x of site.boardingPoints)
@@ -262,7 +272,7 @@ export default function restApi(portal) {
       points,
       email: me?.email || "",
       role: roles[me?.role] || "",
-      rows: rows.map(flight),
+      rows: [...rows, ...staffRows].map(flight),
       tickets: tickets.map(ticket),
       desk: desk && { ...desk, rights: me.rights },
       ...(site.demo && !staff && { testEmail: me?.email || testEmail() }),
@@ -340,6 +350,10 @@ export default function restApi(portal) {
       return {
         item: ticket(await request("POST", "/tickets/" + p.id + "/offer/accept", undefined, p.req)),
       };
+    },
+    async rebook(p) {
+      const body = { departureId: departureId(p.key) };
+      return { item: ticket(await request("POST", tickets + "/" + p.id + "/move", body, p.req)) };
     },
     respond: (p) => request("DELETE", "/tickets/" + p.id + "/offer", undefined, p.request),
     async check(p) {

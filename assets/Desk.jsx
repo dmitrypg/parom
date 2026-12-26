@@ -192,6 +192,7 @@ export default function Desk({
   call,
   open,
   show,
+  rebook,
   field,
   notice,
   H,
@@ -1374,6 +1375,9 @@ export default function Desk({
                             >
                               Открыть
                             </button>
+                          )}
+                          {x.changeUntil && (
+                            <button onClick={() => rebook(x)}>Перенести</button>
                           )}
                           {live(x) && x.email && (
                             <button

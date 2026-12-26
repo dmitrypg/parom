@@ -1,4 +1,7 @@
 import React, { useState } from "react";
+import Field from "./ui/Field";
+import Panel from "./ui/Panel";
+import Submit from "./ui/Submit";
 
 const places = {
     hero: "Главная: заголовок и подзаголовок",
@@ -60,35 +63,13 @@ const toLocal = (iso) => {
 const toIso = (local) =>
   local ? new Date(local).toISOString().slice(0, 19) + "+00:00" : null;
 
-function Field({ name, title, kind, value, set }) {
-  if (kind === "check")
-    return (
-      <label>
-        <input type="checkbox" checked={!!value} onChange={(e) => set(e.target.checked)} />
-        {title}
-      </label>
-    );
-  return (
-    <label>
-      {title}
-      {Array.isArray(kind) ? (
-        <select value={value} onChange={(e) => set(e.target.value)}>
-          {kind.map(([k, l]) => (
-            <option key={k} value={k}>
-              {l}
-            </option>
-          ))}
-        </select>
-      ) : kind === "time" ? (
-        <input type="datetime-local" value={toLocal(value)} onChange={(e) => set(toIso(e.target.value))} />
-      ) : kind === "area" ? (
-        <textarea rows={3} value={value ?? ""} onChange={(e) => set(e.target.value)} />
-      ) : (
-        <input value={value ?? ""} onChange={(e) => set(e.target.value)} />
-      )}
-    </label>
+// A time is stored in UTC and edited in the time zone of the computer.
+const Input = ({ kind, value, set, ...rest }) =>
+  kind === "time" ? (
+    <Field kind="datetime-local" value={toLocal(value)} onChange={(x) => set(toIso(x))} {...rest} />
+  ) : (
+    <Field kind={kind} value={value} onChange={set} {...rest} />
   );
-}
 
 function ListEditor({ config, saved, save, busy }) {
   const [rows, setRows] = useState(saved),
@@ -100,14 +81,13 @@ function ListEditor({ config, saved, save, busy }) {
       setRows(next);
     };
   return (
-    <section className="panel">
-      <h3>{config.title}</h3>
+    <Panel title={config.title}>
       {config.hint && <p>{config.hint}</p>}
       {rows.map((row, i) => (
         <div className="record" key={row.id ?? "new" + i}>
           <div className="fields">
             {config.fields.map(([k, title, kind]) => (
-              <Field key={k} name={k} title={title} kind={kind} value={row[k]} set={(x) => change(i, k, x)} />
+              <Input key={k} title={title} kind={kind} value={row[k]} set={(x) => change(i, k, x)} />
             ))}
           </div>
           <div className="bar">
@@ -130,36 +110,35 @@ function ListEditor({ config, saved, save, busy }) {
         <button type="button" onClick={() => setRows([...rows, config.blank])}>
           Добавить
         </button>
-        <button
+        <Submit
           className="cta"
-          disabled={busy}
+          busy={busy}
           onClick={async () => {
             const y = await save({ section: config.section, rows });
             if (y) setRows(y.desk.site[config.section]);
           }}
         >
           Сохранить
-        </button>
+        </Submit>
       </div>
-    </section>
+    </Panel>
   );
 }
 
 function Texts({ title, hint, fields, saved, save, busy }) {
   const [x, set] = useState(saved);
   return (
-    <section className="panel">
-      <h3>{title}</h3>
+    <Panel title={title}>
       {hint && <p>{hint}</p>}
       <div className="fields">
         {fields.map(([k, l, kind]) => (
-          <Field key={k} name={k} title={l} kind={kind} value={x[k]} set={(y) => set({ ...x, [k]: y })} />
+          <Input key={k} title={l} kind={kind} value={x[k]} set={(y) => set({ ...x, [k]: y })} />
         ))}
       </div>
-      <button className="cta" disabled={busy} onClick={() => save(x)}>
+      <Submit className="cta" busy={busy} onClick={() => save(x)}>
         Сохранить
-      </button>
-    </section>
+      </Submit>
+    </Panel>
   );
 }
 
@@ -168,26 +147,25 @@ function Blocks({ saved, save, busy }) {
     change = (i, k, x) =>
       setRows(rows.map((row, j) => (i === j ? { ...row, [k]: x } : row)));
   return (
-    <section className="panel">
-      <h3>Заголовки и пояснения</h3>
+    <Panel title="Заголовки и пояснения">
       {rows.map((row, i) => (
         <div className="record" key={row.place}>
           <b>{places[row.place]}</b>
           <div className="fields">
             {row.place !== "booking_note" && (
-              <Field title="Заголовок" value={row.title} set={(x) => change(i, "title", x)} />
+              <Input title="Заголовок" value={row.title} set={(x) => change(i, "title", x)} />
             )}
             {["hero", "booking_note"].includes(row.place) && (
-              <Field title="Текст" value={row.text} set={(x) => change(i, "text", x)} />
+              <Input title="Текст" value={row.text} set={(x) => change(i, "text", x)} />
             )}
           </div>
-          <Field title="Показывать" kind="check" value={row.enabled} set={(x) => change(i, "enabled", x)} />
+          <Input title="Показывать" kind="check" value={row.enabled} set={(x) => change(i, "enabled", x)} />
         </div>
       ))}
-      <button className="cta" disabled={busy} onClick={() => save({ section: "blocks", rows })}>
+      <Submit className="cta" busy={busy} onClick={() => save({ section: "blocks", rows })}>
         Сохранить
-      </button>
-    </section>
+      </Submit>
+    </Panel>
   );
 }
 

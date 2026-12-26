@@ -10,95 +10,15 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
 import "./desk.css";
 import "./easyadmin-qr.css";
 import adminApi from "./api/admin";
+import Camera from "./ui/Camera";
+import Panel from "./ui/Panel";
+import QR from "./ui/QR";
+import { longDate, seats, weekday } from "./lib/format.js";
+import signal from "./lib/signal.js";
 import { date, kinds, live, routes, types, uid } from "./lib/trips.js";
-
-const fmt = (d) =>
-    new Date(d + "T12:00").toLocaleDateString("ru", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }),
-  plural = (n) =>
-    n % 100 >= 11 && n % 100 <= 14
-      ? "мест"
-      : n % 10 === 1
-        ? "место"
-        : [2, 3, 4].includes(n % 10)
-          ? "места"
-          : "мест";
-
-function signal(ok) {
-  navigator.vibrate?.(ok ? 120 : [120, 80, 120]);
-  try {
-    const audio = new AudioContext(),
-      tone = audio.createOscillator();
-    tone.frequency.value = ok ? 880 : 220;
-    tone.connect(audio.destination);
-    tone.start();
-    tone.stop(audio.currentTime + (ok ? 0.15 : 0.4));
-    tone.onended = () => audio.close();
-  } catch {}
-}
-
-function Camera({ read }) {
-  const ref = useRef(),
-    [msg, M] = useState("Разрешите доступ к камере");
-  useEffect(() => {
-    let stream,
-      done = false,
-      timer;
-    (async () => {
-      try {
-        let decode = (await import("jsqr")).default;
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-        });
-        if (done) {
-          stream.getTracks().forEach((x) => x.stop());
-          return;
-        }
-        let el = ref.current;
-        el.srcObject = stream;
-        await el.play();
-        M("Наведите камеру на QR-код");
-        let c = document.createElement("canvas"),
-          ctx = c.getContext("2d", { willReadFrequently: true });
-        timer = setInterval(() => {
-          if (done || !el.videoWidth) return;
-          c.width = el.videoWidth;
-          c.height = el.videoHeight;
-          ctx.drawImage(el, 0, 0);
-          let q = decode(
-            ctx.getImageData(0, 0, c.width, c.height).data,
-            c.width,
-            c.height,
-          );
-          if (q) {
-            clearInterval(timer);
-            read(q.data);
-          }
-        }, 240);
-      } catch {
-        M("Камера недоступна. Введите код вручную.");
-      }
-    })();
-    return () => {
-      done = true;
-      clearInterval(timer);
-      stream?.getTracks().forEach((x) => x.stop());
-    };
-  }, []);
-  return (
-    <>
-      <video muted playsInline ref={ref} />
-      <p>{msg}</p>
-    </>
-  );
-}
 
 function App() {
   const dialog = useRef(),
@@ -219,7 +139,7 @@ function App() {
 
   return (
     <div className="workspace proliv-qr">
-      <section className="panel">
+      <Panel>
         <p>
           Для сканирования разрешите доступ к камере или введите код билета
           вручную.
@@ -228,7 +148,7 @@ function App() {
           <ScanLine />
           Проверить билет
         </button>
-      </section>
+      </Panel>
       <dialog ref={dialog} onCancel={() => open("")}>
         <button className="close" aria-label="Закрыть" onClick={() => open("")}>
           <X />
@@ -272,7 +192,7 @@ function App() {
               <>
                 <h2>{routes[item.r]}</h2>
                 <p>
-                  {types[item.v]} · {fmt(item.d)} в {item.time}
+                  {types[item.v]} · {longDate(item.d)} в {item.time}
                 </p>
                 <strong>
                   {item.status} · № {item.id}
@@ -353,7 +273,7 @@ function App() {
               </small>
               <b>{routes[item.r]}</b>
               <span>
-                {types[item.v]} · {fmt(item.d)} в {item.time}
+                {types[item.v]} · {longDate(item.d)} в {item.time}
               </span>
             </div>
             <div>
@@ -386,13 +306,8 @@ function App() {
                 }}
               >
                 <CalendarDays />
-                {d && fmt(d)}{" "}
-                <small>
-                  {d &&
-                    new Date(d + "T12:00").toLocaleDateString("ru", {
-                      weekday: "long",
-                    })}
-                </small>
+                {d && longDate(d)}{" "}
+                <small>{d && weekday(d)}</small>
                 <ChevronDown />
                 <input
                   aria-label="Дата поездки"
@@ -435,7 +350,7 @@ function App() {
                             : x.closed
                               ? "Закрыто"
                               : x.free
-                                ? x.free + " " + plural(x.free)
+                                ? seats(x.free)
                                 : "Нет мест"}
                         </small>
                       </button>
@@ -453,7 +368,7 @@ function App() {
                   <small>Станет</small>
                   <b>{routes[newTrip.r]}</b>
                   <span>
-                    {types[newTrip.v]} · {fmt(newTrip.d)} в {newTrip.time}
+                    {types[newTrip.v]} · {longDate(newTrip.d)} в {newTrip.time}
                   </span>
                 </div>
                 <p>
@@ -485,7 +400,7 @@ function App() {
               {busy
                 ? "Подождите…"
                 : newTrip
-                  ? "Перенести на " + fmt(newTrip.d) + ", " + newTrip.time
+                  ? "Перенести на " + longDate(newTrip.d) + ", " + newTrip.time
                   : "Выберите новое время"}
             </button>
             <button className="block" disabled={busy} onClick={() => open("")}>
@@ -497,12 +412,12 @@ function App() {
           <div className="pass">
             <h2>{routes[item.r]}</h2>
             <p>
-              {types[item.v]} · {fmt(item.d)} в {item.time}
+              {types[item.v]} · {longDate(item.d)} в {item.time}
             </p>
             <strong>
               {item.status} · № {item.id}
             </strong>
-            {item.token && <QRCodeSVG value={item.token} size={240} level="M" marginSize={4} />}
+            {item.token && <QR value={item.token} />}
             <button className="block" onClick={() => open("")}>
               Рабочая панель
             </button>

@@ -8,7 +8,8 @@ export const br = await chromium.launch({
     executablePath: process.env.CHROME_PATH,
     headless: true,
 });
-let n = 0;
+let n = 0,
+    failed = 0;
 /** New visitor. tokens: { "proliv.staff": token } */
 export async function page(viewport, tokens = {}) {
     const c = await br.newContext({
@@ -67,6 +68,8 @@ export async function step(name, p, fn) {
     } catch (e) {
         const shot = `${G}-${++n}.png`;
         await p.screenshot({ path: file(shot) }).catch(() => {});
+        // A broken page fails every next step, so those steps do not wait long.
+        if (++failed >= 3) p.setDefaultTimeout(1500);
         ok(name, false, e.message.split("\n").slice(0, 3).join(" | ") + " · снимок " + shot);
     }
 }

@@ -26,8 +26,12 @@ import {
   Menu,
 } from "lucide-react";
 import { date, types, routes, uid, live } from "./lib/trips.js";
-import { QRCodeSVG } from "qrcode.react";
 import SiteEditor from "./SiteEditor";
+import Field from "./ui/Field";
+import Panel from "./ui/Panel";
+import QR from "./ui/QR";
+import Submit from "./ui/Submit";
+import { count, seats, shortDate, shortTime } from "./lib/format.js";
 const names = [
   "Обзор",
   "Расписание",
@@ -64,66 +68,22 @@ const icons = [
   Settings,
   ScanLine,
 ];
-const fmt = (d) => d.slice(8) + "." + d.slice(5, 7) + "." + d.slice(0, 4);
-const stamp = (t) =>
-  new Date(t).toLocaleString("ru", {
-    timeZone: "Europe/Moscow",
-    dateStyle: "short",
-    timeStyle: "short",
-  });
 const label = (k) => {
   if (!k) return "Все рейсы";
   let [d, r, v, t] = k.split("|");
-  return [fmt(d), t, routes[r], types[v]].join(" · ");
+  return [shortDate(d), t, routes[r], types[v]].join(" · ");
 };
 const sum = (list, k) => list.reduce((a, x) => a + (x[k] || 0), 0);
-const count = (n, one, few, many) =>
-  n +
-  " " +
-  (n % 100 >= 11 && n % 100 <= 14
-    ? many
-    : n % 10 === 1
-      ? one
-      : [2, 3, 4].includes(n % 10)
-        ? few
-        : many);
 const data = (e) => {
   e.preventDefault();
   return Object.fromEntries(new FormData(e.currentTarget));
 };
-function input(name, title, value = "", type = "number", req = true) {
-  return (
-    <label key={name}>
-      {title}
-      <input
-        name={name}
-        defaultValue={value}
-        type={type}
-        required={req}
-        min={type === "number" ? 0 : undefined}
-      />
-    </label>
-  );
-}
-function sel(name, title, values, val, onChange) {
-  return (
-    <label>
-      {title}
-      <select
-        name={name}
-        {...(onChange
-          ? { value: val, onChange: (e) => onChange(e.target.value) }
-          : { defaultValue: val })}
-      >
-        {values.map((x, i) => (
-          <option key={i} value={x[0]}>
-            {x[1]}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
+const input = (name, title, value = "", kind = "number", required = true) => (
+  <Field key={name} name={name} title={title} kind={kind} value={value} required={required} min={kind === "number" ? 0 : undefined} />
+);
+const sel = (name, title, values, value, onChange) => (
+  <Field name={name} title={title} kind={values} value={value} onChange={onChange} />
+);
 const ranges = (arr) => [[-1, "Все"], ...arr.map((x, i) => [i, x])];
 function Table({ heads, rows }) {
   return (
@@ -193,7 +153,6 @@ export default function Desk({
   open,
   show,
   rebook,
-  field,
   notice,
   H,
   busy,
@@ -345,9 +304,9 @@ export default function Desk({
             ? "Бронирование открыто"
             : x.status;
   const buttons = (text) => (
-    <button className="cta" disabled={busy}>
+    <Submit className="cta" busy={busy}>
       {text}
-    </button>
+    </Submit>
   );
   const allKeys = list.filter((x) => x.status !== "Отменён").map((x) => x.key);
   const stats = [
@@ -386,7 +345,7 @@ export default function Desk({
           : []),
         <>
           <b>{x.time}</b>
-          {fmt(x.d)}
+          {shortDate(x.d)}
         </>,
         <>
           {routes[x.r]}
@@ -437,7 +396,7 @@ export default function Desk({
       t.status,
       t.email,
       t.source,
-      stamp(t.at),
+      shortTime(t.at),
     ]),
     Посадка: events
       .filter((x) => x.kind !== "Неявка")
@@ -446,11 +405,11 @@ export default function Desk({
         label(x.key),
         x.kind === "Посадка" ? x.n : -x.n,
         x.actor,
-        stamp(x.at),
+        shortTime(x.at),
       ]),
     Неявки: events
       .filter((x) => x.kind === "Неявка")
-      .map((x) => [x.ticket, label(x.key), x.n, x.actor, stamp(x.at)]),
+      .map((x) => [x.ticket, label(x.key), x.n, x.actor, shortTime(x.at)]),
     Квоты: holds.map((x) => [
       label(x.key),
       x.actor,
@@ -466,13 +425,13 @@ export default function Desk({
       ? {
           Пользователи: Object.entries(desk.accounts).map(([e, t]) => [
             e,
-            stamp(t),
+            shortTime(t),
           ]),
           "Изменения рейсов": s.log.filter((x) =>
             ["create", "batch", "delay", "vehicle"].includes(x[2]),
           ),
           Уведомления: queue.map((x) => [
-            stamp(x.at),
+            shortTime(x.at),
             x.kind,
             x.to,
             x.state,
@@ -511,7 +470,7 @@ export default function Desk({
   const reportFile = (title) =>
     ["Пользователи", "Изменения рейсов", "Уведомления", "Аудит"].includes(title)
       ? title
-      : title + " " + fmt(d) + (end === d ? "" : "–" + fmt(end));
+      : title + " " + shortDate(d) + (end === d ? "" : "–" + shortDate(end));
   const routeSel = sel("r", "Направление", ranges(routes), r, (x) => R(+x)),
     typeSel = sel("v", "Транспорт", ranges(types), v, (x) => V(+x));
   const available = fleet.filter(
@@ -617,13 +576,13 @@ export default function Desk({
                   <div>
                     <small>Ближайший рейс со свободными местами</small>
                     <strong>
-                      {count(nearest?.free || 0, "место", "места", "мест")}
+                      {seats(nearest?.free || 0)}
                     </strong>
                     {nearest ? label(nearest.key) : "Свободных мест нет"}
                   </div>
                   {admin && (
                     <div>
-                      <small>За сутки · все маршруты · {fmt(d)}</small>
+                      <small>За сутки · все маршруты · {shortDate(d)}</small>
                       <strong>
                         {list.find((x) => x.d === d)?.day || 0} / {s.day}
                       </strong>
@@ -639,7 +598,7 @@ export default function Desk({
                     </div>
                   ))}
                 </section>
-                <section className="panel">
+                <Panel>
                   <div className="bar">
                     <h3>Отправления</h3>
                     <button onClick={() => go(1)}>Все рейсы</button>
@@ -651,11 +610,11 @@ export default function Desk({
                     )}
                   </div>
                   {schedule(list.slice(0, 8), false)}
-                </section>
+                </Panel>
               </>
             )}
             {tab === 1 && (
-              <section className="panel">
+              <Panel>
                 <div className="bar">
                   <h3>Расписание · {list.length}</h3>
                   {can(2) && (
@@ -756,7 +715,7 @@ export default function Desk({
                       ([day, trips], i) => (
                         <details key={day} open={i === 0} className="day">
                           <summary>
-                            <b>{fmt(day)}</b> ·{" "}
+                            <b>{shortDate(day)}</b> ·{" "}
                             {count(trips.length, "рейс", "рейса", "рейсов")} ·
                             свободно {sum(trips, "free")}
                           </summary>
@@ -764,12 +723,11 @@ export default function Desk({
                         </details>
                       ),
                     )}
-              </section>
+              </Panel>
             )}
 
             {tab === 2 && (
-              <section className="panel">
-                <h3>Серия отправлений</h3>
+              <Panel title="Серия отправлений">
                 <p>
                   Используется выбранный период. Укажите одно направление и вид
                   транспорта. Время московское.
@@ -978,12 +936,11 @@ export default function Desk({
                     </div>
                   </>
                 )}
-              </section>
+              </Panel>
             )}
             {tab === 3 && (
               <>
-                <section className="panel">
-                  <h3>Парк транспорта</h3>
+                <Panel title="Парк транспорта">
                   <Table
                     heads="Название|Вид|Мест|Лимит в день|Статус|Действие"
                     rows={fleet.map((x) => [
@@ -995,8 +952,8 @@ export default function Desk({
                       <button onClick={() => E(x)}>Изменить</button>,
                     ])}
                   />
-                </section>
-                <section className="panel">
+                </Panel>
+                <Panel>
                   <h3>
                     {edit
                       ? "Редактирование · " + edit.id
@@ -1068,12 +1025,11 @@ export default function Desk({
                       )}
                     </div>
                   </form>
-                </section>
+                </Panel>
               </>
             )}
             {tab === 4 && (
-              <section className="panel">
-                <h3>Шаблоны отправлений</h3>
+              <Panel title="Шаблоны отправлений">
                 <p>Шаблон можно сохранить при создании серии рейсов.</p>
                 {templates.map((x) => (
                   <div className="bar" key={x.id}>
@@ -1104,12 +1060,11 @@ export default function Desk({
                     </button>
                   </div>
                 ))}
-              </section>
+              </Panel>
             )}
             {tab === 5 && (
               <>
-                <section className="panel">
-                  <h3>Общие ограничения</h3>
+                <Panel title="Общие ограничения">
                   <form
                     onSubmit={(e) => {
                       let x = data(e);
@@ -1135,9 +1090,8 @@ export default function Desk({
                     </div>
                     {buttons("Сохранить лимиты")}
                   </form>
-                </section>
-                <section className="panel">
-                  <h3>Дополнительный предел по фильтрам</h3>
+                </Panel>
+                <Panel title="Дополнительный предел по фильтрам">
                   <form
                     className="bar"
                     onSubmit={(e) => run("rule", { limit: +data(e).limit })}
@@ -1147,7 +1101,7 @@ export default function Desk({
                   </form>
                   {desk.rules.map((x) => (
                     <div className="bar" key={x.id}>
-                      {fmt(x.from)} — {fmt(x.to)} ·{" "}
+                      {shortDate(x.from)} — {shortDate(x.to)} ·{" "}
                       {routes[x.r] || "Все маршруты"} ·{" "}
                       {types[x.v] || "Все виды"} · {x.limit}
                       <button onClick={() => run("rule", { id: x.id })}>
@@ -1155,12 +1109,11 @@ export default function Desk({
                       </button>
                     </div>
                   ))}
-                </section>
+                </Panel>
               </>
             )}
             {tab === 6 && (
-              <section className="panel">
-                <h3>Служебный резерв</h3>
+              <Panel title="Служебный резерв">
                 {current && (
                   <form
                     onSubmit={async (e) => {
@@ -1235,11 +1188,10 @@ export default function Desk({
                     )}
                   </form>
                 )}
-              </section>
+              </Panel>
             )}
             {[6, 7].includes(tab) && (
-              <section className="panel">
-                <h3>История и остатки</h3>
+              <Panel title="История и остатки">
                 <Table
                   heads="Рейс|Сотрудник|Статус|До|Запрос / выдано / резерв|Действия"
                   rows={holds.map((h) => [
@@ -1249,7 +1201,7 @@ export default function Desk({
                       <small>{h.reason}</small>
                     </>,
                     h.status,
-                    stamp(h.expires),
+                    shortTime(h.expires),
                     [h.initial, h.spent, h.status === "Активен" ? h.n : 0].join(
                       " / ",
                     ),
@@ -1287,12 +1239,11 @@ export default function Desk({
                     ),
                   ])}
                 />
-              </section>
+              </Panel>
             )}
             {tab === 8 && (
               <>
-                <section className="panel">
-                  <h3>Оформление билета</h3>
+                <Panel title="Оформление билета">
                   {current && (
                     <form
                       onSubmit={async (e) => {
@@ -1332,7 +1283,7 @@ export default function Desk({
                           ["", "Общий"],
                           ...own.map((x) => [
                             x.id,
-                            "Резерв · " + x.n + " до " + stamp(x.expires),
+                            "Резерв · " + x.n + " до " + shortTime(x.expires),
                           ]),
                         ])}
                       </div>
@@ -1347,9 +1298,8 @@ export default function Desk({
                       {buttons("Оформить билет")}
                     </form>
                   )}
-                </section>
-                <section className="panel">
-                  <h3>Пассажиры</h3>
+                </Panel>
+                <Panel title="Пассажиры">
                   <input
                     placeholder="Номер билета или полный адрес почты"
                     value={term}
@@ -1415,13 +1365,12 @@ export default function Desk({
                         </>,
                       ])}
                   />
-                </section>
+                </Panel>
               </>
             )}
 
             {tab === 9 && (
-              <section className="panel">
-                <h3>Доступ и назначения</h3>
+              <Panel title="Доступ и назначения">
                 <Table
                   heads="Почта|Роль|Статус|Назначения"
                   rows={Object.values(staff).map((x) => [
@@ -1537,12 +1486,11 @@ export default function Desk({
                   </small>
                   {buttons("Сохранить и отозвать сеансы")}
                 </form>
-              </section>
+              </Panel>
             )}
             {tab === 10 && (
               <>
-                <section className="panel">
-                  <h3>Очередь писем</h3>
+                <Panel title="Очередь писем">
                   <p>
                     {s.delivery
                       ? "Письма передаются почтовому сервису"
@@ -1552,9 +1500,8 @@ export default function Desk({
                     heads={heads.Уведомления}
                     rows={reportData.Уведомления}
                   />
-                </section>
-                <section className="panel">
-                  <h3>Темы уведомлений</h3>
+                </Panel>
+                <Panel title="Темы уведомлений">
                   <form
                     onSubmit={(e) => run("messages", { messages: data(e) })}
                   >
@@ -1565,13 +1512,12 @@ export default function Desk({
                     </div>
                     {buttons("Обновить шаблоны")}
                   </form>
-                </section>
+                </Panel>
               </>
             )}
             {tab === 11 && (
               <>
-                <section className="panel">
-                  <h3>Посадка и парковка</h3>
+                <Panel title="Посадка и парковка">
                   {sel(
                     "point",
                     "Пункт отправления",
@@ -1617,10 +1563,9 @@ export default function Desk({
                     </div>
                     {buttons("Сохранить информацию")}
                   </form>
-                </section>
+                </Panel>
                 <SiteEditor site={desk.site} run={run} busy={busy} />
-                <section className="panel">
-                  <h3>Документы</h3>
+                <Panel title="Документы">
                   {s.docs.map(([name, url, version], index) => (
                     <div key={index}>
                       <a href={url} download={name + ".pdf"}>
@@ -1645,9 +1590,8 @@ export default function Desk({
                       />
                     </div>
                   ))}
-                </section>
-                <section className="panel">
-                  <h3>Билет и точки оформления</h3>
+                </Panel>
+                <Panel title="Билет и точки оформления">
                   <form
                     onSubmit={(e) => {
                       let x = data(e);
@@ -1672,7 +1616,7 @@ export default function Desk({
                   <div className="bar">
                     {[point[0], ...desk.sources.filter((x) => x !== "Сайт")].map((x) => (
                       <div key={x}>
-                        <QRCodeSVG
+                        <QR
                           value={
                             (s.passengerHost
                               ? "https://" + s.passengerHost
@@ -1681,18 +1625,16 @@ export default function Desk({
                             encodeURIComponent(x)
                           }
                           size={126}
-                          level="M"
-                          marginSize={4}
                         />
                         <b>{x}</b>
                       </div>
                     ))}
                   </div>
-                </section>
+                </Panel>
               </>
             )}
             {tab === 12 && (
-              <section className="panel">
+              <Panel>
                 <div className="bar">
                   {sel(
                     "report",
@@ -1755,20 +1697,18 @@ export default function Desk({
                   </p>
                 )}
                 <Table heads={heads[report]} rows={reportData[report]} />
-              </section>
+              </Panel>
             )}
             {tab === 13 && (
-              <section className="panel">
-                <h3>Последние операции</h3>
+              <Panel title="Последние операции">
                 <Table
                   heads={heads.Аудит}
-                  rows={s.log.map(([t, ...rest]) => [stamp(t), ...rest])}
+                  rows={s.log.map(([t, ...rest]) => [shortTime(t), ...rest])}
                 />
-              </section>
+              </Panel>
             )}
             {tab === 14 && (
-              <section className="panel">
-                <h3>Параметры системы</h3>
+              <Panel title="Параметры системы">
                 <p>Московское время · UTC+3</p>
                 <p>
                   Места, лимиты и графический код проверяет сервер
@@ -1783,10 +1723,10 @@ export default function Desk({
                 </p>
                 <p>Почтовый сервис · {s.delivery ? "настроен" : "не подключён"}</p>
                 <button onClick={() => go(5)}>Лимиты и сроки</button>
-              </section>
+              </Panel>
             )}
             {tab === 15 && (
-              <section className="panel">
+              <Panel>
                 <p>
                   Для сканирования разрешите доступ к камере или введите код
                   билета вручную.
@@ -1795,7 +1735,7 @@ export default function Desk({
                   <ScanLine />
                   Проверить билет
                 </button>
-              </section>
+              </Panel>
             )}
           </div>
         )}

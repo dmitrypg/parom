@@ -27,33 +27,16 @@ import {
   Compass,
   BookOpen,
 } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
 import SmartCaptcha from "./Captcha";
+import Camera from "./ui/Camera";
+import Field from "./ui/Field";
+import QR from "./ui/QR";
+import Submit from "./ui/Submit";
+import signal from "./lib/signal.js";
+import { longDate, longTime, seats, weekday } from "./lib/format.js";
 import adminApi from "./api/admin";
 import restApi from "./api/rest";
 import { routes, types, kinds, shown, back, initial, date, uid, live } from "./lib/trips.js";
-const fmt = (d) =>
-    new Date(d + "T12:00").toLocaleDateString("ru", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }),
-  plural = (n) =>
-    n % 100 >= 11 && n % 100 <= 14
-      ? "мест"
-      : n % 10 === 1
-        ? "место"
-        : [2, 3, 4].includes(n % 10)
-          ? "места"
-          : "мест";
-const clock = (t) =>
-  new Date(t).toLocaleString("ru", {
-    timeZone: "Europe/Moscow",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 const stepIcons = {
   calendar: CalendarDays,
   ticket: Ticket,
@@ -67,77 +50,6 @@ const emptyContent = {
   announcements: [],
   faq: [],
 };
-// A short signal for the employee who looks at the passenger and not at the screen.
-function signal(ok) {
-  navigator.vibrate?.(ok ? 120 : [120, 80, 120]);
-  try {
-    const audio = new AudioContext(),
-      tone = audio.createOscillator();
-    tone.frequency.value = ok ? 880 : 220;
-    tone.connect(audio.destination);
-    tone.start();
-    tone.stop(audio.currentTime + (ok ? 0.15 : 0.4));
-    tone.onended = () => audio.close();
-  } catch {}
-}
-function QR({ value }) {
-  return <QRCodeSVG value={value} size={240} level="M" marginSize={4} />;
-}
-function Camera({ read }) {
-  const ref = useRef(),
-    [msg, M] = useState("Разрешите доступ к камере");
-  useEffect(() => {
-    let stream,
-      done = false,
-      timer;
-    (async () => {
-      try {
-        let decode = (await import("jsqr")).default;
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-        });
-        if (done) {
-          stream.getTracks().forEach((x) => x.stop());
-          return;
-        }
-        let el = ref.current;
-        el.srcObject = stream;
-        await el.play();
-        M("Наведите камеру на QR-код");
-        let c = document.createElement("canvas"),
-          ctx = c.getContext("2d", { willReadFrequently: true });
-        timer = setInterval(() => {
-          if (done || !el.videoWidth) return;
-          c.width = el.videoWidth;
-          c.height = el.videoHeight;
-          ctx.drawImage(el, 0, 0);
-          let q = decode(
-            ctx.getImageData(0, 0, c.width, c.height).data,
-            c.width,
-            c.height,
-          );
-          if (q) {
-            clearInterval(timer);
-            read(q.data);
-          }
-        }, 240);
-      } catch {
-        M("Камера недоступна. Введите код вручную.");
-      }
-    })();
-    return () => {
-      done = true;
-      clearInterval(timer);
-      stream?.getTracks().forEach((x) => x.stop());
-    };
-  }, []);
-  return (
-    <>
-      <video muted playsInline ref={ref} />
-      <p>{msg}</p>
-    </>
-  );
-}
 export default function App({ portal = "passenger" }) {
   const service = portal !== "passenger",
     staffMode = portal === "staff",
@@ -480,13 +392,8 @@ export default function App({ portal = "passenger" }) {
         }}
       >
         <CalendarDays />
-        {d && fmt(d)}{" "}
-        <small>
-          {d &&
-            new Date(d + "T12:00").toLocaleDateString("ru", {
-              weekday: "long",
-            })}
-        </small>
+        {d && longDate(d)}{" "}
+        <small>{d && weekday(d)}</small>
         <ChevronDown />
         <input
           aria-label="Дата поездки"
@@ -554,7 +461,7 @@ export default function App({ portal = "passenger" }) {
       <small>{title}</small>
       <b>{routes[t.r]}</b>
       <span>
-        {types[t.v]} · {fmt(t.d)} в {t.time}
+        {types[t.v]} · {longDate(t.d)} в {t.time}
       </span>
     </div>
   );
@@ -562,7 +469,7 @@ export default function App({ portal = "passenger" }) {
     <>
       <h2>{routes[t.r]}</h2>
       <p>
-        {types[t.v]} · {fmt(t.d)} в {t.time}
+        {types[t.v]} · {longDate(t.d)} в {t.time}
       </p>
       <strong>
         {t.status} · № {t.id}
@@ -636,7 +543,7 @@ export default function App({ portal = "passenger" }) {
               {routes[t.r]} · {types[t.v]}
             </b>
             <p>
-              {fmt(t.d)} · {t.time} · {t.n} чел. · {t.status}
+              {longDate(t.d)} · {t.time} · {t.n} чел. · {t.status}
             </p>
             <small>
               {[t.id, t.email].filter(Boolean).join(" · ")}
@@ -644,7 +551,7 @@ export default function App({ portal = "passenger" }) {
           </div>
           {t.offer && live(t) && !admin && (
             <div>
-              Предложен перенос · {fmt(t.offer.slice(0, 10))} · {routes[t.offer[11]]}{" "}
+              Предложен перенос · {longDate(t.offer.slice(0, 10))} · {routes[t.offer[11]]}{" "}
               · {types[t.offer[13]]} · {t.offer.slice(-5)}
               <button
                 onClick={async () => {
@@ -714,21 +621,9 @@ export default function App({ portal = "passenger" }) {
     return true;
   }
   const submit = (text, disabled = false) => (
-    <button className="primary" disabled={busy || disabled}>
-      {busy ? "Подождите…" : text}
-    </button>
-  );
-  const field = (title, name, value, type = "text") => (
-    <label key={name}>
-      {title}
-      <input
-        type={type}
-        name={name}
-        defaultValue={value}
-        required={type !== "url"}
-        min="0"
-      />
-    </label>
+    <Submit busy={busy} busyText="Подождите…" disabled={disabled}>
+      {text}
+    </Submit>
   );
   const form = (e) => {
     e.preventDefault();
@@ -949,7 +844,7 @@ export default function App({ portal = "passenger" }) {
                               {x.closed
                                 ? "Закрыто"
                                 : x.free
-                                  ? x.free + " " + plural(x.free)
+                                  ? seats(x.free)
                                   : "Нет мест"}
                             </small>
                           </button>
@@ -965,7 +860,7 @@ export default function App({ portal = "passenger" }) {
                   На {time} не хватает мест для всей группы.{" "}
                   {alt ? (
                     <button type="button" onClick={() => T(alt.time)}>
-                      Выбрать {alt.time} · {alt.free} {plural(alt.free)}
+                      Выбрать {alt.time} · {seats(alt.free)}
                     </button>
                   ) : (
                     "Выберите другое время или дату."
@@ -1142,7 +1037,7 @@ export default function App({ portal = "passenger" }) {
               )}{" "}
               действует 5 минут.
             </p>
-            {field("Одноразовый код", "code", "")}
+            <Field title="Одноразовый код" name="code" required />
             {submit(pending.current ? "Подтвердить и забронировать" : "Подтвердить")}
             <button
               type="button"
@@ -1321,7 +1216,7 @@ export default function App({ portal = "passenger" }) {
               {item.email && s.delivery && <li>Письмо об отмене придёт на почту.</li>}
             </ul>
             {item.cancellable && item.changeUntil && (
-              <p>Отменить можно до {clock(item.changeUntil)} (МСК).</p>
+              <p>Отменить можно до {longTime(item.changeUntil)} (МСК).</p>
             )}
             <button className="primary" disabled={busy} onClick={() => open(item.cancellable ? "mine" : "ticket")}>
               Оставить билет
@@ -1373,7 +1268,7 @@ export default function App({ portal = "passenger" }) {
                             : x.closed
                               ? "Закрыто"
                               : x.free
-                                ? x.free + " " + plural(x.free)
+                                ? seats(x.free)
                                 : "Нет мест"}
                         </small>
                       </button>
@@ -1396,7 +1291,7 @@ export default function App({ portal = "passenger" }) {
               </>
             )}
             {item.changeUntil && (
-              <p>Перенести можно до {clock(item.changeUntil)} (МСК).</p>
+              <p>Перенести можно до {longTime(item.changeUntil)} (МСК).</p>
             )}
             <button
               className="primary"
@@ -1421,7 +1316,7 @@ export default function App({ portal = "passenger" }) {
               {busy
                 ? "Подождите…"
                 : newTrip
-                  ? "Перенести на " + fmt(newTrip.d) + ", " + newTrip.time
+                  ? "Перенести на " + longDate(newTrip.d) + ", " + newTrip.time
                   : "Выберите новое время"}
             </button>
             <button className="block" disabled={busy} onClick={() => open(service ? "admin" : "mine")}>
@@ -1519,7 +1414,6 @@ export default function App({ portal = "passenger" }) {
               open={open}
               show={show}
               rebook={startRebook}
-              field={field}
               notice={notice}
               H={H}
               busy={busy}

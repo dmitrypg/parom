@@ -120,7 +120,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td><strong>Ограничение частоты запросов</strong> (Rate Limiting)</td>
-<td>защищает от перебора и массовых броней</td>
+<td>коды, переносы и копии билета считаем по почте, а не по IP</td>
 </tr>
 <tr>
 <td><strong>Журнал действий</strong> (Audit Log)</td>
@@ -198,7 +198,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><strong>Обработчик действий</strong></td>
 <td><code>src/Api</code></td>
-<td>проверяет доступ и частоту запросов, открывает транзакцию, пишет журнал</td>
+<td>проверяет доступ, открывает транзакцию, пишет журнал</td>
 <td>не решает, хватает ли мест</td>
 </tr>
 <tr>
@@ -663,11 +663,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>6</td>
-<td>Не больше 10 броней в минуту с одного адреса</td>
-<td>бот не займёт рейс за секунды</td>
-</tr>
-<tr>
-<td>7</td>
 <td>Почту из билета удаляем через год после рейса</td>
 <td>не храним лишнего</td>
 </tr>
@@ -802,7 +797,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <p>В билете нет копии даты и времени: он ссылается на рейс. Поэтому при переносе рейса билеты переезжают вместе с ним.</p>
 <h2>Как создаётся билет</h2>
 <ol>
-<li>Проверяем поля, доступ и частоту запросов.</li>
+<li>Проверяем поля и доступ.</li>
 <li>Ищем билет по ключу запроса. Если нашли, это повтор: возвращаем тот же билет.</li>
 <li>Проверяем, что клиент вошёл: его почта подтверждена кодом.</li>
 <li>Открываем транзакцию и блокируем дату рейса.</li>
@@ -1141,10 +1136,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><code>422</code></td>
 <td>ошибка в полях, список в <code>violations</code></td>
-</tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
 </tr>
 </tbody></table>
 <h2>Что впереди</h2>
@@ -1946,11 +1937,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>неверная дата или номер</td>
 <td>поля из <code>violations</code></td>
 </tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
-</tr>
 </tbody></table>
 </article><article id="d6" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D1%80%D0%B0%D1%81%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D1%8F%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Расписание» сотрудника</h1>
 <p>Вторая вкладка кабинета <code>/staff</code>: фильтры и таблица всех рейсов за период. Сотрудник только смотрит. Создавать и менять рейсы может администратор.</p>
@@ -2235,11 +2221,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>422</code></td>
 <td>неверная дата или номер</td>
 <td>поля из <code>violations</code></td>
-</tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
 </tr>
 </tbody></table>
 </article><article id="d7" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D1%80%D0%B5%D0%B7%D0%B5%D1%80%D0%B2%D0%BE%D0%B2%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Квоты и резерв» сотрудника</h1>
@@ -2623,11 +2604,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>422</code></td>
 <td>неверные поля</td>
 <td>поля из <code>violations</code></td>
-</tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
 </tr>
 </tbody></table>
 </article><article id="d8" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D0%B1%D0%B8%D0%BB%D0%B5%D1%82%D0%BE%D0%B2%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Билеты и пассажиры» сотрудника</h1>
@@ -3119,11 +3095,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>неверная почта или число</td>
 <td>поля из <code>violations</code></td>
 </tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
-</tr>
 </tbody></table>
 <h2>4. Отправить билет ещё раз</h2>
 <p><strong>Запрос:</strong> <code>POST /staff/tickets/{number}/resend</code>, тела нет. <strong>Ответ 204:</strong> письмо поставлено в очередь.</p>
@@ -3513,11 +3484,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>неверная дата, отчёт или формат</td>
 <td>поля из <code>violations</code></td>
 </tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
-</tr>
 </tbody></table>
 </article><article id="d10" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20QR-%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8F%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «QR-контроль» сотрудника</h1>
 <p>Шестая вкладка кабинета <code>/staff</code>. Сотрудник сканирует QR-код билета, видит поездку и подтверждает посадку: всей группы сразу или по частям. Тот же контроль посадки есть в EasyAdmin.</p>
@@ -3785,11 +3751,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>422</code></td>
 <td>пустой или слишком длинный код, неверное число</td>
 <td>поля из <code>violations</code></td>
-</tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
 </tr>
 </tbody></table>
 <h2>Что проверить</h2>
@@ -4067,11 +4028,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>подсвечиваем поля из <code>violations</code></td>
 </tr>
 <tr>
-<td><code>429</code></td>
-<td>больше 10 броней в минуту</td>
-<td>просим подождать минуту</td>
-</tr>
-<tr>
 <td>нет ответа</td>
 <td>обрыв связи</td>
 <td>повторяем запрос <strong>с тем же ключом</strong>: придёт тот же билет</td>
@@ -4303,7 +4259,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li>Повтор запроса с тем же ключом не создаёт второй билет.</li>
 <li>Бронь возможна только после подтверждения почты.</li>
 <li>Код и пароль нельзя подобрать: число ошибок ограничено.</li>
-<li>С одного адреса не больше 10 броней в минуту.</li>
 <li>На одну почту не больше 2 действующих билетов на рейс и 8 на день поездки, в билете не больше 8 человек.</li>
 <li>На сайте с одной почты не больше 8 бронирований за сегодня по Москве, на любые даты. Отменённые тоже считаются, перенесённый билет считается один раз. Числа меняет администратор в лимитах.</li>
 <li>Пассажир за сутки может перенести билеты не больше 5 раз и отправить не больше 3 копий, иначе <code>409</code>. Счёт идёт по почте. Сотрудника эти пределы не касаются. Числа заданы в <code>config/packages/rate_limiter.yaml</code>.</li>

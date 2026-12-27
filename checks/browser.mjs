@@ -17,7 +17,6 @@ export async function page(viewport, tokens = {}) {
         locale: "ru-RU",
         acceptDownloads: true,
         hasTouch: viewport === PH,
-        extraHTTPHeaders: { "X-Forwarded-For": `10.${G}.200.${++n}` },
     });
     await c.addInitScript((t) => {
         for (const k in t) localStorage.setItem(k, t[k] + "|" + (Date.now() + 35e5));

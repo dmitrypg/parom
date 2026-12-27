@@ -1,4 +1,4 @@
-import { id, sql, rq, cap, consent, client, staff, day, deps, ok, sec, end, keys, newIp, PW } from "./lib.mjs";
+import { id, sql, rq, cap, consent, client, staff, day, deps, ok, sec, end, keys, PW } from "./lib.mjs";
 let x;
 sec("гость: справочники");
 x = await rq("GET", "/directions");
@@ -111,7 +111,6 @@ ok("bad json 400", x.s == 400, x);
 x = await rq("POST", "/captcha", { purpose: "zzz" });
 ok("bad purpose 422", x.s == 422, x);
 sec("вход клиента");
-newIp();
 const em = `p${process.pid}@example.test`;
 x = await rq("POST", "/captcha", { purpose: "code" });
 ok(
@@ -139,13 +138,11 @@ x = await rq("POST", "/auth/code", {
 ok("old docs 409", x.s == 409, x);
 x = await rq("POST", "/auth/code", { email: "bad", captcha: await cap("code") });
 ok("bad email 422", x.s == 422 && x.b.violations.email, x);
-newIp();
 x = await rq("POST", "/auth/code", { email: em, captcha: await cap("code"), consent: await consent() });
 const code = x.b.code;
 ok("code sent", x.s == 200 && code?.length == 6, x);
 x = await rq("POST", "/auth/code", { email: em, captcha: await cap("code"), consent: await consent() });
 ok("15 s pause", x.s == 409 && /15 секунд/.test(x.b.error), x);
-newIp();
 const wrong = code == "111111" ? "222222" : "111111";
 for (let i = 0; i < 5; i++) {
     x = await rq("POST", "/auth/code/login", { email: em, code: wrong });
@@ -154,7 +151,6 @@ for (let i = 0; i < 5; i++) {
 x = await rq("POST", "/auth/code/login", { email: em, code });
 ok("6-я попытка с верным кодом отклонена", x.s == 409, x);
 sql(`update login_code set created_at=created_at-interval '20 seconds' where email='${em}'`);
-newIp();
 x = await rq("POST", "/auth/code", { email: em, captcha: await cap("code"), consent: await consent() });
 let c2 = x.b.code;
 ok("new code", x.s == 200, x);
@@ -162,7 +158,6 @@ sql(`update login_code set created_at=created_at-interval '6 minutes' where emai
 x = await rq("POST", "/auth/code/login", { email: em, code: c2 });
 ok("5 min expiry", x.s == 409, x);
 for (let i = 3; i <= 6; i++) {
-    newIp();
     sql(`update login_code set created_at=created_at-interval '20 seconds' where email='${em}'`);
     x = await rq("POST", "/auth/code", { email: em, captcha: await cap("code"), consent: await consent() });
     ok("code #" + i, i <= 5 ? x.s == 200 : x.s == 409, x);
@@ -183,7 +178,6 @@ const D = (await deps(day(20))).filter((y) => y.freeSeats > 8),
     d = D[0].departure;
 const free = async (i, dd = 20) => (await deps(day(dd))).find((y) => y.departure.id == i).freeSeats;
 const f0 = await free(d.id);
-newIp();
 const k = id();
 const many = await Promise.all([1, 2, 3].map(() => rq("POST", "/tickets", { departureId: d.id, passengers: 2 }, T, k)));
 ok(
@@ -241,11 +235,9 @@ for (const [b, s] of [
     [{ departureId: d.id, passengers: 1.5 }, 422],
     [{ departureId: d.id, passengers: -1 }, 422],
 ]) {
-    newIp();
     x = await rq("POST", "/tickets", b, T, id());
     ok("book " + JSON.stringify(b), s == "*" ? x.s < 500 : x.s == s, x);
 }
-newIp();
 x = await rq("POST", "/tickets", { departureId: d.id, passengers: 1 }, T, "not-uuid");
 ok("плохой ключ отклонён", x.s == 409 || x.s == 422, x);
 x = await rq("POST", "/tickets", { departureId: d.id, passengers: 1, point: "Касса" }, T, id());
@@ -257,7 +249,6 @@ ok("unknown point", x.b.source == "Сайт", x.b?.source);
 x = await rq("POST", "/tickets", { departureId: D[1].departure.id, passengers: 1 }, T, id());
 ok("4-й билет", x.s == 201, x);
 const last = x.b;
-newIp();
 for (const n of [3, 3, 4, 4]) {
     x = await rq("POST", "/tickets", { departureId: D[n].departure.id, passengers: 1 }, T, id());
     ok("билеты 5–8", x.s == 201, x);
@@ -271,13 +262,7 @@ ok("после отказа билет действует", x.b.status == "valid
 x = await rq("POST", "/tickets/" + last.number + "/move", { departureId: D[2].departure.id }, T, id());
 ok("перенос при полном лимите", x.s == 201, x);
 const moved = x.b;
-newIp();
-const rl = [];
-for (let i = 0; i < 12; i++)
-    rl.push((await rq("POST", "/tickets", { departureId: d.id, passengers: 0 + 9 }, T, id())).s);
-ok("10 броней/мин → 429", rl.slice(0, 10).every((s) => s == 409) && rl[10] == 429, rl);
 sec("мои билеты");
-newIp();
 x = await rq("GET", "/tickets", null, T);
 ok("list", x.s == 200 && x.b.length == 9, x.b.length);
 x = await rq("GET", "/tickets/" + t.number, null, T);
@@ -313,7 +298,7 @@ sec("предел броней за сегодня");
     for (let n = 22; n < 34; n++) targets.push((await deps(day(n))).find((y) => y.freeSeats > 5).departure.id);
     // Different dates do not wait for each other, so the limit is checked under parallel requests.
     const all = await Promise.all(
-        targets.map((departureId) => (newIp(), rq("POST", "/tickets", { departureId, passengers: 1 }, T3, id()))),
+        targets.map((departureId) => rq("POST", "/tickets", { departureId, passengers: 1 }, T3, id())),
     );
     const done = all.filter((y) => y.s == 201);
     ok(
@@ -329,7 +314,6 @@ sec("закрытие рейса");
 sql(`update departure set departs_at=(now() at time zone 'utc')+interval '14 minutes' where id=${D[2].departure.id}`);
 x = (await deps(day(20))).find((y) => y.departure.id == D[2].departure.id);
 ok("за 14 мин закрыт", x.bookingOpen === false && x.freeSeats === 0, x);
-newIp();
 x = await rq("POST", "/tickets", { departureId: D[2].departure.id, passengers: 1 }, T2, id());
 ok("бронь закрыта", x.s == 409, x);
 x = await rq("GET", "/tickets/" + moved.number, null, T);
@@ -341,7 +325,6 @@ const E = (await deps(day(21)))[3].departure;
 sql(`update departure set seat_limit=3 where id=${E.id}`);
 const cl = [];
 for (let i = 0; i < 4; i++) cl.push(await client(`r${i}x${process.pid}@example.test`));
-newIp();
 const race = await Promise.all(cl.map((c) => rq("POST", "/tickets", { departureId: E.id, passengers: 1 }, c, id())));
 ok(
     "3 места, 4 покупателя",
@@ -358,7 +341,6 @@ ok("старый token 401", x.s == 401, x);
 sql(`update client set blocked=true where email='q${process.pid}@example.test'`);
 x = await rq("GET", "/tickets", null, T2);
 ok("блокировка сразу", x.s == 401 || x.s == 403, x);
-newIp();
 x = await rq("POST", "/auth/code", { email: `q${process.pid}@example.test`, captcha: await cap("code") });
 ok("блок: кода нет", x.s == 409, x);
 end();

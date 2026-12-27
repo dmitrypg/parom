@@ -2,7 +2,6 @@
 
 namespace App\Rest;
 
-use App\Api\ActionLimiter;
 use App\Exception\ApiException;
 use App\Rest\Output\ErrorView;
 use Doctrine\DBAL\Exception\DriverException;
@@ -31,11 +30,7 @@ final readonly class ErrorListener
         $e = $event->getThrowable();
         $headers = [];
         if ($e instanceof ApiException) {
-            $status = match ($e->getMessage()) {
-                ApiException::DENIED => 403,
-                ActionLimiter::MESSAGE => 429,
-                default => 409,
-            };
+            $status = ApiException::DENIED === $e->getMessage() ? 403 : 409;
             $error = new ErrorView($e->getMessage());
         } elseif ($e instanceof HttpExceptionInterface) {
             $status = $e->getStatusCode();

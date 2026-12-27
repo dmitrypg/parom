@@ -12,7 +12,6 @@ import {
     sec,
     end,
     keys,
-    newIp,
     PW,
     admin,
     keyOf as key,
@@ -27,7 +26,6 @@ const em = `o${process.pid}@example.test`,
     T = await client(em),
     s1 = await staff("s1@example.test"),
     s2 = await staff("s2@example.test");
-newIp();
 const D = (await deps(dd)).map((y) => y.departure),
     bk = async (d, n = 2, t = T) => (await rq("POST", "/tickets", { departureId: d.id, passengers: n }, t, id())).b,
     get = async (n, t = T) => (await rq("GET", "/tickets/" + n, null, t)).b,
@@ -151,7 +149,6 @@ x = await rq("POST", `/tickets/${t2.number}/offer/accept`, null, T, id());
 ok("принять нечего", x.s == 409, x);
 sec("отмена рейса");
 const t3 = await bk(D[3], 2);
-newIp();
 const h = (
     await rq("POST", "/staff/holds", { departureId: D[3].id, seats: 2, until: D[3].departsAt, reason: "" }, s1, id())
 ).b;
@@ -196,7 +193,6 @@ ok(
 x = await OW("delay", q({ key: key({ ...D[1], time: x.b.error ? D[1].time : tm }), target: key(D[2]) }));
 ok("на занятое время нельзя", x.s == 409, x.b?.error);
 sec("согласование");
-newIp();
 const H = (seats, t = s1) =>
     rq("POST", "/staff/holds", { departureId: D[2].id, seats, until: D[2].departsAt, reason: "гр" }, t, id());
 const p1 = (await H(10)).b,
@@ -222,7 +218,6 @@ ok(
 );
 sec("посадка и её отмена");
 const t4 = await bk(D[2], 2);
-newIp();
 const back = today(D[2].id);
 await rq("POST", "/staff/tickets/board", { token: t4.token, passengers: 2, seenBoarded: 0 }, s1);
 back();
@@ -292,7 +287,6 @@ ok(
     x.b?.error,
 );
 sec("остановка транспорта");
-newIp();
 const bo = (await deps(P, 2, 3))[0].departure,
     tb = await bk(bo, 1);
 const veh = (paused) =>

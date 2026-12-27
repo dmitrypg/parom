@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { id, sql, rq, cap, consent, staff, day, deps, ok, sec, end, newIp, PW } from "./lib.mjs";
+import { id, sql, rq, cap, consent, staff, day, deps, ok, sec, end, PW } from "./lib.mjs";
 const box = process.env.CHECK_DIR + "/mail.jsonl";
 const task = (t) =>
     execFileSync(process.env.CHECK_PHP, ["checks/maintenance.php", t], { env: JSON.parse(process.env.CHECK_MAIL_ENV) });
@@ -38,7 +38,6 @@ const last = async (to, n) => {
 };
 let x;
 const em = `mail${process.pid}@example.com`;
-newIp();
 sec("рабочий режим: код только в письме");
 x = await rq("GET", "/site");
 ok("demo=false, mail=true", x.b.demo === false && x.b.mailEnabled === true, [x.b.demo, x.b.mailEnabled]);
@@ -100,7 +99,6 @@ x = await rq("DELETE", "/tickets/" + t2.number, null, T, id());
 m = await last(em, 6);
 ok("отмена без QR", m[5] && !m[5].png && m[5].text.includes("отменён"), m[5]);
 sec("срок резерва и письмо");
-newIp();
 const s1 = (
     await rq("POST", "/auth/password/login", { email: "s5@example.test", password: PW, captcha: await cap("password") })
 ).b.token;

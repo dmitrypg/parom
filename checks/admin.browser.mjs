@@ -1,4 +1,4 @@
-import { client, staff, rq, day, deps, sql, id, newIp, PW, W, ok, end, today } from "./lib.mjs";
+import { client, staff, rq, day, deps, sql, id, PW, W, ok, end, today } from "./lib.mjs";
 import { PC, PH, br, clean, login, must, noScroll, page, step } from "./browser.mjs";
 const names = [
     "Обзор",
@@ -19,7 +19,6 @@ const names = [
     "QR-контроль",
 ];
 const T = await client(`ba${process.pid}@example.test`);
-newIp();
 const D = (await deps(day(14))).filter((y) => y.freeSeats > 5).map((y) => y.departure);
 const t = (await rq("POST", "/tickets", { departureId: D[0].id, passengers: 2 }, T, id())).b;
 {
@@ -135,7 +134,6 @@ const t = (await rq("POST", "/tickets", { departureId: D[0].id, passengers: 2 },
             await p.locator("h1").first().waitFor();
         });
     await step("EasyAdmin: посадка по коду", p, async () => {
-        newIp();
         const b = (await rq("POST", "/tickets", { departureId: D[1].id, passengers: 2 }, T, id())).b;
         const back = today(D[1].id);
         await p.getByRole("button", { name: "Проверить билет" }).click();
@@ -149,7 +147,6 @@ const t = (await rq("POST", "/tickets", { departureId: D[0].id, passengers: 2 },
         must(sql(`select status from ticket where number='${b.number}'`) === "used", "не погашен");
     });
     await step("EasyAdmin: перенос билета", p, async () => {
-        newIp();
         const b = (await rq("POST", "/tickets", { departureId: D[1].id, passengers: 1 }, T, id())).b;
         const d = p.locator("dialog");
         await d.getByRole("button", { name: "Следующий билет" }).click();

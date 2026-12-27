@@ -1,9 +1,8 @@
-import { id, sql, rq, cap, consent, client, staff, day, deps, sd, ok, sec, end, keys, newIp, PW } from "./lib.mjs";
+import { id, sql, rq, cap, consent, client, staff, day, deps, sd, ok, sec, end, keys, PW } from "./lib.mjs";
 let x;
 const dd = day(19),
     dq = `from=${dd}&to=${dd}`;
 sec("вход персонала");
-newIp();
 const lg = async (email, password) =>
     rq("POST", "/auth/password/login", { email, password, captcha: await cap("password") });
 x = await lg("s5@example.test", PW);
@@ -17,7 +16,6 @@ ok("закрыт на 15 мин", x.s == 409 && /15 минут/.test(x.b.error),
 sql(`update "user" set locked_until=now() at time zone 'utc' - interval '1 second' where email='s5@example.test'`);
 x = await lg("s5@example.test", PW);
 ok("открылся", x.s == 200, x);
-newIp();
 x = await lg("nobody@example.test", "wrong-password");
 ok("нет такого: тот же текст", x.b.error == "Неверная почта или пароль", x);
 x = await lg("ops@example.test", PW);
@@ -43,7 +41,6 @@ for (const [n, t] of [
     x = await rq("GET", "/auth/session", null, t);
 }
 sec("отчёты");
-newIp();
 x = await rq("POST", "/staff/exports", { report: "bookings", format: "xlsx" }, s1);
 ok("204", x.s == 204, x);
 x = await rq("POST", "/staff/exports", { report: "bookings", format: "xlsx" }, s3);
@@ -59,7 +56,6 @@ ok("админ без права reports 403", x.s == 403, x);
 x = await rq("POST", "/staff/exports", { report: "load", format: "csv" }, ow);
 ok("владелец", x.s == 204, x);
 sec("резервы");
-newIp();
 const R = await sd(s1, dd),
     F1 = R.find((y) => y.departure.direction.id == 1 && y.departure.transport.id == 1 && y.freeSeats > 20),
     A = F1.departure,
@@ -134,7 +130,6 @@ ok("до снятия: −30 мин", x.s == 201 && new Date(x.b.expiresAt).getT
 const h3 = x.b;
 x = await rq("GET", "/staff/holds?" + dq, null, s2);
 ok("только свои", x.b.length && x.b.every((y) => y.employee == "s2@example.test"), x.b);
-newIp();
 x = await rq("DELETE", "/staff/holds/" + h1.id, null, s2, id());
 ok("чужой 403", x.s == 403, x);
 x = await rq("DELETE", "/staff/holds/" + id(), null, s2, id());

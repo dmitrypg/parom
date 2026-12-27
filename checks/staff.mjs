@@ -1,4 +1,4 @@
-import { id, sql, rq, cap, consent, client, staff, day, deps, sd, ok, sec, end, keys, newIp, PW, today } from "./lib.mjs";
+import { id, sql, rq, cap, consent, client, staff, day, deps, sd, ok, sec, end, keys, PW, today } from "./lib.mjs";
 let x;
 const dd = day(18),
     F = [
@@ -23,7 +23,6 @@ const dd = day(18),
 const s1 = await staff("s1@example.test"),
     s2 = await staff("s2@example.test"),
     s4 = await staff("s4@example.test");
-newIp();
 x = await rq("GET", "/tickets", null, s1);
 ok("staff → клиентский раздел 401/403", [401, 403].includes(x.s), x);
 x = await rq("GET", "/auth/session", null, s1);
@@ -75,7 +74,6 @@ for (const [q, s] of [
         ok(p + " " + q, x.s == s, x);
     }
 sec("оформление");
-newIp();
 const A = mine[0].departure.id,
     A2 = mine[1].departure.id,
     O = all.find((y) => y.departure.direction.id == 2 && y.departure.transport.id == 1).departure.id,
@@ -119,7 +117,6 @@ for (const [n, b, s] of [
 }
 x = await iss({ departureId: O }, s2);
 ok("чужой участок 403", x.s == 403, x);
-newIp();
 x = await rq("GET", `/staff/tickets?from=${dd}&to=${dd}`, null, s2);
 ok(
     "список участка, token null",
@@ -201,7 +198,6 @@ ok(
     ev,
 );
 sec("перенос");
-newIp();
 x = await rq("POST", `/staff/tickets/${noMail.number}/move`, { departureId: O }, s1, id());
 ok("направление", x.s == 409 && x.b.error == "При переносе направление не меняется", x);
 const cat = all.find((y) => y.departure.direction.id == 1 && y.departure.transport.id == 3).departure.id;
@@ -220,7 +216,6 @@ ok("после закрытия брони можно", x.s == 201, x);
 x = await iss({ departureId: A2 });
 ok("оформить на закрытый нельзя", x.s == 409, x);
 sec("неявка");
-newIp();
 const N = mine[3].departure.id;
 const n1 = (await iss({ departureId: N, passengers: 3, email: `n${process.pid}@example.test`, consent: true })).b,
     n2 = (await iss({ departureId: N, passengers: 1 })).b;

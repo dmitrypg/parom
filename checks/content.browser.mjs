@@ -1,4 +1,4 @@
-import { admin, day, deps, client, end, id, newIp, ok, rq, sec, sql, W } from "./lib.mjs";
+import { admin, day, deps, client, end, id, ok, rq, sec, sql, W } from "./lib.mjs";
 import { PC, PH, br, clean, login, must, noScroll, page, step } from "./browser.mjs";
 const OW = await admin("owner-content@example.test"),
     A0 = await admin("ops@example.test");
@@ -146,7 +146,6 @@ for (const [name, url] of [
 const T = await client(`content${process.pid}@example.test`);
 x = await OW("settings", { title: "Билет из панели", sources: ["Касса", "Агент"] });
 ok("настройки билета", x.s === 200 && (await site()).ticketTitle === "Билет из панели", x.b?.error);
-newIp();
 c = (await deps(day(11))).find((y) => y.freeSeats > 3);
 x = await rq("POST", "/tickets", { departureId: c.departure.id, passengers: 1 }, T, id());
 ok("бронь с сайта без «Сайт» в списке источников", x.s === 201 && x.b.source === "Сайт", x.b);

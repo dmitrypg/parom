@@ -1,4 +1,4 @@
-import { client, staff, rq, day, deps, sql, id, newIp, PW, W, ok, end, today } from "./lib.mjs";
+import { client, staff, rq, day, deps, sql, id, PW, W, ok, end, today } from "./lib.mjs";
 import { PC, PH, br, clean, file, must, noScroll, page, pic, step } from "./browser.mjs";
 import fs from "node:fs";
 const tabs = ["Обзор", "Расписание", "Квоты и резерв", "Билеты и пассажиры", "Отчёты", "QR-контроль"];

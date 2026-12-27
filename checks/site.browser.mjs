@@ -1,4 +1,4 @@
-import { client, rq, day, deps, sql, id, newIp, W, ok, end, admin, keyOf as key } from "./lib.mjs";
+import { client, rq, day, deps, sql, id, W, ok, end, admin, keyOf as key } from "./lib.mjs";
 import { PC, PH, br, clean, file, must, noScroll, page, pic, step } from "./browser.mjs";
 const D = (await deps(day(1))).filter((x) => x.freeSeats > 12);
 async function guest(vp, tag) {
@@ -82,7 +82,6 @@ async function guest(vp, tag) {
 async function offers() {
     const OW = await admin("owner-site@example.test");
     const T = await client(`of${process.pid}@example.test`);
-    newIp();
     const d5 = (await deps(day(13))).filter((y) => y.freeSeats > 5).map((y) => y.departure);
     const t = (await rq("POST", "/tickets", { departureId: d5[0].id, passengers: 1 }, T, id())).b;
     await OW("offer", { request: id(), d: day(13), id: t.number, key: key(d5[1]) });

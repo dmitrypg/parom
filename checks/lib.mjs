@@ -15,16 +15,10 @@ export const sql = (input) =>
     )
         .toString()
         .trim();
-// Requests are limited per address, so each scenario takes a new one.
-let count = 0,
-    ip = "";
-export const newIp = () => (ip = `10.${G}.${++count}.7`);
-newIp();
 export async function rq(method, path, body, token, key, headers = {}) {
     const r = await fetch(W + (path.startsWith("/admin") ? path : "/api/v1" + path), {
         method,
         headers: {
-            "X-Forwarded-For": ip,
             ...(body != null && { "Content-Type": "application/json" }),
             ...(token && { Authorization: "Bearer " + token }),
             ...(key && { "Idempotency-Key": key }),
@@ -58,14 +52,12 @@ export async function consent() {
 }
 /** Token of a passenger. */
 export async function client(email) {
-    newIp();
     const c = await rq("POST", "/auth/code", { email, captcha: await cap("code"), consent: await consent() });
     if (!c.b?.code) throw Error("Код пассажира: " + JSON.stringify(c.b));
     return (await rq("POST", "/auth/code/login", { email, code: c.b.code })).b.token;
 }
 /** Token of an employee. An administrator also enters the code. */
 export async function staff(email) {
-    newIp();
     const x = await rq("POST", "/auth/password/login", { email, password: PW, captcha: await cap("password") });
     if (x.s === 202) return (await rq("POST", "/auth/code/login", { email, code: x.b.code, portal: "staff" })).b.token;
     if (!x.b?.token) throw Error("Вход сотрудника: " + JSON.stringify(x.b));
@@ -73,7 +65,6 @@ export async function staff(email) {
 }
 /** Session of the administrator panel: call(action, data). */
 export async function admin(email) {
-    newIp();
     let cookie = "";
     const call = async (a, data = {}) => {
         const r = await rq(

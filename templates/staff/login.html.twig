@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Вход · Пролив</title>
+    <link rel="icon" href="/favicon.svg">
+    <link rel="stylesheet" href="/easyadmin.css">
+    <style>
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f8fafc; font-family: "Manrope Variable", sans-serif; }
+        form { width: min(24rem, calc(100% - 2rem)); background: #fff; padding: 1.5rem; border-radius: 0.75rem; box-shadow: 0 8px 24px rgb(15 23 42 / 8%); }
+        h1 { margin: 0 0 1rem; font-size: 1.25rem; }
+        label { display: block; margin: 0.75rem 0 0.25rem; }
+        input { width: 100%; box-sizing: border-box; padding: 0.5rem 0.65rem; }
+        button { margin-top: 1rem; width: 100%; padding: 0.6rem; background: #ff6b00; color: #fff; border: 0; border-radius: 0.5rem; }
+        .error { color: #b91c1c; }
+        img { display: block; margin-top: 0.5rem; }
+    </style>
+</head>
+<body>
+    <form method="post">
+        <h1>EasyAdmin сотрудника</h1>
+        {% if error %}<p class="error">{{ error }}</p>{% endif %}
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="hidden" name="captcha_id" value="{{ challenge.id }}">
+        <label for="email">Электронная почта</label>
+        <input id="email" name="email" type="email" value="{{ email }}" required autocomplete="username">
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password" maxlength="128">
+        <label for="captcha">Код с картинки</label>
+        <img src="{{ challenge.src }}" alt="Проверка">
+        <input id="captcha" name="captcha" required inputmode="numeric" maxlength="8">
+        <button type="submit">Войти</button>
+    </form>
+</body>
+</html>

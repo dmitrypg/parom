@@ -4,10 +4,24 @@ import { ScanLine, X } from "lucide-react";
 import "./desk.css";
 import "./easyadmin-qr.css";
 import adminApi from "./api/admin";
+
+const staffPanel = location.pathname.startsWith("/staff/easyadmin");
+
+async function staffApi(a, params) {
+  const response = await fetch("/staff/easyadmin/qr-api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...params, a }),
+    }),
+    x = await response.json();
+  if (x.error) throw Error(x.error);
+  if (x.directions) setNetwork(x.directions, x.transports);
+  return x;
+}
 import Control from "./dialogs/Control";
 import Rebook, { rebooked } from "./dialogs/Rebook";
 import { longDate } from "./lib/format.js";
-import { date, routes, types } from "./lib/trips.js";
+import { date, routes, setNetwork, types } from "./lib/trips.js";
 import Panel from "./ui/Panel";
 import QR from "./ui/QR";
 
@@ -33,7 +47,7 @@ function App() {
       setNotice("");
     }
     try {
-      const x = await adminApi(a, {
+      const x = await (staffPanel ? staffApi : adminApi)(a, {
         d,
         r,
         v,

@@ -100,7 +100,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 ### EasyAdmin
 
-Administrators and owners can open `/admin/easyadmin` and sign in through `/admin` with a password and an email code. Staff sign in at `/staff` with a password and cannot open EasyAdmin.
+Administrators and owners can open `/admin/easyadmin` and sign in through `/admin` with a password and an email code. Staff sign in at `/staff` with a password for the workplace. Staff open EasyAdmin at `/staff/easyadmin` and sign in at `/staff/easyadmin-login` with a password. The staff EasyAdmin panel shows departures and tickets of the assignment, the holds of that employee, and QR-контроль. Staff can move a ticket, mark an absence, resend a letter, request a hold and release their own hold.
 
 The Employees section lists staff accounts. An administrator can add a user, change the role and the password, and mark a user as deleted. An administrator can block another administrator or a staff account, and can unblock any blocked account. A blocked or deleted user stays in the list and cannot sign in. The list shows active users first. Only the owner can assign the administrator role. The owner account cannot be changed in the panel. An administrator cannot block their own account.
 

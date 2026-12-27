@@ -10,18 +10,25 @@ use App\Entity\AuditLog;
 use App\Entity\Ticket;
 use App\Exception\ApiException;
 use App\Security\ActorProvider;
+use App\Security\EasyAdminScope;
 use App\Service\AvailabilityCalculator;
 use App\Service\Booking;
 use App\Service\SettingsProvider;
 use App\Service\Transaction;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ArrayField;
@@ -35,17 +42,19 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 
 /** @extends AbstractCrudController<Ticket> */
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ROLE_STAFF')]
 final class TicketCrudController extends AbstractCrudController
 {
     public function __construct(
         private readonly Booking $booking,
         private readonly Transaction $transaction,
         private readonly ActorProvider $actors,
+        private readonly EasyAdminScope $scope,
         private readonly EntityManagerInterface $em,
         private readonly AvailabilityCalculator $availability,
         private readonly SettingsProvider $settings,
@@ -80,20 +89,21 @@ final class TicketCrudController extends AbstractCrudController
             ->linkToCrudAction('absence')
             ->displayIf(fn (?Ticket $ticket) => $ticket instanceof Ticket && $ticket->canMissBoarding($this->noShowMinutes))
             ->askConfirmation('Освободить непогашенные места?');
+        $admin = $this->scope->seesAll();
         $cancel = Action::new('cancel', 'Отменить')
             ->linkToCrudAction('cancel')
-            ->displayIf(static fn (?Ticket $ticket) => $ticket instanceof Ticket && TicketStatus::Valid === $ticket->status)
+            ->displayIf(static fn (?Ticket $ticket) => $admin && $ticket instanceof Ticket && TicketStatus::Valid === $ticket->status)
             ->askConfirmation('Отменить бронь? Места освободятся.');
         $unboard = Action::new('unboard', 'Снять посадку')
             ->linkToCrudAction('unboard')
-            ->displayIf(static fn (?Ticket $ticket) => $ticket instanceof Ticket && $ticket->boarded > 0 && $ticket->status->isLive())
+            ->displayIf(static fn (?Ticket $ticket) => $admin && $ticket instanceof Ticket && $ticket->boarded > 0 && $ticket->status->isLive())
             ->askConfirmation('Отменить посадку? Билет снова станет действующим.');
         $rebook = Action::new('rebook', 'Перенести')
             ->linkToCrudAction('rebook')
             ->displayIf(fn (?Ticket $ticket) => $ticket instanceof Ticket && null !== $ticket->changeableUntil($this->settings->get(), true));
         $offer = Action::new('offer', 'Предложить перенос')
             ->linkToCrudAction('offer')
-            ->displayIf(static fn (?Ticket $ticket) => $ticket instanceof Ticket && TicketStatus::Valid === $ticket->status && 0 === $ticket->boarded && null !== $ticket->email);
+            ->displayIf(static fn (?Ticket $ticket) => $admin && $ticket instanceof Ticket && TicketStatus::Valid === $ticket->status && 0 === $ticket->boarded && null !== $ticket->email);
 
         return $actions
             ->disable(Action::NEW, Action::EDIT, Action::DELETE, Action::BATCH_DELETE)
@@ -119,8 +129,10 @@ final class TicketCrudController extends AbstractCrudController
 
     public function configureFields(string $pageName): iterable
     {
+        $mask = !$this->scope->seesAll();
         yield TextField::new('number', 'Номер');
-        yield TextField::new('email', 'Почта');
+        yield TextField::new('email', 'Почта')
+            ->formatValue(static fn (?string $email) => $mask ? Ticket::mask($email) : ($email ?? ''));
         yield AssociationField::new('departure', 'Рейс');
         yield IntegerField::new('passengers', 'Пассажиры');
         yield IntegerField::new('boarded', 'Посадка');
@@ -133,8 +145,31 @@ final class TicketCrudController extends AbstractCrudController
         yield AssociationField::new('issuer', 'Оформил')->hideOnIndex();
         yield AssociationField::new('hold', 'Резерв')->hideOnIndex();
         yield AssociationField::new('offer', 'Предложенный рейс')->hideOnIndex();
-        yield TextField::new('token', 'Код QR')->onlyOnDetail();
+        if (!$mask) {
+            yield TextField::new('token', 'Код QR')->onlyOnDetail();
+        }
         yield DateTimeField::new('createdAt', 'Создан')->setTimezone('Europe/Moscow')->hideOnIndex();
+    }
+
+    public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder
+    {
+        $query = parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters);
+        if (!$this->scope->seesAll()) {
+            $query->join('entity.departure', 'staffDeparture');
+            $this->scope->limitDepartures($query, 'staffDeparture');
+        }
+
+        return $query;
+    }
+
+    public function detail(AdminContext $context): KeyValueStore|Response
+    {
+        $ticket = $context->getEntity()->getInstance();
+        if (!$ticket instanceof Ticket || !$this->scope->visibleTicket($ticket)) {
+            throw new NotFoundHttpException('Билет не найден');
+        }
+
+        return parent::detail($context);
     }
 
     #[AdminRoute('/{id}/resend')]
@@ -156,6 +191,8 @@ final class TicketCrudController extends AbstractCrudController
     #[AdminRoute('/{id}/cancel')]
     public function cancel(AdminContext $context): Response
     {
+        $this->denyStaffAdminAction();
+
         return $this->runShared($context, 'cancel', function (Actor $actor, Ticket $ticket): void {
             $this->booking->cancel($actor, $ticket);
         }, 'Билет отменён');
@@ -164,6 +201,8 @@ final class TicketCrudController extends AbstractCrudController
     #[AdminRoute('/{id}/unboard')]
     public function unboard(AdminContext $context): Response
     {
+        $this->denyStaffAdminAction();
+
         return $this->runShared($context, 'unboard', function (Actor $actor, Ticket $ticket): void {
             $this->booking->undoBoarding($actor, $ticket);
         }, 'Посадка снята');
@@ -178,6 +217,8 @@ final class TicketCrudController extends AbstractCrudController
     #[AdminRoute('/{id}/offer', options: ['methods' => ['GET', 'POST']])]
     public function offer(AdminContext $context, Request $request): Response
     {
+        $this->denyStaffAdminAction();
+
         return $this->chooseDeparture($context, $request, true);
     }
 
@@ -282,7 +323,7 @@ final class TicketCrudController extends AbstractCrudController
     private function ticket(AdminContext $context): Ticket
     {
         $ticket = $context->getEntity()->getInstance();
-        if (!$ticket instanceof Ticket) {
+        if (!$ticket instanceof Ticket || !$this->scope->visibleTicket($ticket)) {
             throw new ApiException('Билет не найден');
         }
 
@@ -292,6 +333,13 @@ final class TicketCrudController extends AbstractCrudController
     private function actor(): Actor
     {
         return $this->actors->create($this->getUser());
+    }
+
+    private function denyStaffAdminAction(): void
+    {
+        if (!$this->scope->seesAll()) {
+            throw $this->createAccessDeniedException();
+        }
     }
 
     private function ticketDate(string $number): ?string
@@ -340,7 +388,8 @@ final class TicketCrudController extends AbstractCrudController
                 }
             } elseif ($departure->direction->id !== $ticket->departure->direction->id
                 || $availability->free < $ticket->passengers
-                || $departure->departsAt <= new \DateTimeImmutable()) {
+                || $departure->departsAt <= new \DateTimeImmutable()
+                || !$this->scope->covers($departure)) {
                 continue;
             }
             $rows[] = [

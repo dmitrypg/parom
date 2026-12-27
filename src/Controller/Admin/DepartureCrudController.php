@@ -6,24 +6,36 @@ use App\Domain\DepartureStatus;
 use App\Entity\Departure;
 use App\Entity\Direction;
 use App\Entity\Vehicle;
+use App\Security\EasyAdminScope;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
+use EasyCorp\Bundle\EasyAdminBundle\Collection\FilterCollection;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
+use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /** @extends AbstractCrudController<Departure> */
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ROLE_STAFF')]
 final class DepartureCrudController extends AbstractCrudController
 {
-    public function __construct(private readonly EntityManagerInterface $em)
-    {
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly EasyAdminScope $scope,
+    ) {
     }
 
     public static function getEntityFqcn(): string
@@ -42,8 +54,12 @@ final class DepartureCrudController extends AbstractCrudController
 
     public function configureActions(Actions $actions): Actions
     {
-        return $actions
-            ->disable(Action::DELETE, Action::BATCH_DELETE);
+        $actions->disable(Action::DELETE, Action::BATCH_DELETE);
+        if (!$this->scope->seesAll()) {
+            $actions->disable(Action::NEW, Action::EDIT);
+        }
+
+        return $actions;
     }
 
     public function configureFields(string $pageName): iterable
@@ -63,7 +79,41 @@ final class DepartureCrudController extends AbstractCrudController
         yield IntegerField::new('capacity', 'Вместимость')->hideOnIndex();
         yield AssociationField::new('tickets', 'Билеты')->onlyOnDetail();
         yield AssociationField::new('holds', 'Резервы')->onlyOnDetail();
-        yield AssociationField::new('users', 'Сотрудники')->onlyOnDetail()->setCrudController(UserCrudController::class);
+        if ($this->scope->seesAll()) {
+            yield AssociationField::new('users', 'Сотрудники')->onlyOnDetail()->setCrudController(UserCrudController::class);
+        }
+    }
+
+    public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder
+    {
+        $query = parent::createIndexQueryBuilder($searchDto, $entityDto, $fields, $filters);
+        $this->scope->limitDepartures($query, 'entity');
+
+        return $query;
+    }
+
+    public function detail(AdminContext $context): KeyValueStore|Response
+    {
+        $departure = $context->getEntity()->getInstance();
+        if (!$departure instanceof Departure || !$this->scope->visibleDeparture($departure)) {
+            throw new NotFoundHttpException('Рейс не найден');
+        }
+
+        return parent::detail($context);
+    }
+
+    public function new(AdminContext $context): KeyValueStore|Response
+    {
+        $this->denyStaffEdit();
+
+        return parent::new($context);
+    }
+
+    public function edit(AdminContext $context): KeyValueStore|Response
+    {
+        $this->denyStaffEdit();
+
+        return parent::edit($context);
     }
 
     public function createEntity(string $entityFqcn): Departure
@@ -87,6 +137,13 @@ final class DepartureCrudController extends AbstractCrudController
     {
         $this->prepare($entityInstance);
         parent::updateEntity($entityManager, $entityInstance);
+    }
+
+    private function denyStaffEdit(): void
+    {
+        if (!$this->scope->seesAll()) {
+            throw $this->createAccessDeniedException();
+        }
     }
 
     private function prepare(object $entityInstance): void

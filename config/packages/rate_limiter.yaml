@@ -10,3 +10,6 @@ rate_limiter:
         api_password: { policy: fixed_window, limit: 12, interval: '1 minute' }
         # Emails with a login code per address
         login_code_email: { policy: sliding_window, limit: 5, interval: '1 hour' }
+        # Actions of a passenger that send a letter, per address
+        ticket_copy: { policy: sliding_window, limit: 3, interval: '1 day' }
+        ticket_move: { policy: sliding_window, limit: 5, interval: '1 day' }

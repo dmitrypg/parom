@@ -322,7 +322,7 @@ sec("предел броней за сегодня");
     );
     x = await rq("DELETE", "/tickets/" + done[0].b.number, null, T3, id());
     x = await rq("POST", "/tickets", { departureId: targets[11], passengers: 1 }, T3, id());
-    ok("после отмены место в пределе есть", x.s == 201, x);
+    ok("отменённая бронь тоже считается", x.s == 409 && /отменённые тоже/.test(x.b.error), x);
 }
 sec("закрытие рейса");
 sql(`update departure set departs_at=(now() at time zone 'utc')+interval '14 minutes' where id=${D[2].departure.id}`);

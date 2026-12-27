@@ -54,6 +54,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 | `MAILER_DSN` | SMTP. При `null://null` письма не отправляются |
 | `MAIL_FROM` | Адрес отправителя |
 | `APP_DEMO` | `1`: тестовый режим, код входа виден на экране, билеты помечены «ДЕМО». Для рабочего сервера `0` |
+| `API_DOC` | `1`: открыть описание API по адресу `/api/doc` |
 | `STAFF_SECRET`, `ADMIN_SECRET` | Пароли тестовой записи `admin@admin.ru` для `/staff` и `/admin`. Действуют только при `APP_DEMO=1` |
 | `DEFAULT_URI` | Адрес сайта для ссылок в письмах |
 | `SMARTCAPTCHA_CLIENT_KEY`, `SMARTCAPTCHA_SERVER_KEY` | Ключи Yandex SmartCaptcha. Без них показываем картинку с цифрами |
@@ -141,7 +142,7 @@ The command asks for a password. Press Enter to generate one. For an existing em
 
 ### REST API и Swagger
 
-- Swagger: `/api/doc`, описание OpenAPI: `/api/doc.json`. Открыты только при `APP_DEMO=1`.
+- Swagger: `/api/doc`, описание OpenAPI: `/api/doc.json`. Открыты только при `API_DOC=1`.
 - Адреса начинаются с `/api/v1`. Код лежит в `src/Rest`: `Controller`, `Input` (запросы), `Output` (ответы).
 - Вход: `POST /captcha`, затем `/auth/code/login` или `/auth/password/login`. Полученный `token` передают в заголовке `Authorization: Bearer ...`. Куки API не принимает. Операций администратора в API нет.
 - Заголовок `Idempotency-Key` (UUID) защищает от повторного выполнения. Повторное бронирование вернёт тот же билет, остальные повторы ответят 204.

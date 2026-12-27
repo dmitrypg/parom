@@ -55,9 +55,11 @@ final readonly class AvailabilityCalculator
      *
      * @throws ApiException
      */
-    public function assertUpcomingLoadFits(): void
+    public function assertUpcomingLoadFits(bool $flush = true): void
     {
-        $this->em->flush();
+        if ($flush) {
+            $this->em->flush();
+        }
         $today = Moscow::today();
         $connection = $this->em->getConnection();
         $last = $connection->fetchOne('SELECT MAX(service_date) FROM departure') ?: $today;

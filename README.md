@@ -100,7 +100,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 ### EasyAdmin
 
-Administrators and owners can open `/admin/easyadmin` and sign in through `/admin` with a password and an email code. Staff sign in at `/staff` with a password and cannot open EasyAdmin.
+Administrators and owners can open `/admin/easyadmin` and sign in through `/admin` with a password and an email code. Staff sign in at `/staff` with a password for the workplace. Staff open EasyAdmin at `/staff/easyadmin` and sign in at `/staff/easyadmin-login` with a password. The staff EasyAdmin panel shows departures and tickets of the assignment, the holds of that employee, and QR-контроль. Staff can move a ticket, mark an absence, resend a letter, request a hold and release their own hold.
 
 The Employees section lists staff accounts. An administrator can add a user, change the role and the password, and mark a user as deleted. An administrator can block another administrator or a staff account, and can unblock any blocked account. A blocked or deleted user stays in the list and cannot sign in. The list shows active users first. Only the owner can assign the administrator role. The owner account cannot be changed in the panel. An administrator cannot block their own account.
 
@@ -123,6 +123,18 @@ The Site section also lists announcements. An administrator can add an announcem
 The Site section also lists questions and answers. An administrator can add a question, change its text, answer and order, and delete a question. A disabled question stays in the list and is hidden on the site. The site shows at most 50 questions. While the list is empty, the site hides the section.
 
 The Site section also lists documents. The two positions are fixed: the terms of use and the personal data policy. An administrator can change the name and upload a PDF up to 240 KB. A new file increases the version and changes the site link to `/documents/{position}/{version}.pdf`.
+
+The Settings item edits the single settings row. An administrator can change the site title and description, the mail intro and signature, the ticket title, the ticket sources and the booking limits. The limits include tickets per email on one departure and tickets per email per day. A limit that no longer covers sold seats or holds is rejected. Saving limits also resets the expiry of open holds.
+
+The Notification subjects item lists the email kinds. The kind is read-only. An administrator can change the subject of a letter. A subject cannot be empty and cannot be longer than 200 characters.
+
+The Tickets item lists tickets. Ticket fields are read-only. An administrator can search by ticket number and email. From the list and the ticket card an administrator can send the letter again, move the ticket to another departure of the same direction, offer a move, mark a no-show, cancel a valid ticket and undo boarding. A new ticket is not issued in this section.
+
+The Seat holds item lists employee seat holds. Hold fields are read-only. An administrator can filter holds by status, including holds waiting for approval. From the list and the hold card an administrator can approve or reject a pending request, revoke a pending request and release an active hold. A new hold is not requested in this section. Seat checks stay in the hold service.
+
+The Notifications item lists the mail queue. An administrator can open a letter record and filter the list by kind and status. The list is read-only: a letter is not sent again from this section. Times are Moscow time.
+
+The Action log item lists audit records. An administrator can open a record and search or filter by actor and operation. The list is read-only. Times are Moscow time. Operation names stay as stored, for example `approve` or `releaseHold`.
 
 ```bash
 symfony console app:user admin@example.org --role=ADMIN

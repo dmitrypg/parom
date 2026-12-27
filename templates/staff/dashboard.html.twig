@@ -1,0 +1,15 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Панель сотрудника{% endblock %}
+
+{% block main %}
+    <dl>
+        <dt>Учётная запись</dt>
+        <dd>{{ app.user.email }}</dd>
+        <dt>Роль</dt>
+        <dd>{{ app.user.role.label() }}</dd>
+        <dt>Участок</dt>
+        <dd>{{ assignment is empty ? 'Без ограничения' : assignment|join(', ') }}</dd>
+    </dl>
+    <p>Оформление билетов и отчёты остаются в <a href="/staff">рабочем месте сотрудника</a>.</p>
+{% endblock %}

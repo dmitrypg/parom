@@ -58,6 +58,8 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(BoardingPointCrudController::class, 'Точки посадки'),
         ])->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(UserCrudController::class, 'Сотрудники', 'fa-solid fa-users')->setPermission('ROLE_ADMIN');
+        yield MenuItem::linkTo(TicketCrudController::class, 'Билеты и пассажиры', 'fa-solid fa-ticket')->setPermission('ROLE_ADMIN');
+        yield MenuItem::linkTo(SeatHoldCrudController::class, 'Квоты и резерв', 'fa-solid fa-lock')->setPermission('ROLE_ADMIN');
         yield MenuItem::subMenu('Управление сайтом', 'fa-solid fa-globe')->setSubItems([
             MenuItem::linkTo(ContactCrudController::class, 'Контакты'),
             MenuItem::linkTo(TripStepCrudController::class, 'Шаги поездки'),
@@ -66,6 +68,10 @@ final class DashboardController extends AbstractDashboardController
             MenuItem::linkTo(FaqItemCrudController::class, 'Вопросы и ответы'),
             MenuItem::linkTo(SiteDocumentCrudController::class, 'Документы'),
         ])->setPermission('ROLE_ADMIN');
+        yield MenuItem::linkTo(SettingsCrudController::class, 'Настройки', 'fa-solid fa-gear')->setPermission('ROLE_ADMIN');
+        yield MenuItem::linkTo(NotificationTemplateCrudController::class, 'Темы уведомлений', 'fa-regular fa-envelope')->setPermission('ROLE_ADMIN');
+        yield MenuItem::linkTo(NotificationCrudController::class, 'Уведомления', 'fa-solid fa-inbox')->setPermission('ROLE_ADMIN');
+        yield MenuItem::linkTo(AuditLogCrudController::class, 'Журнал действий', 'fa-solid fa-clock-rotate-left')->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(QrController::class, 'QR-контроль', 'fa-solid fa-qrcode')->setPermission('ROLE_ADMIN');
 //        yield MenuItem::linkToUrl('Рабочее место сотрудника', null, '/staff');
 //        yield MenuItem::linkToUrl('Панель администратора', null, '/admin')->setPermission('ROLE_ADMIN');

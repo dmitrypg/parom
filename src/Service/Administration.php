@@ -15,6 +15,7 @@ use App\Entity\LimitRule;
 use App\Entity\NotificationTemplate;
 use App\Entity\ScheduleTemplate;
 use App\Entity\SeatHold;
+use App\Entity\Settings;
 use App\Entity\SiteDocument;
 use App\Entity\TransportType;
 use App\Entity\User;
@@ -56,10 +57,65 @@ final readonly class Administration
         $settings->closeMinutes = $data->int('close');
         $settings->staffQuota = $data->int('quota');
         $settings->releaseMinutes = $data->int('release');
+        $this->refreshOpenHolds($settings);
+        $this->availability->assertUpcomingLoadFits();
+    }
+
+    public function refreshOpenHolds(Settings $settings): void
+    {
         foreach ($this->em->getRepository(SeatHold::class)->findBy(['status' => [HoldStatus::Active, HoldStatus::Pending]]) as $hold) {
             $hold->refreshExpiry($settings);
         }
-        $this->availability->assertUpcomingLoadFits();
+    }
+
+    public function assertSettings(Settings $settings): void
+    {
+        $settings->siteTitle = trim($settings->siteTitle);
+        $settings->siteDescription = trim($settings->siteDescription);
+        $settings->mailIntro = trim($settings->mailIntro);
+        $settings->mailSignature = trim($settings->mailSignature);
+        $settings->ticketTitle = trim($settings->ticketTitle);
+        ApiException::unless('' !== $settings->siteTitle && mb_strlen($settings->siteTitle) <= 200 && !str_contains($settings->siteTitle, "\0"), 'Заполните название сайта');
+        ApiException::unless(mb_strlen($settings->siteDescription) <= 300 && !str_contains($settings->siteDescription, "\0"), 'Слишком длинное описание сайта');
+        ApiException::unless(mb_strlen($settings->mailIntro) <= 1000 && !str_contains($settings->mailIntro, "\0"), 'Слишком длинное вступление письма');
+        ApiException::unless(mb_strlen($settings->mailSignature) <= 1000 && !str_contains($settings->mailSignature, "\0"), 'Слишком длинная подпись письма');
+        ApiException::unless('' !== $settings->ticketTitle && mb_strlen($settings->ticketTitle) <= 100 && !str_contains($settings->ticketTitle, "\0"), 'Заполните заголовок билета');
+        $sources = [];
+        foreach ($settings->sources as $source) {
+            ApiException::unless(\is_string($source), 'Укажите источники');
+            $source = trim($source);
+            if ('' === $source) {
+                continue;
+            }
+            ApiException::unless(mb_strlen($source) <= 60 && !str_contains($source, "\0"), 'Укажите источники');
+            $sources[] = $source;
+        }
+        ApiException::unless([] !== $sources && \count($sources) <= 50, 'Укажите источники');
+        $settings->sources = $sources;
+        $this->assertLimit($settings->dayLimit);
+        $this->assertLimit($settings->maxGroup, 1);
+        $this->assertLimit($settings->ticketsPerEmail, 1);
+        $this->assertLimit($settings->ticketsPerDeparture, 1);
+        ApiException::unless($settings->openDays >= 0 && $settings->openDays <= 365, 'Открытие продажи — не более 365 дней');
+        $this->assertLimit($settings->closeMinutes);
+        $this->assertLimit($settings->staffQuota);
+        $this->assertLimit($settings->releaseMinutes);
+    }
+
+    public function assertUpcomingLoadFits(bool $flush = true): void
+    {
+        $this->availability->assertUpcomingLoadFits($flush);
+    }
+
+    public function assertTemplate(NotificationTemplate $template): void
+    {
+        $template->subject = trim($template->subject);
+        ApiException::unless('' !== $template->subject && mb_strlen($template->subject) <= 200 && !str_contains($template->subject, "\0"), 'Проверьте данные');
+    }
+
+    private function assertLimit(int $value, int $min = 0): void
+    {
+        ApiException::unless($value >= $min && $value <= 100_000, 'Проверьте данные');
     }
 
     public function saveRule(Actor $actor, Payload $data): ?LimitRule

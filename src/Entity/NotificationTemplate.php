@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'notification_template')]
 class NotificationTemplate
 {
+    /** EasyAdmin reads this identifier through getKind(), which returns a string. */
     #[ORM\Id]
     #[ORM\Column(length: 40)]
     public NotificationKind $kind;
@@ -21,5 +22,10 @@ class NotificationTemplate
     {
         $this->kind = $kind;
         $this->subject = $kind->label().' · Пролив';
+    }
+
+    public function getKind(): string
+    {
+        return $this->kind->value;
     }
 }

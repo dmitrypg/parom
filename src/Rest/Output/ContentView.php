@@ -31,7 +31,7 @@ final readonly class ContentView
     {
         $blocks = [];
         foreach ($content->blocks() as $block) {
-            $blocks[$block->place->value] = BlockView::from($block);
+            $blocks[$block->getPlace()] = BlockView::from($block);
         }
 
         return new self(

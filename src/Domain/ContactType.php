@@ -10,6 +10,17 @@ enum ContactType: string
     case Max = 'max';
     case Address = 'address';
 
+    public function label(): string
+    {
+        return match ($this) {
+            self::Phone => 'Телефон',
+            self::Email => 'Почта',
+            self::Telegram => 'Telegram',
+            self::Max => 'MAX',
+            self::Address => 'Адрес',
+        };
+    }
+
     /** @return string|null address for the link, null when the value is only text */
     public function url(string $value): ?string
     {

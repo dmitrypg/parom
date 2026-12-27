@@ -27,7 +27,7 @@ use Symfony\Component\Uid\Uuid;
 final readonly class Administration
 {
     private const array RESERVED_EMAILS = ['owner@example.test', 'manager@example.test', 'crew@example.test', 'demo@example.test'];
-    private const int MAX_PDF = 240_000;
+    public const int MAX_PDF = 240_000;
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -192,13 +192,21 @@ final readonly class Administration
         $prefix = 'data:application/pdf;base64,';
         $url = $data->string('url', 330_000);
         $content = str_starts_with($url, $prefix) ? base64_decode(substr($url, \strlen($prefix)), true) : false;
-        ApiException::unless($document && $content && str_starts_with($content, '%PDF') && \strlen($content) <= self::MAX_PDF, 'Выберите PDF');
-        $document->name = $data->required('name', 200);
+        ApiException::unless($document instanceof SiteDocument && \is_string($content), 'Выберите PDF');
+        $this->storeUploadedPdf($document, $data->required('name', 200), $content);
+
+        return $document;
+    }
+
+    public function storeUploadedPdf(SiteDocument $document, string $name, string $content): void
+    {
+        $name = trim($name);
+        ApiException::unless('' !== $name && mb_strlen($name) <= 200 && !str_contains($name, "\0"), 'Заполните название');
+        ApiException::unless(str_starts_with($content, '%PDF') && \strlen($content) <= self::MAX_PDF, 'Выберите PDF');
+        $document->name = $name;
         $document->content = $content;
         ++$document->version;
         $document->url = \sprintf('/documents/%d/%d.pdf', $document->position, $document->version);
-
-        return $document;
     }
 
     public function saveTicketSettings(Actor $actor, Payload $data): void

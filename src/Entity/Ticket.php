@@ -118,6 +118,7 @@ class Ticket
             'seats' => $this->seats,
             'used' => $this->boarded,
             'absent' => $this->absent,
+            'boardingDay' => $this->departure->isBoardingDay(),
             'status' => $this->status->label(),
             'source' => $this->source,
             'offer' => $this->offer?->key(),

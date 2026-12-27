@@ -96,6 +96,14 @@ export async function admin(email) {
 }
 /** Moscow date, n days from today. */
 export const day = (n) => new Date(Date.now() + 10800000 + n * 864e5).toISOString().slice(0, 10);
+/** Boarding is open on the day of the trip. Dates the departure today, returns a function that puts the date back. */
+export const today = (departure) => {
+    // The moment stays the same, otherwise the trip overlaps other trips of the vehicle.
+    const [date, time] = sql(`select service_date, departure_time from departure where id=${departure}`).split("|"),
+        set = (d, t) => sql(`update departure set service_date='${d}', departure_time='${t}' where id=${departure}`);
+    set(day(0), "03:0" + G);
+    return () => set(date, time);
+};
 export const deps = async (d, direction = 1, transport = 1) =>
     (await rq("GET", `/departures?date=${d}&directionId=${direction}&transportId=${transport}`)).b;
 export const sd = async (t, d, q = "") => (await rq("GET", `/staff/departures?from=${d}&to=${d}${q}`, null, t)).b;

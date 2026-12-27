@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Check, ScanLine, X } from "lucide-react";
+import { shortDate } from "../lib/format.js";
 import signal from "../lib/signal.js";
 import Camera from "../ui/Camera";
 import Counter from "../ui/Counter";
@@ -26,17 +27,25 @@ export default function Control({
     setVerdict(null);
     setToken(value);
     const x = await call("check", { token: value }),
-      left = x ? x.item.n - x.item.used : 0;
+      left = x ? x.item.n - x.item.used : 0,
+      good = left > 0 && x.item.boardingDay;
     if (x) {
       setItem(x.item);
       setQty(Math.max(1, left));
     }
     setVerdict(
-      left > 0
+      good
         ? { ok: true, text: "Билет действителен" }
-        : { ok: false, text: x ? "Все пассажиры уже прошли" : "" },
+        : {
+            ok: false,
+            text: !x
+              ? ""
+              : left > 0
+                ? `Рейс не сегодня: ${shortDate(x.item.d)} в ${x.item.time}`
+                : "Все пассажиры уже прошли",
+          },
     );
-    signal(left > 0);
+    signal(good);
   }
   async function board() {
     const x = await call("board", { token, used: item.used, n: qty });
@@ -104,7 +113,7 @@ export default function Control({
               Перенести на другой рейс
             </button>
           )}
-          {item.used < item.n && (
+          {item.used < item.n && item.boardingDay && (
             <>
               <Counter value={qty} max={item.n - item.used} onChange={setQty} />
               <button className="primary" disabled={busy} onClick={board}>

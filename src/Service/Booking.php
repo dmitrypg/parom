@@ -196,6 +196,11 @@ final readonly class Booking
     public function board(Actor $actor, string $token, int $passengers, int $seenBoarded): Ticket
     {
         $ticket = $this->check($actor, $token);
+        $departure = $ticket->departure;
+        ApiException::unless(
+            $departure->isBoardingDay(),
+            'Рейс не сегодня: '.new \DateTimeImmutable($departure->date)->format('d.m.Y').' в '.$departure->time.'. Посадку отметить нельзя.',
+        );
         ApiException::unless(
             $ticket->boarded === $seenBoarded && $passengers > 0 && $ticket->boarded + $passengers <= $ticket->passengers,
             'Остаток изменился. Проверьте билет снова.',

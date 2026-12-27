@@ -1089,6 +1089,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
   &quot;canCancel&quot;: true,
   &quot;changeUntil&quot;: &quot;2026-12-26T05:45:00+00:00&quot;,
   &quot;canMarkAbsence&quot;: false,
+  &quot;boardingDay&quot;: false,
   &quot;createdAt&quot;: &quot;2026-12-25T09:30:00+00:00&quot;
 }
 </code></pre>
@@ -1096,7 +1097,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li><code>token</code> – содержимое QR-кода. В списке билетов сотрудника приходит <code>null</code>.</li>
 <li><code>status</code> – <code>valid</code>, <code>partly_used</code>, <code>used</code>, <code>cancelled</code>, <code>replaced</code>, <code>no_show</code>.</li>
 <li><code>offer</code> – предложенный рейс в том же виде, что <code>departure</code>, или <code>null</code>.</li>
-<li><code>canCancel</code> – клиент ещё может отменить бронь. <code>changeUntil</code> – до этого времени билет можно перенести, <code>null</code> – перенос недоступен. <code>canMarkAbsence</code> – сотрудник может отметить неявку.</li>
+<li><code>canCancel</code> – клиент ещё может отменить бронь. <code>changeUntil</code> – до этого времени билет можно перенести, <code>null</code> – перенос недоступен. <code>canMarkAbsence</code> – сотрудник может отметить неявку. <code>boardingDay</code> – рейс сегодня, посадку можно отметить.</li>
 </ul>
 <h3>Проверка и посадка</h3>
 <p><code>POST /staff/tickets/check</code></p>
@@ -1105,7 +1106,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <p><code>POST /staff/tickets/board</code></p>
 <pre><code class="language-json">{ &quot;token&quot;: &quot;3f0c9a52-6b1e-4c57-9d0e-8a2f41c7be10&quot;, &quot;passengers&quot;: 2, &quot;seenBoarded&quot;: 0 }
 </code></pre>
-<p><code>seenBoarded</code> – сколько уже прошло по данным на экране. Защищает от двойного сканирования. Для неявки передаём только его.</p>
+<p><code>seenBoarded</code> – сколько уже прошло по данным на экране. Защищает от двойного сканирования. Билет на другой день <code>check</code> покажет, а <code>board</code> вернёт <code>409</code>. Для неявки передаём только его.</p>
 <h3>Резерв</h3>
 <p><code>POST /staff/holds</code></p>
 <pre><code class="language-json">{ &quot;departureId&quot;: 7, &quot;seats&quot;: 4, &quot;until&quot;: &quot;2026-12-26T05:00:00+00:00&quot;, &quot;reason&quot;: &quot;Группа&quot; }
@@ -2761,6 +2762,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
     &quot;canCancel&quot;: false,
     &quot;changeUntil&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
     &quot;canMarkAbsence&quot;: false,
+    &quot;boardingDay&quot;: false,
     &quot;createdAt&quot;: &quot;2026-12-25T09:20:00+00:00&quot;
   }
 ]
@@ -2830,6 +2832,10 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><code>canMarkAbsence</code></td>
 <td><code>true</code> – показываем кнопку «Неявка»</td>
+</tr>
+<tr>
+<td><code>boardingDay</code></td>
+<td>рейс сегодня, посадку можно отметить</td>
 </tr>
 <tr>
 <td><code>canCancel</code></td>
@@ -2969,6 +2975,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
   &quot;canCancel&quot;: false,
   &quot;changeUntil&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
   &quot;canMarkAbsence&quot;: false,
+  &quot;boardingDay&quot;: false,
   &quot;createdAt&quot;: &quot;2026-12-25T10:52:00+00:00&quot;
 }
 </code></pre>
@@ -3619,6 +3626,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
   &quot;canCancel&quot;: false,
   &quot;changeUntil&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
   &quot;canMarkAbsence&quot;: false,
+  &quot;boardingDay&quot;: true,
   &quot;createdAt&quot;: &quot;2026-12-25T10:52:00+00:00&quot;
 }
 </code></pre>
@@ -3649,8 +3657,14 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>Осталось мест</td>
 <td><code>passengers</code> − <code>boarded</code></td>
 </tr>
+<tr>
+<td>Можно ли сажать сегодня</td>
+<td><code>boardingDay</code></td>
+</tr>
 </tbody></table>
-<p><strong>Дату, время и маршрут показываем крупно.</strong> Сервер подтверждает, что билет действует, а нужный ли это рейс, видит сотрудник.</p>
+<p><strong>Посадка только в день рейса.</strong> <code>boardingDay</code> = <code>true</code>, если рейс сегодня по Москве или до отправления (после отправления) не больше трёх часов. Три часа нужны для рейсов около полуночи и задержек.</p>
+<p>Если <code>boardingDay</code> = <code>false</code>, показываем красный блок «Рейс не сегодня: 28.12.2026 в 09:00». Счётчика и кнопки посадки нет, перенести билет можно.</p>
+<p><strong>Дату, время и маршрут показываем крупно.</strong> Сервер проверяет день, а тот ли это рейс из сегодняшних, видит сотрудник.</p>
 <table>
 <thead>
 <tr>
@@ -3662,7 +3676,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tbody><tr>
 <td><code>valid</code></td>
 <td>Действителен</td>
-<td>счётчик и кнопку посадки</td>
+<td>счётчик и кнопку посадки, если <code>boardingDay</code> = <code>true</code></td>
 </tr>
 <tr>
 <td><code>partly_used</code></td>
@@ -3755,6 +3769,11 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><code>409</code></td>
 <td>«Отмечена неявка, места освобождены»</td>
+<td>показываем текст, не сажаем</td>
+</tr>
+<tr>
+<td><code>409</code></td>
+<td>«Рейс не сегодня: 28.12.2026 в 09:00. Посадку отметить нельзя.»</td>
 <td>показываем текст, не сажаем</td>
 </tr>
 <tr>
@@ -3971,6 +3990,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
   &quot;canCancel&quot;: true,
   &quot;changeUntil&quot;: &quot;2026-12-26T05:45:00+00:00&quot;,
   &quot;canMarkAbsence&quot;: false,
+  &quot;boardingDay&quot;: false,
   &quot;createdAt&quot;: &quot;2026-12-25T09:30:00+00:00&quot;
 }
 </code></pre>
@@ -4016,6 +4036,10 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><code>canMarkAbsence</code></td>
 <td>для сотрудника; клиенту всегда <code>false</code></td>
+</tr>
+<tr>
+<td><code>boardingDay</code></td>
+<td>для контроля посадки: рейс сегодня</td>
 </tr>
 </tbody></table>
 <h3>Ошибки</h3>

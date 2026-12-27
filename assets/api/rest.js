@@ -134,6 +134,7 @@ export default function restApi(portal) {
     at: Date.parse(t.createdAt),
     cancellable: t.canCancel,
     missable: t.canMarkAbsence,
+    boardingDay: t.boardingDay,
     changeUntil: t.changeUntil && Date.parse(t.changeUntil),
   });
   const flight = (x) => ({

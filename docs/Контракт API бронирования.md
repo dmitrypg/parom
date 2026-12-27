@@ -124,6 +124,7 @@
   "canCancel": true,
   "changeUntil": "2026-12-26T05:45:00+00:00",
   "canMarkAbsence": false,
+  "boardingDay": false,
   "createdAt": "2026-12-25T09:30:00+00:00"
 }
 ```
@@ -139,6 +140,7 @@
 | `canCancel` | `true` – показываем кнопку «Отменить» |
 | `changeUntil` | до этого времени билет можно перенести; `null` – кнопку «Перенести» не показываем |
 | `canMarkAbsence` | для сотрудника; клиенту всегда `false` |
+| `boardingDay` | для контроля посадки: рейс сегодня |
 
 ### Ошибки
 

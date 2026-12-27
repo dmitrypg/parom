@@ -1,4 +1,4 @@
-import { id, sql, rq, cap, consent, client, staff, day, deps, sd, ok, sec, end, keys, newIp, PW } from "./lib.mjs";
+import { id, sql, rq, cap, consent, client, staff, day, deps, sd, ok, sec, end, keys, newIp, PW, today } from "./lib.mjs";
 let x;
 const dd = day(18),
     F = [
@@ -17,6 +17,7 @@ const dd = day(18),
         "canCancel",
         "changeUntil",
         "canMarkAbsence",
+        "boardingDay",
         "createdAt",
     ];
 const s1 = await staff("s1@example.test"),
@@ -150,6 +151,7 @@ const chk = (tk, w = s1) => rq("POST", "/staff/tickets/check", { token: tk }, w)
     brd = (tk, n, sb, w = s1) => rq("POST", "/staff/tickets/board", { token: tk, passengers: n, seenBoarded: sb }, w);
 x = await iss({ passengers: 3 });
 const g = x.b;
+let back = today(A);
 x = await chk(g.token);
 ok("check", x.s == 200 && keys(x.b, F) && x.b.status == "valid", x);
 x = await chk(g.token, s4);
@@ -185,6 +187,7 @@ x = await chk(g.token);
 ok("used проверяется 200", x.s == 200 && x.b.status == "used", x);
 x = await brd(g.token, 1, 3);
 ok("ещё раз", x.s == 409, x);
+back();
 x = await rq("POST", `/staff/tickets/${g.number}/move`, { departureId: A2 }, s1, id());
 ok("погашенный не переносим", x.s == 409, x);
 x = await rq("GET", `/staff/boarding-events?from=${dd}&to=${dd}`, null, s2);
@@ -221,7 +224,9 @@ newIp();
 const N = mine[3].departure.id;
 const n1 = (await iss({ departureId: N, passengers: 3, email: `n${process.pid}@example.test`, consent: true })).b,
     n2 = (await iss({ departureId: N, passengers: 1 })).b;
+back = today(N);
 await brd(n1.token, 2, 0);
+back();
 const ab = (n, sb, w = s1, key = id()) => rq("POST", `/staff/tickets/${n}/absence`, { seenBoarded: sb }, w, key);
 x = await ab(n2.number, 0);
 ok("рано 409", x.s == 409 && /120 мин/.test(x.b.error), x);
@@ -254,7 +259,10 @@ ok("no_show", b.status == "no_show" && b.absent == 1 && b.passengers == 0, b);
 ok("место свободно", sql(`select count(*) from occupied_seat where departure_id=${N}`) == "2");
 x = await chk(n2.token);
 ok("QR неявки", x.b.error == "Отмечена неявка, места освобождены", x);
-x = await brd((await iss({ departureId: A, passengers: 1 })).b.token, 1, 0);
+const last = (await iss({ departureId: A, passengers: 1 })).b;
+back = today(A);
+x = await brd(last.token, 1, 0);
+back();
 const ov = (await rq("GET", `/staff/overview?from=${dd}&to=${dd}`, null, s1)).b,
     ds = await sd(s1, dd),
     ts = (await rq("GET", `/staff/tickets?from=${dd}&to=${dd}`, null, s1)).b,

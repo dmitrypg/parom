@@ -16,6 +16,7 @@ import {
     PW,
     admin,
     keyOf as key,
+    today,
 } from "./lib.mjs";
 let x;
 const dd = day(22);
@@ -222,7 +223,9 @@ ok(
 sec("посадка и её отмена");
 const t4 = await bk(D[2], 2);
 newIp();
+const back = today(D[2].id);
 await rq("POST", "/staff/tickets/board", { token: t4.token, passengers: 2, seenBoarded: 0 }, s1);
+back();
 x = await rq("DELETE", "/tickets/" + t4.number, null, T, id());
 ok("после посадки не отменить", x.s == 409, x);
 x = await AD("cancel", q({ id: t4.number }));

@@ -74,6 +74,7 @@
     "canCancel": false,
     "changeUntil": "2026-12-26T06:00:00+00:00",
     "canMarkAbsence": false,
+    "boardingDay": false,
     "createdAt": "2026-12-25T09:20:00+00:00"
   }
 ]
@@ -102,6 +103,7 @@
 | `email` | `null`, если билет оформлен без почты |
 | `offer` | рейс, на который предложен перенос, или `null` |
 | `canMarkAbsence` | `true` – показываем кнопку «Неявка» |
+| `boardingDay` | рейс сегодня, посадку можно отметить |
 | `canCancel` | для клиента; сотруднику всегда `false` |
 | `changeUntil` | до этого времени сотрудник может перенести билет, то есть до отправления; `null` – перенос недоступен |
 
@@ -176,6 +178,7 @@
   "canCancel": false,
   "changeUntil": "2026-12-26T06:00:00+00:00",
   "canMarkAbsence": false,
+  "boardingDay": false,
   "createdAt": "2026-12-25T10:52:00+00:00"
 }
 ```

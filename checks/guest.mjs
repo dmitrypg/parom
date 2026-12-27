@@ -210,6 +210,7 @@ ok(
         "canCancel",
         "changeUntil",
         "canMarkAbsence",
+        "boardingDay",
         "createdAt",
     ]),
     Object.keys(t),

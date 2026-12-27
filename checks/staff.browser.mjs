@@ -1,4 +1,4 @@
-import { client, staff, rq, day, deps, sql, id, newIp, PW, W, ok, end } from "./lib.mjs";
+import { client, staff, rq, day, deps, sql, id, newIp, PW, W, ok, end, today } from "./lib.mjs";
 import { PC, PH, br, clean, file, must, noScroll, page, pic, step } from "./browser.mjs";
 import fs from "node:fs";
 const tabs = ["Обзор", "Расписание", "Квоты и резерв", "Билеты и пассажиры", "Отчёты", "QR-контроль"];
@@ -62,6 +62,7 @@ async function main() {
         return no;
     });
     const tk = sql(`select token from ticket where number='${no}'`);
+    const back = today(sql(`select departure_id from ticket where number='${no}'`));
     await step("контроль посадки вручную", p, async () => {
         await p.locator("dialog").getByRole("button", { name: "В панель" }).click();
         await nav("QR-контроль");
@@ -80,6 +81,7 @@ async function main() {
         await d.getByText("Посадка подтверждена").first().waitFor();
         must(sql(`select boarded from ticket where number='${no}'`) == "2", "в базе не 2");
     });
+    back();
     await step("чужой код: красный отказ", p, async () => {
         const d = p.locator("dialog");
         const nx = d.getByRole("button", { name: "Следующий билет" });

@@ -132,6 +132,8 @@ The Tickets item lists tickets. Ticket fields are read-only. An administrator ca
 
 The Seat holds item lists employee seat holds. Hold fields are read-only. An administrator can filter holds by status, including holds waiting for approval. From the list and the hold card an administrator can approve or reject a pending request, revoke a pending request and release an active hold. A new hold is not requested in this section. Seat checks stay in the hold service.
 
+The Notifications item lists the mail queue. An administrator can open a letter record and filter the list by kind and status. The list is read-only: a letter is not sent again from this section. Times are Moscow time.
+
 ```bash
 symfony console app:user admin@example.org --role=ADMIN
 symfony console app:user staff@example.org --role=STAFF

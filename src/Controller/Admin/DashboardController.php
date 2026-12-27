@@ -59,6 +59,7 @@ final class DashboardController extends AbstractDashboardController
         ])->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(UserCrudController::class, 'Сотрудники', 'fa-solid fa-users')->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(TicketCrudController::class, 'Билеты и пассажиры', 'fa-solid fa-ticket')->setPermission('ROLE_ADMIN');
+        yield MenuItem::linkTo(SeatHoldCrudController::class, 'Квоты и резерв', 'fa-solid fa-lock')->setPermission('ROLE_ADMIN');
         yield MenuItem::subMenu('Управление сайтом', 'fa-solid fa-globe')->setSubItems([
             MenuItem::linkTo(ContactCrudController::class, 'Контакты'),
             MenuItem::linkTo(TripStepCrudController::class, 'Шаги поездки'),

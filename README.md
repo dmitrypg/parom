@@ -130,6 +130,8 @@ The Notification subjects item lists the email kinds. The kind is read-only. An 
 
 The Tickets item lists tickets. Ticket fields are read-only. An administrator can search by ticket number and email. From the list and the ticket card an administrator can send the letter again, move the ticket to another departure of the same direction, offer a move, mark a no-show, cancel a valid ticket and undo boarding. A new ticket is not issued in this section.
 
+The Seat holds item lists employee seat holds. Hold fields are read-only. An administrator can filter holds by status, including holds waiting for approval. From the list and the hold card an administrator can approve or reject a pending request, revoke a pending request and release an active hold. A new hold is not requested in this section. Seat checks stay in the hold service.
+
 ```bash
 symfony console app:user admin@example.org --role=ADMIN
 symfony console app:user staff@example.org --role=STAFF

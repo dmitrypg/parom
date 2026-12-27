@@ -6,7 +6,7 @@ main{flex:1;min-width:0;padding:32px 48px 90px}article{max-width:820px;margin:au
 img{max-width:100%;height:auto;display:block;margin:16px auto}h1,h2{color:#123c5a;line-height:1.25}h2{margin-top:42px}table{border-collapse:collapse;width:100%;margin:14px 0 22px;font-size:15px}th,td{border:1px solid #c3ccd5;padding:8px 11px;text-align:left;vertical-align:top}th{background:#eaf1f6}
 code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 4px;overflow-wrap:anywhere}pre{background:#f3f6f9;border:1px solid #d5dde4;border-radius:6px;padding:14px;overflow:auto;line-height:1.45}pre code{background:none;padding:0}li{margin:5px 0}
 @media(max-width:760px){body{display:block}nav{width:auto;height:auto;position:static}main{padding:20px 16px 60px}table{display:block;overflow:auto}}
-</style><nav><b>Общее</b><a href="#0">Архитектура проекта</a><a href="#1">Договорённости по проекту Пролив</a><a href="#2">Архитектура бронирования</a><a href="#3">Архитектура доступа по ролям</a><a href="#4">План по контенту сайта</a><b>Кабинет сотрудника</b><a href="#5">Контракт API обзора сотрудника</a><a href="#6">Контракт API расписания сотрудника</a><a href="#7">Контракт API резервов сотрудника</a><a href="#8">Контракт API билетов сотрудника</a><a href="#9">Контракт API отчётов сотрудника</a><a href="#10">Контракт API QR-контроля сотрудника</a><b>Остальные контракты</b><a href="#11">Контракт API бронирования</a><a href="#12">Контракт API видов транспорта</a><a href="#13">Контракт API направлений</a></nav><main><article id="d0" hidden><a class="pdf" href="%D0%90%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D0%B0%20%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0.pdf">Открыть PDF</a><h1>Архитектура проекта «Пролив»</h1>
+</style><nav><b>Общее</b><a href="#0">Архитектура проекта</a><a href="#14">Структура бэкенда</a><a href="#1">Договорённости по проекту Пролив</a><a href="#2">Архитектура бронирования</a><a href="#3">Архитектура доступа по ролям</a><a href="#4">План по контенту сайта</a><b>Кабинет сотрудника</b><a href="#5">Контракт API обзора сотрудника</a><a href="#6">Контракт API расписания сотрудника</a><a href="#7">Контракт API резервов сотрудника</a><a href="#8">Контракт API билетов сотрудника</a><a href="#9">Контракт API отчётов сотрудника</a><a href="#10">Контракт API QR-контроля сотрудника</a><b>Остальные контракты</b><a href="#11">Контракт API бронирования</a><a href="#12">Контракт API видов транспорта</a><a href="#13">Контракт API направлений</a></nav><main><article id="d0" hidden><a class="pdf" href="%D0%90%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D0%B0%20%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0.pdf">Открыть PDF</a><h1>Архитектура проекта «Пролив»</h1>
 <p>Как устроена серверная часть и по каким правилам её развиваем. Описано то, что работает сейчас. Запланированное вынесено в отдельный раздел.</p>
 <h2>Коротко</h2>
 <ul>
@@ -120,7 +120,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td><strong>Ограничение частоты запросов</strong> (Rate Limiting)</td>
-<td>защищает от перебора и массовых броней</td>
+<td>коды, переносы и копии билета считаем по почте, а не по IP</td>
 </tr>
 <tr>
 <td><strong>Журнал действий</strong> (Audit Log)</td>
@@ -198,7 +198,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><strong>Обработчик действий</strong></td>
 <td><code>src/Api</code></td>
-<td>проверяет доступ и частоту запросов, открывает транзакцию, пишет журнал</td>
+<td>проверяет доступ, открывает транзакцию, пишет журнал</td>
 <td>не решает, хватает ли мест</td>
 </tr>
 <tr>
@@ -427,10 +427,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td>Страницы</td>
 <td>React. Запросы к API собраны в <code>assets/api</code>, страница сайта в <code>assets/site</code>, окна билета в <code>assets/dialogs</code>, разделы кабинета в <code>assets/cabinet</code>, общие компоненты в <code>assets/ui</code>, загрузка рейсов в <code>assets/lib/useTrips.js</code>, вход с капчей в <code>assets/lib/useLogin.js</code>, даты и подписи в <code>assets/lib/format.js</code></td>
-</tr>
-<tr>
-<td>Проверка по контрактам</td>
-<td><code>npm run check</code>, сценарии в <code>checks</code></td>
 </tr>
 </tbody></table>
 <h2>Что готово и что впереди</h2>
@@ -663,11 +659,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>6</td>
-<td>Не больше 10 броней в минуту с одного адреса</td>
-<td>бот не займёт рейс за секунды</td>
-</tr>
-<tr>
-<td>7</td>
 <td>Почту из билета удаляем через год после рейса</td>
 <td>не храним лишнего</td>
 </tr>
@@ -802,7 +793,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <p>В билете нет копии даты и времени: он ссылается на рейс. Поэтому при переносе рейса билеты переезжают вместе с ним.</p>
 <h2>Как создаётся билет</h2>
 <ol>
-<li>Проверяем поля, доступ и частоту запросов.</li>
+<li>Проверяем поля и доступ.</li>
 <li>Ищем билет по ключу запроса. Если нашли, это повтор: возвращаем тот же билет.</li>
 <li>Проверяем, что клиент вошёл: его почта подтверждена кодом.</li>
 <li>Открываем транзакцию и блокируем дату рейса.</li>
@@ -1141,10 +1132,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><code>422</code></td>
 <td>ошибка в полях, список в <code>violations</code></td>
-</tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
 </tr>
 </tbody></table>
 <h2>Что впереди</h2>
@@ -1946,11 +1933,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>неверная дата или номер</td>
 <td>поля из <code>violations</code></td>
 </tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
-</tr>
 </tbody></table>
 </article><article id="d6" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D1%80%D0%B0%D1%81%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D1%8F%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Расписание» сотрудника</h1>
 <p>Вторая вкладка кабинета <code>/staff</code>: фильтры и таблица всех рейсов за период. Сотрудник только смотрит. Создавать и менять рейсы может администратор.</p>
@@ -2235,11 +2217,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>422</code></td>
 <td>неверная дата или номер</td>
 <td>поля из <code>violations</code></td>
-</tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
 </tr>
 </tbody></table>
 </article><article id="d7" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D1%80%D0%B5%D0%B7%D0%B5%D1%80%D0%B2%D0%BE%D0%B2%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Квоты и резерв» сотрудника</h1>
@@ -2623,11 +2600,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>422</code></td>
 <td>неверные поля</td>
 <td>поля из <code>violations</code></td>
-</tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
 </tr>
 </tbody></table>
 </article><article id="d8" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D0%B1%D0%B8%D0%BB%D0%B5%D1%82%D0%BE%D0%B2%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Билеты и пассажиры» сотрудника</h1>
@@ -3119,11 +3091,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>неверная почта или число</td>
 <td>поля из <code>violations</code></td>
 </tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
-</tr>
 </tbody></table>
 <h2>4. Отправить билет ещё раз</h2>
 <p><strong>Запрос:</strong> <code>POST /staff/tickets/{number}/resend</code>, тела нет. <strong>Ответ 204:</strong> письмо поставлено в очередь.</p>
@@ -3513,11 +3480,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>неверная дата, отчёт или формат</td>
 <td>поля из <code>violations</code></td>
 </tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
-</tr>
 </tbody></table>
 </article><article id="d10" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20QR-%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8F%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «QR-контроль» сотрудника</h1>
 <p>Шестая вкладка кабинета <code>/staff</code>. Сотрудник сканирует QR-код билета, видит поездку и подтверждает посадку: всей группы сразу или по частям. Тот же контроль посадки есть в EasyAdmin.</p>
@@ -3785,11 +3747,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>422</code></td>
 <td>пустой или слишком длинный код, неверное число</td>
 <td>поля из <code>violations</code></td>
-</tr>
-<tr>
-<td><code>429</code></td>
-<td>слишком много запросов</td>
-<td>просим подождать минуту</td>
 </tr>
 </tbody></table>
 <h2>Что проверить</h2>
@@ -4067,11 +4024,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>подсвечиваем поля из <code>violations</code></td>
 </tr>
 <tr>
-<td><code>429</code></td>
-<td>больше 10 броней в минуту</td>
-<td>просим подождать минуту</td>
-</tr>
-<tr>
 <td>нет ответа</td>
 <td>обрыв связи</td>
 <td>повторяем запрос <strong>с тем же ключом</strong>: придёт тот же билет</td>
@@ -4303,7 +4255,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li>Повтор запроса с тем же ключом не создаёт второй билет.</li>
 <li>Бронь возможна только после подтверждения почты.</li>
 <li>Код и пароль нельзя подобрать: число ошибок ограничено.</li>
-<li>С одного адреса не больше 10 броней в минуту.</li>
 <li>На одну почту не больше 2 действующих билетов на рейс и 8 на день поездки, в билете не больше 8 человек.</li>
 <li>На сайте с одной почты не больше 8 бронирований за сегодня по Москве, на любые даты. Отменённые тоже считаются, перенесённый билет считается один раз. Числа меняет администратор в лимитах.</li>
 <li>Пассажир за сутки может перенести билеты не больше 5 раз и отправить не больше 3 копий, иначе <code>409</code>. Счёт идёт по почте. Сотрудника эти пределы не касаются. Числа заданы в <code>config/packages/rate_limiter.yaml</code>.</li>
@@ -4856,5 +4807,627 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li>Панель администратора и её адрес <code>/admin/trip-api</code> продолжают считать с <code>0</code>: сервер переводит номера сам, пока панель не заменит EasyAdmin.</li>
 <li><code>directionId</code> и <code>transportId</code> сверяются с таблицами. На <code>0</code> и несуществующий номер отвечаем <code>422</code>.</li>
 </ul>
+</article><article id="d14" hidden><a class="pdf" href="%D0%A1%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80%D0%B0%20%D0%B1%D1%8D%D0%BA%D0%B5%D0%BD%D0%B4%D0%B0.pdf">Открыть PDF</a><h1>Структура бэкенда</h1>
+<p>Что делает каждая папка в <code>src</code> и <code>config</code>, как проходит запрос и где что искать.</p>
+<h2>Коротко</h2>
+<ul>
+<li><strong>Основа:</strong> PHP 8.4, Symfony 8.2, PostgreSQL 16, Doctrine.</li>
+<li><strong>Главное правило:</strong> бизнес-логика лежит в <code>src/Service</code>. Контроллеры принимают запрос и отдают ответ, решений о местах и билетах не принимают.</li>
+<li><strong>API:</strong> сайт и кабинет сотрудника работают через <code>/api/v1</code>.</li>
+<li><strong>Фоновые задачи и письма</strong> выполняет отдельный процесс, очередь хранится в той же базе.</li>
+</ul>
+<h2>Корень проекта</h2>
+<table>
+<thead>
+<tr>
+<th>Папка или файл</th>
+<th>Что внутри</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src/</code></td>
+<td>весь код бэкенда</td>
+</tr>
+<tr>
+<td><code>config/</code></td>
+<td>настройки Symfony и библиотек</td>
+</tr>
+<tr>
+<td><code>templates/</code></td>
+<td>шаблоны страниц: общая страница сайта, экраны EasyAdmin</td>
+</tr>
+<tr>
+<td><code>public/</code></td>
+<td>то, что видно из интернета: <code>index.php</code>, картинки, собранный фронт</td>
+</tr>
+<tr>
+<td><code>assets/</code></td>
+<td>исходники фронта на React</td>
+</tr>
+<tr>
+<td><code>database/</code></td>
+<td>копия базы для разработки, без личных данных</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>документация и контракты API</td>
+</tr>
+<tr>
+<td><code>translations/</code></td>
+<td>переводы, сейчас пусто</td>
+</tr>
+<tr>
+<td><code>bin/console</code></td>
+<td>запуск команд</td>
+</tr>
+<tr>
+<td><code>var/</code></td>
+<td>кеш и журналы, в git не хранится</td>
+</tr>
+<tr>
+<td><code>vendor/</code></td>
+<td>библиотеки PHP, в git не хранится</td>
+</tr>
+<tr>
+<td><code>.env</code></td>
+<td>значения настроек по умолчанию, без секретов</td>
+</tr>
+<tr>
+<td><code>compose.yaml</code></td>
+<td>база PostgreSQL для разработки</td>
+</tr>
+<tr>
+<td><code>deploy.sh</code></td>
+<td>выкладка на сервер</td>
+</tr>
+</tbody></table>
+<h2>Папка src</h2>
+<pre><code>src/
+  Kernel.php        запуск приложения, время внутри системы в UTC
+  Controller/       страницы сайта и экраны EasyAdmin
+    Admin/          экраны EasyAdmin
+    Staff/          EasyAdmin для сотрудника: вход, главная, контроль посадки
+  Rest/             API /api/v1
+    Controller/     адреса API
+    Input/          что приходит в запросе
+    Output/         что уходит в ответе
+    Validator/      своя проверка полей
+  Api/              общий обработчик действий
+  Service/          бизнес-логика
+  Domain/           понятия проекта: роли, статусы, права, даты
+  Entity/           таблицы базы
+  Migrations/       изменения структуры базы
+  Security/         вход и права
+  Command/          команды для консоли
+  Message/          задания для очереди
+  MessageHandler/   выполнение заданий из очереди
+  EventListener/    заголовки безопасности в каждом ответе
+  Exception/        ошибка с текстом для пользователя
+  Doctrine/         типы даты и времени для базы
+  Repository/       пусто
+</code></pre>
+<h3>Controller: страницы и EasyAdmin</h3>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SiteController</code></td>
+<td>отдаёт страницу сайта, кабинета и панели, а также документы в PDF</td>
+</tr>
+<tr>
+<td><code>Admin/</code></td>
+<td>экраны EasyAdmin, по файлу на раздел: рейсы, билеты, резервы, транспорт, направления, лимиты, тексты сайта, сотрудники, журнал, настройки</td>
+</tr>
+<tr>
+<td><code>Staff/</code></td>
+<td>вход в EasyAdmin для сотрудника, главная страница и контроль посадки</td>
+</tr>
+</tbody></table>
+<p>Билеты, резервы, сотрудники и тексты сайта в EasyAdmin проходят через сервисы. Рейсы, транспорт, направления и лимиты он сохраняет прямо в таблицы.</p>
+<h3>Rest: API для сайта и кабинета</h3>
+<table>
+<thead>
+<tr>
+<th>Файл или папка</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Controller/SiteApiController</code></td>
+<td>открытые данные: настройки сайта, тексты, направления, транспорт, рейсы</td>
+</tr>
+<tr>
+<td><code>Controller/AuthController</code></td>
+<td>капча, код на почту, вход, выход</td>
+</tr>
+<tr>
+<td><code>Controller/PassengerController</code></td>
+<td>билеты пассажира: бронь, список, перенос, отмена, повторная отправка</td>
+</tr>
+<tr>
+<td><code>Controller/StaffController</code></td>
+<td>кабинет: рейсы, билеты, посадка, неявка, резервы, отчёты</td>
+</tr>
+<tr>
+<td><code>Input/</code></td>
+<td>поля каждого запроса и правила их проверки</td>
+</tr>
+<tr>
+<td><code>Output/</code></td>
+<td>поля каждого ответа. Наружу уходит только то, что здесь перечислено</td>
+</tr>
+<tr>
+<td><code>Gateway</code></td>
+<td>передаёт действие общему обработчику из <code>src/Api</code></td>
+</tr>
+<tr>
+<td><code>ErrorListener</code></td>
+<td>превращает ошибки в понятный ответ с кодом 403, 404, 409, 422</td>
+</tr>
+</tbody></table>
+<h3>Api: общий обработчик</h3>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ApiHandler</code></td>
+<td>по названию действия проверяет, разрешено ли оно, открывает транзакцию, вызывает сервис и пишет журнал</td>
+</tr>
+<tr>
+<td><code>Payload</code></td>
+<td>безопасно достаёт поля из запроса</td>
+</tr>
+<tr>
+<td><code>ViewBuilder</code></td>
+<td>собирает данные для экрана панели администратора</td>
+</tr>
+<tr>
+<td><code>ActionResult</code></td>
+<td>результат действия</td>
+</tr>
+</tbody></table>
+<h3>Service: бизнес-логика</h3>
+<p>Это главная папка проекта.</p>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>За что отвечает</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Booking</code></td>
+<td>жизнь билета: бронь, оформление, перенос, отмена, посадка, неявка, повторная отправка, пределы на почту</td>
+</tr>
+<tr>
+<td><code>Holds</code></td>
+<td>служебные резервы мест</td>
+</tr>
+<tr>
+<td><code>AvailabilityCalculator</code></td>
+<td>сколько мест свободно с учётом всех лимитов</td>
+</tr>
+<tr>
+<td><code>Schedule</code></td>
+<td>рейсы и транспорт: создание, перенос, отмена, пересечения</td>
+</tr>
+<tr>
+<td><code>ScheduleFiller</code></td>
+<td>создаёт рейсы по постоянному расписанию</td>
+</tr>
+<tr>
+<td><code>DepartureFinder</code></td>
+<td>находит рейс</td>
+</tr>
+<tr>
+<td><code>Transaction</code></td>
+<td>очередь операций и блокировки, чтобы место не продали дважды</td>
+</tr>
+<tr>
+<td><code>Authentication</code></td>
+<td>вход по коду и паролю, сеансы, токены, блокировка после ошибок</td>
+</tr>
+<tr>
+<td><code>LoginResult</code>, <code>RoleResolver</code></td>
+<td>результат входа и роль пользователя</td>
+</tr>
+<tr>
+<td><code>Captcha</code></td>
+<td>капча Яндекса, без ключей картинка с цифрами</td>
+</tr>
+<tr>
+<td><code>Notifier</code></td>
+<td>ставит письма в очередь</td>
+</tr>
+<tr>
+<td><code>Administration</code></td>
+<td>лимиты, сотрудники, настройки</td>
+</tr>
+<tr>
+<td><code>StaffAccounts</code></td>
+<td>аккаунты сотрудников в EasyAdmin: создать, изменить, заблокировать, удалить</td>
+</tr>
+<tr>
+<td><code>SiteContent</code></td>
+<td>тексты, контакты и документы сайта</td>
+</tr>
+<tr>
+<td><code>SettingsProvider</code></td>
+<td>общие настройки проекта</td>
+</tr>
+<tr>
+<td><code>Maintenance</code></td>
+<td>задачи по расписанию</td>
+</tr>
+</tbody></table>
+<h3>Domain: понятия проекта</h3>
+<p>Здесь нет запросов к базе, только правила и списки значений.</p>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Файлы</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Кто выполняет действие</td>
+<td><code>Actor</code>, <code>Role</code>, <code>Right</code>, <code>Portal</code></td>
+</tr>
+<tr>
+<td>Статусы</td>
+<td><code>TicketStatus</code>, <code>DepartureStatus</code>, <code>HoldStatus</code>, <code>NotificationState</code>, <code>BoardingEventKind</code></td>
+</tr>
+<tr>
+<td>Рейсы и места</td>
+<td><code>Availability</code>, <code>DepartureKey</code>, <code>Network</code></td>
+</tr>
+<tr>
+<td>Дата и время по Москве</td>
+<td><code>Moscow</code></td>
+</tr>
+<tr>
+<td>Письма, капча, отчёты</td>
+<td><code>NotificationKind</code>, <code>CaptchaPurpose</code>, <code>Report</code>, <code>ReportFormat</code></td>
+</tr>
+<tr>
+<td>Блоки сайта</td>
+<td><code>BlockPlace</code>, <code>ContactPlace</code>, <code>ContactType</code>, <code>StepIcon</code></td>
+</tr>
+</tbody></table>
+<h3>Entity: таблицы базы</h3>
+<p>Один файл описывает одну таблицу.</p>
+<table>
+<thead>
+<tr>
+<th>Группа</th>
+<th>Таблицы</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Рейсы</td>
+<td><code>Departure</code>, <code>Direction</code>, <code>TransportType</code>, <code>Vehicle</code>, <code>BoardingPoint</code>, <code>ScheduleSlot</code>, <code>ScheduleTemplate</code></td>
+</tr>
+<tr>
+<td>Билеты и места</td>
+<td><code>Ticket</code>, <code>OccupiedSeat</code>, <code>SeatHold</code>, <code>BoardingEvent</code>, <code>LimitRule</code></td>
+</tr>
+<tr>
+<td>Люди и вход</td>
+<td><code>Client</code>, <code>User</code>, <code>UserSession</code>, <code>LoginCode</code>, <code>CaptchaChallenge</code>, <code>Consent</code></td>
+</tr>
+<tr>
+<td>Письма</td>
+<td><code>Notification</code>, <code>NotificationTemplate</code></td>
+</tr>
+<tr>
+<td>Сайт</td>
+<td><code>ContentBlock</code>, <code>Announcement</code>, <code>FaqItem</code>, <code>TripStep</code>, <code>Contact</code>, <code>SiteDocument</code></td>
+</tr>
+<tr>
+<td>Служебные</td>
+<td><code>Settings</code>, <code>AuditLog</code>, <code>ProcessedOperation</code>, <code>ServiceDay</code></td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>OccupiedSeat</code> не даёт продать одно место дважды: это запрещает сама база.</li>
+<li><code>ServiceDay</code> нужна, чтобы операции на одну дату шли по очереди.</li>
+<li><code>ProcessedOperation</code> помнит выполненные запросы, поэтому повтор ничего не меняет.</li>
+</ul>
+<p><code>Migrations/</code> хранит изменения этих таблиц по порядку. Выкладка применяет новые сама.</p>
+<h3>Security: вход и права</h3>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>JwtAuthenticator</code></td>
+<td>вход по токену для <code>/api/v1</code></td>
+</tr>
+<tr>
+<td><code>SessionAuthenticator</code></td>
+<td>вход по куке для страниц и панелей</td>
+</tr>
+<tr>
+<td><code>AccountChecker</code></td>
+<td>на каждом запросе проверяет, не заблокирован ли аккаунт</td>
+</tr>
+<tr>
+<td><code>ActorProvider</code></td>
+<td>определяет, кто выполняет действие</td>
+</tr>
+<tr>
+<td><code>Voter/DepartureVoter</code></td>
+<td>относится ли рейс к участку сотрудника</td>
+</tr>
+<tr>
+<td><code>Voter/RightVoter</code></td>
+<td>есть ли у администратора нужное право</td>
+</tr>
+<tr>
+<td><code>EasyAdminScope</code>, <code>EasyAdminEntryPoint</code></td>
+<td>какие записи видит сотрудник в EasyAdmin и куда отправить гостя</td>
+</tr>
+</tbody></table>
+<h3>Остальные папки</h3>
+<table>
+<thead>
+<tr>
+<th>Папка</th>
+<th>Что внутри</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Command/</code></td>
+<td><code>app:install</code> заполняет пустую базу начальными данными, <code>app:user</code> создаёт сотрудника или меняет ему роль и пароль</td>
+</tr>
+<tr>
+<td><code>Message/</code>, <code>MessageHandler/</code></td>
+<td>задание «отправить письмо» и его выполнение: текст, HTML, картинка с QR-кодом</td>
+</tr>
+<tr>
+<td><code>EventListener/</code></td>
+<td>заголовки безопасности: запрет чужих скриптов и показа сайта внутри чужой страницы</td>
+</tr>
+<tr>
+<td><code>Exception/</code></td>
+<td><code>ApiException</code>: отказ по правилам, его текст видит пользователь</td>
+</tr>
+<tr>
+<td><code>Doctrine/</code></td>
+<td>дата и время рейса без часового пояса, по Москве</td>
+</tr>
+</tbody></table>
+<h2>Папка config</h2>
+<h3>Основные файлы</h3>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>services.yaml</code></td>
+<td>подключает все классы из <code>src</code>, вручную их перечислять не нужно</td>
+</tr>
+<tr>
+<td><code>routes.yaml</code></td>
+<td>берёт адреса из контроллеров</td>
+</tr>
+<tr>
+<td><code>routes/</code></td>
+<td>адреса библиотек: EasyAdmin, описание API</td>
+</tr>
+<tr>
+<td><code>bundles.php</code></td>
+<td>список подключённых пакетов Symfony</td>
+</tr>
+<tr>
+<td><code>packages/</code></td>
+<td>настройки по темам, таблица ниже</td>
+</tr>
+<tr>
+<td><code>preload.php</code></td>
+<td>ускоряет запуск на сервере</td>
+</tr>
+<tr>
+<td><code>reference.php</code>, <code>schema.json</code></td>
+<td>справка по всем настройкам, создаётся автоматически, руками не правим</td>
+</tr>
+<tr>
+<td><code>jwt/</code></td>
+<td>ключи для токенов, в git не хранятся</td>
+</tr>
+</tbody></table>
+<h3>Настройки в config/packages</h3>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>За что отвечает</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>security.yaml</code></td>
+<td>кто и куда может заходить: входы, роли, закрытые адреса</td>
+</tr>
+<tr>
+<td><code>rate_limiter.yaml</code></td>
+<td>пределы на почту: 5 кодов в час, 3 копии билета и 5 переносов за сутки</td>
+</tr>
+<tr>
+<td><code>doctrine.yaml</code></td>
+<td>подключение к базе и таблицы</td>
+</tr>
+<tr>
+<td><code>doctrine_migrations.yaml</code></td>
+<td>где лежат изменения базы</td>
+</tr>
+<tr>
+<td><code>messenger.yaml</code></td>
+<td>очередь писем: до 4 повторов через 1, 2, 4 и 8 минут</td>
+</tr>
+<tr>
+<td><code>scheduler.yaml</code></td>
+<td>задачи по расписанию</td>
+</tr>
+<tr>
+<td><code>mailer.yaml</code></td>
+<td>отправка почты</td>
+</tr>
+<tr>
+<td><code>lexik_jwt_authentication.yaml</code></td>
+<td>токены: ключи и срок 1 час</td>
+</tr>
+<tr>
+<td><code>framework.yaml</code></td>
+<td>язык, секрет приложения, доверенные прокси</td>
+</tr>
+<tr>
+<td><code>form.yaml</code></td>
+<td>защита форм EasyAdmin от чужих запросов</td>
+</tr>
+<tr>
+<td><code>nelmio_api_doc.yaml</code></td>
+<td>описание API в Swagger, открыто только в тестовом режиме</td>
+</tr>
+<tr>
+<td><code>monolog.yaml</code></td>
+<td>журналы ошибок</td>
+</tr>
+<tr>
+<td><code>asset.yaml</code></td>
+<td>связь с собранным фронтом</td>
+</tr>
+<tr>
+<td><code>lock.yaml</code>, <code>cache.yaml</code></td>
+<td>блокировки и кеш</td>
+</tr>
+<tr>
+<td><code>twig.yaml</code>, <code>twig_component.yaml</code></td>
+<td>шаблоны страниц</td>
+</tr>
+<tr>
+<td><code>routing.yaml</code></td>
+<td>адрес сайта для ссылок в письмах</td>
+</tr>
+<tr>
+<td><code>translation.yaml</code>, <code>validator.yaml</code></td>
+<td>переводы и проверка полей</td>
+</tr>
+</tbody></table>
+<p>Пароли и ключи в <code>config</code> не пишем. На сервере они лежат в файле <code>.env.local</code>, в git его нет.</p>
+<h2>Как проходит запрос</h2>
+<p>На примере брони билета:</p>
+<ol>
+<li><code>PassengerController</code> принимает <code>POST /api/v1/tickets</code>.</li>
+<li><code>JwtAuthenticator</code> узнаёт пассажира по токену, <code>AccountChecker</code> проверяет, что он не заблокирован.</li>
+<li><code>Input/BookingInput</code> проверяет поля.</li>
+<li><code>Gateway</code> передаёт действие в <code>ApiHandler</code>.</li>
+<li><code>Transaction</code> открывает транзакцию и ставит в очередь операции на эту дату.</li>
+<li><code>Booking</code> проверяет пределы и места, создаёт билет.</li>
+<li><code>Notifier</code> ставит письмо в очередь, <code>ApiHandler</code> пишет запись в журнал.</li>
+<li>Всё сохраняется вместе. Если на любом шаге отказ, не сохраняется ничего.</li>
+<li><code>Output/TicketView</code> собирает ответ.</li>
+<li>Фоновый процесс отправляет письмо с билетом.</li>
+</ol>
+<h2>Что работает в фоне</h2>
+<table>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Когда</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Отправка писем</td>
+<td>сразу, как письмо попало в очередь</td>
+</tr>
+<tr>
+<td>Снять просроченные резервы</td>
+<td>каждую минуту</td>
+</tr>
+<tr>
+<td>Удалить старые коды, капчи и сеансы</td>
+<td>каждый час</td>
+</tr>
+<tr>
+<td>Дополнить расписание</td>
+<td>в 00:05</td>
+</tr>
+<tr>
+<td>Удалить почту из старых билетов</td>
+<td>в 03:30</td>
+</tr>
+<tr>
+<td>Напомнить пассажирам о завтрашнем рейсе</td>
+<td>в 18:00</td>
+</tr>
+</tbody></table>
+<p>Время московское. Всё это делает команда <code>messenger:consume</code>, на сервере она запущена как служба <code>proliv-worker</code>. Если служба остановится, письма не уйдут, в том числе коды входа. Забронировать смогут только те, кто уже вошёл.</p>
+<h2>Где искать</h2>
+<table>
+<thead>
+<tr>
+<th>Нужно изменить</th>
+<th>Куда идти</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Правила брони, переноса, отмены, посадки</td>
+<td><code>src/Service/Booking.php</code></td>
+</tr>
+<tr>
+<td>Расчёт свободных мест</td>
+<td><code>src/Service/AvailabilityCalculator.php</code></td>
+</tr>
+<tr>
+<td>Поля в ответе API</td>
+<td><code>src/Rest/Output/</code></td>
+</tr>
+<tr>
+<td>Новый адрес API</td>
+<td><code>src/Rest/Controller/</code></td>
+</tr>
+<tr>
+<td>Кто куда может зайти</td>
+<td><code>config/packages/security.yaml</code></td>
+</tr>
+<tr>
+<td>Пределы на письма и переносы</td>
+<td><code>config/packages/rate_limiter.yaml</code></td>
+</tr>
+<tr>
+<td>Пределы на брони и места</td>
+<td>панель администратора, «Лимиты»</td>
+</tr>
+<tr>
+<td>Текст и вид писем</td>
+<td><code>src/MessageHandler/SendNotificationHandler.php</code>, темы в панели</td>
+</tr>
+<tr>
+<td>Таблицу в базе</td>
+<td><code>src/Entity/</code> и новая миграция</td>
+</tr>
+<tr>
+<td>Экран EasyAdmin</td>
+<td><code>src/Controller/Admin/</code></td>
+</tr>
+<tr>
+<td>Время фоновых задач</td>
+<td><code>src/Service/Maintenance.php</code></td>
+</tr>
+</tbody></table>
 </article></main><script>
 const go=()=>{const n=location.hash.slice(1)||'0';document.querySelectorAll('article').forEach(a=>a.hidden=a.id!=='d'+n);document.querySelectorAll('nav a').forEach(a=>a.className=a.hash==='#'+n?'on':'');scrollTo(0,0)};onhashchange=go;go()</script></html>

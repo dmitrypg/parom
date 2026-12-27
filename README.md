@@ -44,10 +44,6 @@ gunzip -c database/parom.sql.gz | psql -h 127.0.0.1 -U parom -d parom
 bin/console messenger:consume async scheduler_default   # отдельный запуск
 ```
 
-## Проверка
-
-`npm run check` проверяет сайт по контрактам из `docs/` на временной базе. Подробности: [checks/README.md](checks/README.md).
-
 ## Настройки
 
 Значения по умолчанию лежат в `.env`, свои укажите в `.env.local`.
@@ -149,7 +145,7 @@ The command asks for a password. Press Enter to generate one. For an existing em
 - Адреса начинаются с `/api/v1`. Код лежит в `src/Rest`: `Controller`, `Input` (запросы), `Output` (ответы).
 - Вход: `POST /captcha`, затем `/auth/code/login` или `/auth/password/login`. Полученный `token` передают в заголовке `Authorization: Bearer ...`. Куки API не принимает. Операций администратора в API нет.
 - Заголовок `Idempotency-Key` (UUID) защищает от повторного выполнения. Повторное бронирование вернёт тот же билет, остальные повторы ответят 204.
-- Ошибки: 401 нужен вход, 403 нет прав, 409 отказ по правилам, 422 неверные поля, 429 слишком много запросов.
+- Ошибки: 401 нужен вход, 403 нет прав, 409 отказ по правилам, 422 неверные поля.
 
 ### Данные
 

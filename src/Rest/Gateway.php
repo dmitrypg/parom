@@ -2,7 +2,6 @@
 
 namespace App\Rest;
 
-use App\Api\ActionLimiter;
 use App\Api\ActionResult;
 use App\Api\ApiHandler;
 use App\Api\Payload;
@@ -26,7 +25,6 @@ final readonly class Gateway
         private RequestStack $requests,
         private Security $security,
         private ApiHandler $handler,
-        private ActionLimiter $limiter,
         private ActorProvider $actors,
         private EntityManagerInterface $em,
     ) {
@@ -57,7 +55,6 @@ final readonly class Gateway
         if (!ApiHandler::isAllowed($actor->portal, $action)) {
             throw new AccessDeniedHttpException(ApiException::DENIED);
         }
-        $this->limiter->consume($this->request(), $action);
         $key = $this->request()->headers->get('Idempotency-Key') ?? Uuid::v4()->toRfc4122();
 
         return $this->handler->handle($action, new Payload($data + ['req' => $key, 'request' => $key]), $actor, null);

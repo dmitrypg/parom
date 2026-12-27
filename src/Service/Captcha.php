@@ -8,7 +8,6 @@ use App\Exception\ApiException;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -25,7 +24,6 @@ final readonly class Captcha
     public function __construct(
         private Connection $connection,
         private HttpClientInterface $http,
-        private RequestStack $requests,
         private LoggerInterface $logger,
         #[Autowire('%env(SMARTCAPTCHA_CLIENT_KEY)%')]
         private string $clientKey,
@@ -89,7 +87,7 @@ final readonly class Captcha
     {
         try {
             $response = $this->http->request('POST', self::VALIDATE, ['timeout' => 5, 'body' => [
-                'secret' => $this->serverKey, 'token' => $token, 'ip' => $this->requests->getCurrentRequest()?->getClientIp(),
+                'secret' => $this->serverKey, 'token' => $token,
             ]]);
 
             return 'ok' === ($response->toArray()['status'] ?? null);

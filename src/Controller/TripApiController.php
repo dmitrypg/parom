@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Api\ActionLimiter;
 use App\Api\ApiHandler;
 use App\Api\Payload;
 use App\Api\ViewBuilder;
@@ -28,7 +27,6 @@ final readonly class TripApiController
         private ApiHandler $handler,
         private ViewBuilder $view,
         private LoggerInterface $logger,
-        private ActionLimiter $limiter,
         private ActorProvider $actors,
         private Authentication $authentication,
     ) {
@@ -55,7 +53,6 @@ final readonly class TripApiController
         $data = Payload::fromJson($request->getContent());
         $action = $data->string('a', 20);
         ApiException::unless(ApiHandler::isAllowed($actor->portal, $action));
-        $this->limiter->consume($request, $action);
 
         $cookie = $actor->portal->cookie();
         $result = $this->handler->handle($action, $data, $actor, $request->cookies->get($cookie));

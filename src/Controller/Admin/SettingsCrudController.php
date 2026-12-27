@@ -72,7 +72,8 @@ final class SettingsCrudController extends AbstractCrudController
         yield FormField::addFieldset('Лимиты');
         yield IntegerField::new('dayLimit', 'Всего в сутки');
         yield IntegerField::new('maxGroup', 'Группа, чел.');
-        yield IntegerField::new('ticketsPerEmail', 'Броней на почту в день')->hideOnIndex();
+        yield IntegerField::new('ticketsPerDeparture', 'Билетов на почту на рейс')->hideOnIndex();
+        yield IntegerField::new('ticketsPerEmail', 'Билетов на почту в день')->hideOnIndex();
         yield IntegerField::new('staffQuota', 'Служебная квота')->hideOnIndex();
         yield IntegerField::new('openDays', 'Открытие за дней')->setHelp('Не более 365 дней.')->hideOnIndex();
         yield IntegerField::new('closeMinutes', 'Закрытие за минут')->hideOnIndex();
@@ -155,6 +156,8 @@ final class SettingsCrudController extends AbstractCrudController
                 'ticketTitle' => $settings->ticketTitle,
                 'dayLimit' => $settings->dayLimit,
                 'maxGroup' => $settings->maxGroup,
+                'ticketsPerDeparture' => $settings->ticketsPerDeparture,
+                'ticketsPerEmail' => $settings->ticketsPerEmail,
             ], \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES), 0, 500),
         ));
         $entityManager->flush();

@@ -44,10 +44,6 @@ gunzip -c database/parom.sql.gz | psql -h 127.0.0.1 -U parom -d parom
 bin/console messenger:consume async scheduler_default   # отдельный запуск
 ```
 
-## Проверка
-
-`npm run check` проверяет сайт по контрактам из `docs/` на временной базе. Подробности: [checks/README.md](checks/README.md).
-
 ## Настройки
 
 Значения по умолчанию лежат в `.env`, свои укажите в `.env.local`.

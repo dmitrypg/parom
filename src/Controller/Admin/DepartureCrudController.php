@@ -2,11 +2,13 @@
 
 namespace App\Controller\Admin;
 
+use App\Domain\Availability;
 use App\Domain\DepartureStatus;
 use App\Entity\Departure;
 use App\Entity\Direction;
 use App\Entity\Vehicle;
 use App\Security\EasyAdminScope;
+use App\Service\AvailabilityCalculator;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
@@ -32,9 +34,13 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_STAFF')]
 final class DepartureCrudController extends AbstractCrudController
 {
+    /** @var array<string, array<int, Availability>> */
+    private array $availabilityByDate = [];
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly EasyAdminScope $scope,
+        private readonly AvailabilityCalculator $availability,
     ) {
     }
 
@@ -76,6 +82,14 @@ final class DepartureCrudController extends AbstractCrudController
             ->setRequired(true)
             ->formatValue(static fn (?DepartureStatus $status) => $status?->label() ?? '');
         yield IntegerField::new('seatLimit', 'Лимит мест')->setRequired(true);
+        yield IntegerField::new('heldSeats', 'Резерв')
+            ->hideOnForm()
+            ->setValue(0)
+            ->formatValue(fn (mixed $value, mixed $departure): int => $this->seats($departure)?->held ?? 0);
+        yield IntegerField::new('freeSeats', 'Свободно')
+            ->hideOnForm()
+            ->setValue(0)
+            ->formatValue(fn (mixed $value, mixed $departure): int => $this->seats($departure)?->free ?? 0);
         yield IntegerField::new('capacity', 'Вместимость')->hideOnIndex();
         yield AssociationField::new('tickets', 'Билеты')->onlyOnDetail();
         yield AssociationField::new('holds', 'Резервы')->onlyOnDetail();
@@ -137,6 +151,16 @@ final class DepartureCrudController extends AbstractCrudController
     {
         $this->prepare($entityInstance);
         parent::updateEntity($entityManager, $entityInstance);
+    }
+
+    private function seats(mixed $departure): ?Availability
+    {
+        if (!$departure instanceof Departure || null === $departure->id) {
+            return null;
+        }
+        $this->availabilityByDate[$departure->date] ??= $this->availability->forPeriod($departure->date, $departure->date);
+
+        return $this->availabilityByDate[$departure->date][$departure->id] ?? null;
     }
 
     private function denyStaffEdit(): void

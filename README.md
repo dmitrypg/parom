@@ -118,6 +118,8 @@ The Site section also lists questions and answers. An administrator can add a qu
 
 The Site section also lists documents. The two positions are fixed: the terms of use and the personal data policy. An administrator can change the name and upload a PDF up to 240 KB. A new file increases the version and changes the site link to `/documents/{position}/{version}.pdf`.
 
+The Settings item edits the single settings row. An administrator can change the site title and description, the mail intro and signature, the ticket title, the ticket sources and the booking limits. A limit that no longer covers sold seats or holds is rejected. Saving limits also resets the expiry of open holds.
+
 ```bash
 symfony console app:user admin@example.org --role=ADMIN
 symfony console app:user staff@example.org --role=STAFF

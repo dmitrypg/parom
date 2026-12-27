@@ -39,8 +39,12 @@ class Settings
     #[ORM\Column]
     public int $maxGroup = 8;
 
+    /** Tickets of one email per travel date, and also per day of booking on the site. */
     #[ORM\Column]
-    public int $ticketsPerEmail = 5;
+    public int $ticketsPerEmail = 8;
+
+    #[ORM\Column(options: ['default' => 2])]
+    public int $ticketsPerDeparture = 2;
 
     #[ORM\Column]
     public int $openDays = 90;

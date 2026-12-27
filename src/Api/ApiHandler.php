@@ -147,15 +147,15 @@ final readonly class ApiHandler
         $entity = match ($action) {
             'book' => $this->booking->book($actor, $data->key(), $data->int('n', 1), $data->string('source', 200), $data->uuid('req')),
             'issue' => $this->issue($data, $actor),
-            'move' => $this->booking->acceptOffer($actor, $this->ticket($data), $data->key(), $data->uuid('req')),
-            'rebook' => $this->booking->rebook($actor, $this->ticket($data), $data->key(), $data->uuid('req')),
+            'move' => $this->booking->acceptOffer($actor, $this->ticket($data, $actor), $data->key(), $data->uuid('req')),
+            'rebook' => $this->booking->rebook($actor, $this->ticket($data, $actor), $data->key(), $data->uuid('req')),
             'board' => $this->booking->board($actor, $data->required('token'), $data->int('n', 1), $data->int('used')),
-            'respond' => $this->booking->declineOffer($actor, $this->ticket($data)),
-            'offer' => $this->booking->offer($actor, $this->ticket($data), $data->key()),
-            'cancel' => $this->booking->cancel($actor, $this->ticket($data)),
-            'unboard' => $this->booking->undoBoarding($actor, $this->ticket($data)),
-            'absence' => $this->booking->markAbsent($actor, $this->ticket($data), $data->int('used')),
-            'resend' => $this->booking->resend($actor, $this->ticket($data), $data->string('token')),
+            'respond' => $this->booking->declineOffer($actor, $this->ticket($data, $actor)),
+            'offer' => $this->booking->offer($actor, $this->ticket($data, $actor), $data->key()),
+            'cancel' => $this->booking->cancel($actor, $this->ticket($data, $actor)),
+            'unboard' => $this->booking->undoBoarding($actor, $this->ticket($data, $actor)),
+            'absence' => $this->booking->markAbsent($actor, $this->ticket($data, $actor), $data->int('used')),
+            'resend' => $this->booking->resend($actor, $this->ticket($data, $actor), $data->string('token')),
             'reserve' => $this->holds->request($actor, $data->key(), $data->int('n', 1), $this->instant($data), $data->string('reason', 500)),
             'approve' => $this->holds->decide($actor, $this->hold($data), $data->bool('yes')),
             'releaseHold' => $this->holds->release($actor, $this->hold($data)),
@@ -211,9 +211,16 @@ final readonly class ApiHandler
         $this->captcha->verify($captcha->string('id'), $captcha->string('answer', 4000), $portal, $purpose);
     }
 
-    private function ticket(Payload $data): Ticket
+    private function ticket(Payload $data, Actor $actor): Ticket
     {
-        return $this->em->getRepository(Ticket::class)->findOneBy(['number' => $data->string('id')]) ?? throw new ApiException('Билет не найден');
+        $ticket = $this->em->getRepository(Ticket::class)->findOneBy(['number' => $data->string('id')]);
+        // The answer must not show that the ticket of another passenger exists. The token of the ticket gives access to a copy.
+        ApiException::unless(
+            $ticket && ($actor->isEmployee() || $actor->owns($ticket) || hash_equals($ticket->token, $data->string('token'))),
+            'Билет не найден',
+        );
+
+        return $ticket;
     }
 
     private function hold(Payload $data): SeatHold

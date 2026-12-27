@@ -1,1043 +1,284 @@
-"use client";
-import Desk from "./Desk";
-import "./desk.css";
 import React, { useEffect, useRef, useState } from "react";
-import {
-  UserRound,
-  Phone,
-  Ticket,
-  CalendarDays,
-  UsersRound,
-  Minus,
-  Plus,
-  Clock3,
-  Mail,
-  ChevronDown,
-  X,
-  MapPin,
-  ScanLine,
-  ParkingCircle,
-  Check,
-  ShieldCheck,
-  Menu,
-  Waves,
-  Settings,
-  Download,
-  LogOut,
-  Compass,
-  BookOpen,
-} from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
-import SmartCaptcha from "./Captcha";
-import adminApi from "./api/admin";
-import restApi from "./api/rest";
-import { routes, types, kinds, shown, back, initial, date, uid, live } from "./lib/trips.js";
-const fmt = (d) =>
-    new Date(d + "T12:00").toLocaleDateString("ru", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }),
-  plural = (n) =>
-    n % 100 >= 11 && n % 100 <= 14
-      ? "мест"
-      : n % 10 === 1
-        ? "место"
-        : [2, 3, 4].includes(n % 10)
-          ? "места"
-          : "мест";
-const clock = (t) =>
-  new Date(t).toLocaleString("ru", {
-    timeZone: "Europe/Moscow",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-const stepIcons = {
-  calendar: CalendarDays,
-  ticket: Ticket,
-  clock: Clock3,
-  scan: ScanLine,
-};
-const emptyContent = {
-  contacts: [],
-  steps: [],
-  blocks: {},
-  announcements: [],
-  faq: [],
-};
-// A short signal for the employee who looks at the passenger and not at the screen.
-function signal(ok) {
-  navigator.vibrate?.(ok ? 120 : [120, 80, 120]);
-  try {
-    const audio = new AudioContext(),
-      tone = audio.createOscillator();
-    tone.frequency.value = ok ? 880 : 220;
-    tone.connect(audio.destination);
-    tone.start();
-    tone.stop(audio.currentTime + (ok ? 0.15 : 0.4));
-    tone.onended = () => audio.close();
-  } catch {}
-}
-function QR({ value }) {
-  return <QRCodeSVG value={value} size={240} level="M" marginSize={4} />;
-}
-function Camera({ read }) {
-  const ref = useRef(),
-    [msg, M] = useState("Разрешите доступ к камере");
-  useEffect(() => {
-    let stream,
-      done = false,
-      timer;
-    (async () => {
-      try {
-        let decode = (await import("jsqr")).default;
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-        });
-        if (done) {
-          stream.getTracks().forEach((x) => x.stop());
-          return;
-        }
-        let el = ref.current;
-        el.srcObject = stream;
-        await el.play();
-        M("Наведите камеру на QR-код");
-        let c = document.createElement("canvas"),
-          ctx = c.getContext("2d", { willReadFrequently: true });
-        timer = setInterval(() => {
-          if (done || !el.videoWidth) return;
-          c.width = el.videoWidth;
-          c.height = el.videoHeight;
-          ctx.drawImage(el, 0, 0);
-          let q = decode(
-            ctx.getImageData(0, 0, c.width, c.height).data,
-            c.width,
-            c.height,
-          );
-          if (q) {
-            clearInterval(timer);
-            read(q.data);
-          }
-        }, 240);
-      } catch {
-        M("Камера недоступна. Введите код вручную.");
-      }
-    })();
-    return () => {
-      done = true;
-      clearInterval(timer);
-      stream?.getTracks().forEach((x) => x.stop());
-    };
-  }, []);
-  return (
-    <>
-      <video muted playsInline ref={ref} />
-      <p>{msg}</p>
-    </>
-  );
-}
-export default function App({ portal = "passenger" }) {
+import { X } from "lucide-react";
+import "./desk.css";
+import Entrance from "./cabinet/Entrance";
+import Cancel from "./dialogs/Cancel";
+import Code from "./dialogs/Code";
+import Login from "./dialogs/Login";
+import MyTickets from "./dialogs/MyTickets";
+import Rebook, { rebooked } from "./dialogs/Rebook";
+import TicketCard from "./dialogs/TicketCard";
+import { pathOf, useAddress } from "./lib/address.js";
+import { uid } from "./lib/trips.js";
+import { useLogin } from "./lib/useLogin.js";
+import { forgetTickets, useTrips } from "./lib/useTrips.js";
+import Agreements from "./site/Agreements";
+import Booking from "./site/Booking";
+import MailField from "./site/MailField";
+import Site from "./site/Site";
+import Challenge from "./ui/Challenge";
+import DateField from "./ui/DateField";
+import RoutePicker from "./ui/RoutePicker";
+import TransportPicker from "./ui/TransportPicker";
+
+/** State and dialogs of the site "/", of the cabinet "/staff" and of the panel "/admin". */
+export default function Portal({ portal = "passenger" }) {
   const service = portal !== "passenger",
-    staffMode = portal === "staff",
-    [api] = useState(() => (portal === "admin" ? adminApi : restApi(portal)));
-  const [s, S] = useState({ ...initial(), rows: [], email: "", role: "" }),
-    [d, D] = useState(""),
-    [r, R] = useState(0),
-    [v, V] = useState(0),
-    [n, N] = useState(1),
-    [time, T] = useState("09:00"),
-    [modal, M] = useState(""),
-    [email, E] = useState(""),
-    [terms, A] = useState(false),
-    [policy, P] = useState(false),
-    [captcha, C] = useState(false),
-    [code, K] = useState(""),
-    [item, I] = useState(null),
-    [notice, H] = useState(""),
-    [busy, B] = useState(false),
-    [tab, L] = useState(0),
-    [token, U] = useState(""),
-    [qty, Q] = useState(1),
-    [scan, Z] = useState(false),
-    [search, F] = useState(""),
-    [source, G] = useState(""),
-    [content, setContent] = useState(emptyContent),
-    [now, setNow] = useState(Date.now()),
-    [verdict, setVerdict] = useState(null),
-    [contact, W] = useState(false),
-    [history, Y] = useState(false),
-    [reg, J] = useState(false),
-    [ready, O] = useState(false),
-    // Departure chosen for moving a ticket.
-    [target, setTarget] = useState("");
-  const req = useRef(""),
-    serial = useRef(0),
-    dialog = useRef(),
-    lock = useRef(false),
-    dateInput = useRef(),
+    staffMode = portal === "staff";
+  const [modal, setModal] = useState(""),
+    // Ticket shown in the open dialog.
+    [item, setItem] = useState(null),
+    // Pages of the staff. Passengers do not download them.
+    [cabinet, setCabinet] = useState({}),
+    [contactsOpen, setContactsOpen] = useState(false),
+    [history, setHistory] = useState(false),
+    // Mark of the place where the visitor scanned the QR code of the site.
+    [source] = useState(
+      () => new URLSearchParams(location.search).get("point") || "",
+    );
+  const dialog = useRef(),
+    // Address of a ticket that waits for the login.
+    wanted = useRef(""),
+    // Key of the booking that the form prepares.
+    bookingKey = useRef(""),
     // Booking that waits for the code from the letter.
-    pending = useRef(null),
-    // One key for one chosen departure: a retry after a lost response returns the same ticket.
-    moveReq = useRef("");
-  const point = s.points[r * types.length + v],
-    f = s.rows.find((x) => x.time === time),
-    alt = s.rows.find((x) => x.time > time && x.free >= n),
-    admin = portal === "admin" && !!s.role,
-    newTrip = item && s.rows.find((x) => x.key === target && x.free >= item.n);
+    pending = useRef(null);
+  const trips = useTrips({ portal, onOffline: () => open("mine") }),
+    { s, trip, choose, offered, ready, busy, notice, setNotice, call } = trips,
+    signedIn = !!(service ? s.role : s.email),
+    admin = portal === "admin" && signedIn,
+    login = useLogin({
+      service,
+      s,
+      trip,
+      api: trips.api,
+      call,
+      needed: modal === "login" || (!modal && ready && !signedIn),
+      onError: setNotice,
+    });
+
+  function open(x) {
+    if (modal === "admin" && x !== "admin") call("read");
+    setModal(x);
+    setNotice("");
+    setContactsOpen(false);
+    if (!x) {
+      pending.current = null;
+      wanted.current = "";
+    }
+    if (x === "login") login.reset();
+  }
+  useEffect(() => {
+    // The file has another name after an update of the site, so an old page may not get it.
+    if (service)
+      import("./cabinet").then(setCabinet, () => setCabinet({ failed: true }));
+  }, []);
   useEffect(() => {
     if (admin && new URLSearchParams(location.search).get("easyadmin") === "1")
       location.replace("/admin/easyadmin");
   }, [admin]);
-  function open(x) {
-    if (modal === "admin" && x !== "admin") call("read");
-    M(x);
-    H("");
-    W(false);
-    Z(false);
-    setVerdict(null);
-    if (!x) pending.current = null;
-    if (x === "login") {
-      A(false);
-      P(false);
-      C(false);
-      J(false);
-    }
-  }
-  async function call(a = "read", extra = {}) {
-    let write = a !== "read";
-    if (write && lock.current) return;
-    if (write) {
-      B(true);
-      lock.current = true;
-      H("");
-    }
-    const i = ++serial.current;
-    try {
-      const x = await api(a, {
-        d,
-        r,
-        v,
-        n,
-        email,
-        terms,
-        policy,
-        captcha: captcha ? { id: captcha.id, answer: captcha.answer } : null,
-        source,
-        version: s.docs
-          .slice(0, 2)
-          .map((x) => x[2])
-          .join(),
-        ...extra,
-      });
-      if (i === serial.current) {
-        S(x); if (x.testEmail && !service) E(x.testEmail);
-        if (x.email && !x.role)
-          try {
-            sessionStorage.setItem(
-              "myTickets",
-              JSON.stringify({
-                tickets: x.tickets,
-                points: x.points,
-                title: x.title,
-              }),
-            );
-          } catch {}
-        O(true);
-      }
-      return x;
-    } catch (e) {
-      H(e.message);
-      if (!service && !navigator.onLine && a === "read") {
-        let cache = JSON.parse(sessionStorage.getItem("myTickets") || "null");
-        if (cache) {
-          S({ ...s, ...cache, email: "Локальная копия • статус не проверен" });
-          open("mine");
-        }
-      }
-      if (["code", "password"].includes(a)) C(false);
-      if (write && (["book", "rebook", "cancel"].includes(a) || e.signedOut)) await call("read");
-    } finally {
-      if (write) {
-        lock.current = false;
-        B(false);
-      }
-    }
-  }
-  useEffect(() => {
-    D(date(1));
-    G(new URLSearchParams(location.search).get("point") || "");
-    if (service) return;
-    // Booking works without the texts, so an error here is not shown.
-    fetch("/api/v1/content")
-      .then((x) => (x.ok ? x.json() : emptyContent))
-      .then((x) => setContent({ ...emptyContent, ...x }), () => {});
-    let timer = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(timer);
-  }, []);
-  useEffect(() => {
-    if (d) {
-      O(false);
-      call();
-    }
-  }, [d, r, v]);
-  useEffect(() => {
-    if (!service && shown.length && !shown.includes(v)) V(shown[0]);
-  }, [ready, service, v]);
-  // The chosen time can be missing on another date or transport.
-  useEffect(() => {
-    const first = s.rows.find((x) => x.free) || s.rows[0];
-    if (ready && first && !f) T(first.time);
-  }, [ready, s.rows]);
-  useEffect(() => {
-    req.current = uid();
-  }, [d, r, v, time, n, email]);
   useEffect(() => {
     if (modal) {
       dialog.current.showModal();
       dialog.current.scrollTop = 0;
     } else dialog.current.close();
   }, [modal]);
-  async function account(a, extra = {}, dest = "") {
-    if (await call(a, extra)) {
-      sessionStorage.removeItem("myTickets");
-      await call();
-      A(false);
-      P(false);
-      C(false);
-      if (service) E("");
-      L(0);
-      I(null);
-      open(dest);
-    }
+  useAddress({
+    active: ready && !service,
+    path: pathOf(modal, item),
+    onVisit: visit,
+  });
+
+  /** After a login or a logout: loads the new state and opens the next dialog. */
+  async function changeSession(next = "") {
+    forgetTickets();
+    const x = await call();
+    login.reset();
+    if (service) login.setEmail("");
+    setItem(null);
+    if (next === "mine" && x) visit(wanted.current || "/tickets", x);
+    else open(next);
   }
-  const docs = (i) => (
-    <a href={s.docs[i][1]} download={s.docs[i][0] + ".pdf"}>
-      {s.docs[i][0]}
-    </a>
-  );
-  const agreements = (
-    <div className="checks">
-      <label>
-        <input
-          required
-          type="checkbox"
-          checked={terms}
-          onChange={(e) => A(e.target.checked)}
-        />{" "}
-        <span>Принимаю {docs(0)}</span>
-      </label>
-      <label>
-        <input
-          required
-          type="checkbox"
-          checked={policy}
-          onChange={(e) => P(e.target.checked)}
-        />
-        <span>Соглашаюсь на обработку персональных данных · {docs(1)}</span>
-      </label>
-    </div>
-  );
-  const challengeSeq = useRef(0);
-  const purpose = service ? "password" : "code";
-  async function refresh() {
-    const seq = ++challengeSeq.current;
-    try {
-      const x = await api("challenge", { d, r, v, purpose });
-      if (seq === challengeSeq.current)
-        C({ ...x.challenge, purpose, answer: "" });
-    } catch (e) {
-      H(e.message);
-    }
+  async function logout() {
+    if (await call("logout")) await changeSession();
   }
-  useEffect(() => {
-    if (
-      d &&
-      (!captcha || captcha.purpose !== purpose) &&
-      ((!modal && ready && (service ? !s.role : !s.email)) || modal === "login")
-    )
-      refresh();
-  }, [!!d, !!captcha, modal, purpose, ready, s.email, s.role]);
-  const cap = captcha?.key ? (
-    <SmartCaptcha
-      key={captcha.id}
-      sitekey={captcha.key}
-      onToken={(answer) => C((x) => ({ ...x, answer }))}
-      onError={H}
-    />
-  ) : (
-    <div className="challenge">
-      {captcha && captcha.purpose === purpose ? (
-        <>
-          <img src={captcha.src} alt="Четыре цифры" />
-          <input
-            required
-            aria-label="Код с картинки"
-            placeholder="Код с картинки"
-            inputMode="numeric"
-            pattern="[0-9]{4}"
-            maxLength={4}
-            autoComplete="off"
-            value={captcha.answer}
-            onChange={(e) => C({ ...captcha, answer: e.target.value })}
-          />
-        </>
-      ) : (
-        <span>Проверочный код</span>
-      )}
-      <button type="button" onClick={refresh} title="Новый код">
-        ↻
-      </button>
-    </div>
-  );
-  const mail = (
-    <label>
-      {s.preview ? "Тестовая почта" : "Электронная почта"}
-      <div className="field">
-        <Mail />
-        <input
-          required
-          type="email"
-          readOnly={s.preview}
-          autoComplete="email"
-          placeholder={s.preview ? "Тестовый адрес" : "name@example.ru"}
-          value={email}
-          onChange={(e) => E(e.target.value)}
-        />
-      </div>
-    </label>
-  );
-  const transportPicker = (
-    <div>
-      <b>Вид транспорта</b>
-      <div className="options transport">
-        {(service ? types.map((_, i) => i) : shown).map((i) => (
-            <button
-              key={types[i]}
-              type="button"
-              aria-pressed={v === i}
-              onClick={() => V(i)}
-            >
-              {kinds[i] ? <img src={kinds[i]} alt="" /> : null}
-              {types[i]}
-            </button>
-          ))}
-      </div>
-    </div>
-  );
-  const selectors = (
-    <div className="pair">
-      <div>
-        <b>Направление</b>
-        <div className="options">
-          {routes.map((x, i) => (
-            <button
-              type="button"
-              key={x}
-              aria-pressed={r === i}
-              onClick={() => R(i)}
-            >
-              {x}
-            </button>
-          ))}
-        </div>
-      </div>
-      {transportPicker}
-    </div>
-  );
-  const calendar = (
-    <label>
-      Дата поездки
-      <div
-        className="field date"
-        onClick={(e) => {
-          if (e.target !== dateInput.current) dateInput.current?.showPicker?.();
-        }}
-      >
-        <CalendarDays />
-        {d && fmt(d)}{" "}
-        <small>
-          {d &&
-            new Date(d + "T12:00").toLocaleDateString("ru", {
-              weekday: "long",
-            })}
-        </small>
-        <ChevronDown />
-        <input
-          aria-label="Дата поездки"
-          ref={dateInput}
-          type="date"
-          min={date()}
-          value={d}
-          onChange={(e) => e.target.value && D(e.target.value)}
-        />
-      </div>
-    </label>
-  );
-  const counters = (x, set, max) => (
-    <div className="field count">
-      <UsersRound />
-      <span>
-        {x} {x === 1 ? "пассажир" : x < 5 ? "пассажира" : "пассажиров"}
-      </span>
-      <button
-        aria-label="Уменьшить"
-        type="button"
-        disabled={x <= 1}
-        onClick={() => set(x - 1)}
-      >
-        <Minus />
-      </button>
-      <button
-        type="button"
-        aria-label="Увеличить"
-        disabled={x >= max}
-        onClick={() => set(x + 1)}
-      >
-        <Plus />
-      </button>
-    </div>
-  );
+  async function requestCode() {
+    const sent = await login.requestCode();
+    if (sent) open("code");
+    return sent;
+  }
+  async function enterPassword(values) {
+    const next = await login.enterPassword(values);
+    if (next === "code") return open("code");
+    if (!next) return;
+    await call();
+    open("admin");
+  }
+  async function confirmCode(values) {
+    const booking = pending.current;
+    if (!(await login.verify(values))) return;
+    if (!booking) return changeSession(service ? "admin" : "mine");
+    forgetTickets();
+    login.reset();
+    // A failed booking leaves its message on the page.
+    if (!(await book(booking))) setModal("");
+  }
+  async function book(booking) {
+    const x = await call("book", { ...booking, source });
+    if (!x) return false;
+    bookingKey.current = uid();
+    show(x.item);
+    return true;
+  }
+  async function submitBooking(booking) {
+    if (s.email) return book(booking);
+    if (await requestCode()) pending.current = booking;
+  }
+
+  /** Opens the dialog of an address of the site. */
+  function visit(path, { email, tickets } = s) {
+    const [, section, id, action] = path.split("/");
+    if (!section) return open("");
+    if (!email) {
+      open("login");
+      wanted.current = section === "tickets" ? path : "";
+      return;
+    }
+    const t = id && tickets.find((x) => x.id === id);
+    if (!t) {
+      open("mine");
+      if (id) setNotice("Билет № " + id + " не найден в вашем кабинете.");
+    } else if (action === "move" && t.changeUntil) startRebook(t);
+    else if (action === "cancel" && t.cancellable) startCancel(t);
+    else show(t);
+  }
   function show(t) {
-    I(t);
+    setItem(t);
     open("ticket");
   }
-  const resend = async (t) => {
-    if (await call("resend", { token: t.token, id: t.id }))
-      H(
+  function startRebook(t) {
+    setItem(t);
+    open("rebook");
+    trips.load({ d: t.d, r: t.r, v: t.v });
+  }
+  function startCancel(t) {
+    setItem(t);
+    open("cancel");
+  }
+  async function cancel() {
+    if (!(await call("cancel", { id: item.id }))) return;
+    open(admin ? "admin" : "mine");
+    setNotice("Билет № " + item.id + " отменён, места освобождены");
+  }
+  async function resend() {
+    if (await call("resend", { token: item.token, id: item.id }))
+      setNotice(
         s.delivery
           ? "Копия добавлена в очередь"
           : "Демо • копия добавлена в очередь, отправка отключена",
       );
-  };
-  function startRebook(t) {
-    I(t);
-    R(t.r);
-    V(t.v);
-    D(t.d);
-    setTarget("");
-    O(false);
-    open("rebook");
-    call("read", { d: t.d, r: t.r, v: t.v });
   }
-  function startCancel(t) {
-    I(t);
-    open("cancel");
+  async function unboard() {
+    const x = await call("unboard", { id: item.id });
+    if (!x) return;
+    setItem(x.item);
+    setNotice("Посадка отменена");
   }
-  const trip = (title, t) => (
-    <div className="trip">
-      <small>{title}</small>
-      <b>{routes[t.r]}</b>
-      <span>
-        {types[t.v]} · {fmt(t.d)} в {t.time}
-      </span>
-    </div>
-  );
-  const ticket = (t) => (
-    <>
-      <h2>{routes[t.r]}</h2>
-      <p>
-        {types[t.v]} · {fmt(t.d)} в {t.time}
-      </p>
-      <strong>
-        {t.status} · № {t.id}
-      </strong>
-      <p>
-        Пассажиров — {t.n} · Места — {t.seats.join(", ")}
-      </p>
-    </>
-  );
-  function save() {
-    let c = document.createElement("canvas");
-    c.width = 840;
-    c.height = 1090;
-    let ctx = c.getContext("2d"),
-      im = new Image();
-    let lines = dialog.current
-      .querySelector(".pass")
-      .innerText.split("\n")
-      .filter(Boolean);
-    im.onload = () => {
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, 840, 1090);
-      ctx.fillStyle = "#102a43";
-      ctx.font = "24px Arial";
-      lines.forEach((l, i) => ctx.fillText(l, 36, 48 + i * 42, 770));
-      ctx.drawImage(im, 200, 630, 440, 440);
-      let a = document.createElement("a");
-      a.download = item.id + ".png";
-      a.href = c.toDataURL();
-      a.click();
-    };
-    im.src =
-      "data:image/svg+xml;charset=utf-8," +
-      encodeURIComponent(
-        new XMLSerializer().serializeToString(
-          dialog.current.querySelector(".pass svg"),
-        ),
-      );
-  }
-  async function check(value) {
-    Z(false);
-    I(null);
-    setVerdict(null);
-    U(value);
-    let x = await call("check", { token: value }),
-      left = x ? x.item.n - x.item.used : 0;
-    if (x) {
-      I(x.item);
-      Q(Math.max(1, left));
-    }
-    setVerdict(
-      left > 0
-        ? { ok: true, text: "Билет действителен" }
-        : { ok: false, text: x ? "Все пассажиры уже прошли" : "" },
-    );
-    signal(left > 0);
-  }
-  function next() {
-    I(null);
-    U("");
-    H("");
-    setVerdict(null);
-    Z(true);
-  }
-  const tripList = (list) =>
-    list.length ? (
-      list.map((t) => (
-        <div className="line" key={t.id}>
-          <div>
-            <b>
-              {routes[t.r]} · {types[t.v]}
-            </b>
-            <p>
-              {fmt(t.d)} · {t.time} · {t.n} чел. · {t.status}
-            </p>
-            <small>
-              {[t.id, t.email].filter(Boolean).join(" · ")}
-            </small>
-          </div>
-          {t.offer && live(t) && !admin && (
-            <div>
-              Предложен перенос · {fmt(t.offer.slice(0, 10))} · {routes[t.offer[11]]}{" "}
-              · {types[t.offer[13]]} · {t.offer.slice(-5)}
-              <button
-                onClick={async () => {
-                  let [day, dr, vt] = t.offer.split("|");
-                  let y = await call("move", {
-                    key: t.offer,
-                    id: t.id,
-                    n: t.n,
-                    d: day,
-                    r: +dr,
-                    v: +vt,
-                    req: uid(),
-                  });
-                  if (y) {
-                    show(y.item);
-                    call();
-                  }
-                }}
-              >
-                Подтвердить перенос
-              </button>
-              <button
-                onClick={() => call("respond", { id: t.id, request: uid() })}
-              >
-                Отклонить
-              </button>
-            </div>
-          )}
-          {t.changeUntil && (
-            <button disabled={busy} onClick={() => startRebook(t)}>
-              Перенести
-            </button>
-          )}
-          {t.cancellable && (
-            <button disabled={busy} onClick={() => startCancel(t)}>
-              Отменить
-            </button>
-          )}
-          <button onClick={() => show(t)}>Билет</button>
-        </div>
-      ))
+
+  const loading =
+    notice && !busy ? (
+      <button
+        type="button"
+        onClick={() => {
+          setNotice("");
+          call();
+        }}
+      >
+        Повторить
+      </button>
     ) : (
-      <p>Здесь пока нет билетов.</p>
+      "Загрузка рейсов…"
     );
+  const challenge = <Challenge {...login.challenge} />;
+  const mail = (
+    <MailField
+      value={login.email}
+      onChange={login.setEmail}
+      preview={s.preview}
+    />
+  );
+  const agreements = <Agreements docs={s.docs} {...login.agreements} />;
+  const route = (
+    <RoutePicker value={trip.r} onChange={(r) => choose({ r })}>
+      <TransportPicker
+        offered={offered}
+        value={trip.v}
+        ready={ready}
+        onChange={(v) => choose({ v })}
+      />
+    </RoutePicker>
+  );
+  const calendar = <DateField value={trip.d} onChange={(d) => choose({ d })} />;
   const hint = s.preview && (
     <div className="hint">
-      Тестовая почта назначена этому браузеру. Используйте только вымышленные данные.{" "}
-      {!s.delivery && "Письма не отправляются."}
+      Тестовая почта назначена этому браузеру. Используйте только вымышленные
+      данные. {!s.delivery && "Письма не отправляются."}
     </div>
   );
-  const blocks = content.blocks;
-  const contactList = (place) =>
-    content.contacts
-      .filter((x) => x.places.includes(place))
-      .map((x) => (
-        <div key={x.id}>
-          {x.title && <small>{x.title}</small>}
-          <b>{x.url ? <a href={x.url}>{x.value}</a> : x.value}</b>
-          {x.hours && <p>{x.hours}</p>}
-        </div>
-      ));
-  async function book(booking) {
-    let x = await call("book", booking);
-    if (!x) return false;
-    req.current = uid();
-    show(x.item);
-    return true;
-  }
-  const submit = (text, disabled = false) => (
-    <button className="primary" disabled={busy || disabled}>
-      {busy ? "Подождите…" : text}
-    </button>
-  );
-  const field = (title, name, value, type = "text") => (
-    <label key={name}>
-      {title}
-      <input
-        type={type}
-        name={name}
-        defaultValue={value}
-        required={type !== "url"}
-        min="0"
-      />
-    </label>
-  );
-  const form = (e) => {
-    e.preventDefault();
-    return Object.fromEntries(new FormData(e.currentTarget));
-  };
-  const update = async (a, data) => {
-    if (await call(a, data)) H("Изменения сохранены");
-  };
-  const passwordForm = (
-    <form
-      className="passwordForm"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const values = new FormData(e.currentTarget);
-        const login = {
-            email: values.get("username"),
-            password: values.get("password"),
-          },
-          x = await call("password", login);
-        if (!x) return;
-        C(false);
-        if (x.next === "code") {
-          E(login.email);
-          K(x.code);
-          return open("code");
-        }
-        await call();
-        open("admin");
-      }}
-    >
-      <label>
-        Электронная почта
-        <input
-          type="email"
-          name="username"
-          required
-          autoComplete="username"
-          defaultValue={email}
-          placeholder="name@example.ru"
-        />
-      </label>
-      <label>
-        Пароль
-        <input
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          maxLength={128}
-          required
-          placeholder="Введите пароль"
-        />
-      </label>
-      {cap}
-      {submit("Войти", !captcha?.answer)}
-    </form>
-  );
-  const signIn = "login";
-  const directOpened = useRef(false);
-  useEffect(() => {
-    if (!ready || service || directOpened.current) return;
-    directOpened.current = true;
-    if (new URLSearchParams(location.search).get("cabinet") === "1")
-      open(s.email ? "mine" : signIn);
-  }, [ready, service, s.email, signIn]);
+  const pageNotice = modal ? "" : notice;
   return (
     <>
       {service ? (
-        <section className="portal">
-          <div className="portalCard">
-            <div className="brand">
-              <span>
-                <Waves />
-              </span>{" "}
-              Пролив
-            </div>
-            {staffMode ? <ScanLine /> : <Settings />}
-            <h1>
-              {staffMode ? "Рабочее место сотрудника" : "Панель администратора"}
-            </h1>
-            <p>
-              {staffMode
-                ? "Оформление билетов, резервы и контроль посадки"
-                : "Рейсы, транспорт, лимиты и управление сайтом"}
-            </p>
-            {!ready ? (
-              <p>Проверяем сеанс…</p>
-            ) : s.role ? (
-              <>
-                <button className="primary" onClick={() => open("admin")}>
-                  Продолжить работу
-                </button>
-                {admin && <a href="/admin/easyadmin">EasyAdmin</a>}
-                <button className="block" onClick={() => account("logout")}>
-                  Выйти
-                </button>
-              </>
-            ) : (
-              <>
-                <small>Вход для персонала</small>
-                {passwordForm}
-              </>
-            )}
-            {notice && !modal && <p role="alert">{notice}</p>}
-          </div>
-        </section>
+        <Entrance
+          staff={staffMode}
+          ready={ready}
+          role={s.role}
+          notice={pageNotice}
+          onOpen={() => open("admin")}
+          onLogout={logout}
+          email={login.email}
+          captcha={challenge}
+          answered={login.answered}
+          busy={busy}
+          onLogin={enterPassword}
+        />
       ) : (
-        <>
-          <header>
-            <nav>
-              <button className="brand" onClick={() => window.scrollTo(0, 0)}>
-                <span>
-                  <Waves />
-                </span>
-                Пролив
-              </button>
-              <button
-                className="active"
-                onClick={() => document.getElementById("book").scrollIntoView()}
-              >
-                Бронирование
-              </button>
-              <button
-                onClick={() => {
-                  if (s.email) call();
-                  open(s.email ? "mine" : signIn);
-                }}
-              >
-                <Ticket />
-                Мои билеты
-              </button>
-              <button
-                className="user"
-                onClick={() => open(s.email ? "mine" : signIn)}
-              >
-                <UserRound />
-                {s.email ? (
-                  s.role || "Кабинет"
-                ) : (
-                  <>
-                    {" "}
-                    <span>Регистрация / </span>Вход
-                  </>
-                )}
-              </button>
-              <button className="contacts" onClick={() => W(!contact)}>
-                <Phone />
-                Контакты
-                <ChevronDown />
-              </button>
-              {contact && (
-                <aside>
-                  {contactList("header")}
-                  {s.preview && <small>Условные контакты</small>}
-                </aside>
-              )}
-            </nav>
-          </header>
-          {content.announcements
-            .filter((x) => !x.endsAt || Date.parse(x.endsAt) > now)
-            .map((x) => (
-              <div className="announcement" role="status" key={x.id}>
-                {x.text}
-              </div>
-            ))}
-          <section className="hero">
-            <div>
-              <h1>{blocks.hero?.title}</h1>
-              <p>
-                {s.preview
-                  ? "Тестовый режим · билеты не действуют"
-                  : blocks.hero?.text}
-              </p>
-            </div>
-          </section>
-          <main>
-            <form
-              id="book"
-              className="card"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!f || f.free < n) return;
-                const booking = { key: f.key, n, req: req.current };
-                if (s.email) return book(booking);
-                let x = await call("code");
-                if (!x) return;
-                C(false);
-                K(x.code);
-                open("code");
-                pending.current = booking;
-              }}
-            >
-              {selectors}
-              <div className="pair">
-                {!["admin", "move", "rebook"].includes(modal) && calendar}
-                <div>
-                  <b>Количество пассажиров</b>
-                  {counters(n, N, s.max)}
-                </div>
-              </div>
-              <div>
-                <b>
-                  Время отправления <small>МСК</small>
-                </b>
-                <div className="times">
-                  {ready
-                    ? s.rows
-                        .filter((x) => x.limit >= 0)
-                        .map((x) => (
-                          <button
-                            type="button"
-                            key={x.key}
-                            aria-pressed={time === x.time && !!x.free}
-                            disabled={!x.free}
-                            onClick={() => T(x.time)}
-                          >
-                            {x.time}
-                            <small>
-                              {x.closed
-                                ? "Закрыто"
-                                : x.free
-                                  ? x.free + " " + plural(x.free)
-                                  : "Нет мест"}
-                            </small>
-                          </button>
-                        ))
-                    : "Загрузка рейсов…"}
-                </div>
-              </div>
-              {ready && !s.rows.some((x) => x.limit >= 0) && (
-                <div className="warn">На эту дату рейсов нет. Выберите другую дату.</div>
-              )}
-              {ready && s.rows.some((x) => x.limit >= 0) && (!f || f.free < n) && (
-                <div className="warn">
-                  На {time} не хватает мест для всей группы.{" "}
-                  {alt ? (
-                    <button type="button" onClick={() => T(alt.time)}>
-                      Выбрать {alt.time} · {alt.free} {plural(alt.free)}
-                    </button>
-                  ) : (
-                    "Выберите другое время или дату."
-                  )}
-                </div>
-              )}
-              <div className="bottom">
-                <div>
-                  {!s.email ? (
-                    <>
-                      {mail}
-                      {agreements}
-                    </>
-                  ) : (
-                    <b>Билет для {s.email}</b>
-                  )}
-                </div>
-                <div>
-                  {!modal && !s.email && cap}
-                  {submit(
-                    "Забронировать места",
-                    !ready || (!s.email && !captcha?.answer) || !f || n > f.free,
-                  )}
-                </div>
-              </div>
-              {notice && !modal && <strong role="alert">{notice}</strong>}
-              <small>
-                {!s.email && "Мы отправим на почту код, он подтвердит бронь. "}
-                {blocks.booking_note?.text}
-              </small>
-            </form>
-            {hint && <div className="demo">{hint}</div>}
-            {content.steps.length > 0 && blocks.steps && (
-              <>
-                <h2>{blocks.steps.title}</h2>
-                <section className="steps">
-                  {content.steps.map((x) => {
-                    let Icon = stepIcons[x.icon];
-                    return (
-                      <article key={x.id}>
-                        {Icon && <Icon />}
-                        {x.text}
-                      </article>
-                    );
-                  })}
-                </section>
-              </>
-            )}
-            {blocks.boarding && <h2>{blocks.boarding.title}</h2>}
-            <section className="pair card info">
-              {[0, 1].map((i) => (
-                <div key={i}>
-                  {i ? <ParkingCircle /> : <MapPin />}
-                  <h3>{i ? "Парковка · " + point[5] : point[0]}</h3>
-                  <b>{point[i ? 3 : 1]}</b>
-                  <p>{point[i ? 4 : 2]}</p>
-                  {i === 1 && <p>{point[6]}</p>}
-                  {point[7 + i] ? (
-                    <img
-                      src={point[7 + i]}
-                      alt={i ? "Парковка" : "Место посадки"}
-                    />
-                  ) : i ? (
-                    <div className="scheme">
-                      Ⓟ · · · · {point[5]} · · · · <MapPin /> {types[v]}
-                    </div>
-                  ) : (
-                    <small>
-                      {s.preview && "Ориентиры условные · "}
-                      {types[v]}
-                    </small>
-                  )}
-                </div>
-              ))}
-            </section>
-            {content.faq.length > 0 && (
-              <>
-                <h2>Вопросы и ответы</h2>
-                <section className="card faq">
-                  {content.faq.map((x) => (
-                    <details key={x.id}>
-                      <summary>{x.question}</summary>
-                      <p>{x.answer}</p>
-                    </details>
-                  ))}
-                </section>
-              </>
-            )}
-            <footer>
-              {contactList("footer")}
-              {s.docs.map((x, i) => (
-                <div key={i}>{docs(i)}</div>
-              ))}
-            </footer>
-          </main>
-        </>
+        <Site
+          s={s}
+          hint={hint}
+          point={trips.point}
+          arrival={trips.arrival}
+          type={trip.v}
+          header={{
+            contactsOpen,
+            onContacts: () => setContactsOpen(!contactsOpen),
+            onTickets: () => {
+              if (s.email) call();
+              open(s.email ? "mine" : "login");
+            },
+            onAccount: () => open(s.email ? "mine" : "login"),
+          }}
+          booking={(note) => (
+            <Booking
+              s={s}
+              ready={ready}
+              loading={loading}
+              busy={busy}
+              notice={pageNotice}
+              note={note}
+              selection={[trip.d, trip.r, trip.v, login.email].join("|")}
+              request={bookingKey}
+              route={route}
+              calendar={modal !== "rebook" && calendar}
+              hasTransport={offered.length > 0}
+              mail={mail}
+              agreements={agreements}
+              captcha={!modal && !s.email && challenge}
+              answered={login.answered}
+              onSubmit={submitBooking}
+            />
+          )}
+        />
       )}
       <dialog
         ref={dialog}
@@ -1048,453 +289,152 @@ export default function App({ portal = "passenger" }) {
           <X />
         </button>
         {modal === "login" && (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              let x = await call("code");
-              if (x) {
-                C(false);
-                K(x.code);
-                open("code");
-              } else if (!reg && terms === false) {
-                J(true);
-              }
-            }}
-          >
-            <h2>{reg ? "Регистрация" : s.preview ? "Вход с тестовой почтой" : "Вход по почте"}</h2>
-            {hint}
-            {mail}
-            {reg && agreements}
-            {cap}
-            {submit("Получить код", !captcha?.answer)}
-            {
-              <button
-                type="button"
-                onClick={() => {
-                  J(!reg);
-                  H("");
-                }}
-              >
-                {reg ? "Уже есть аккаунт" : "Зарегистрироваться"}
-              </button>
-            }
-          </form>
+          <Login
+            preview={s.preview}
+            hint={hint}
+            mail={mail}
+            agreements={agreements}
+            captcha={challenge}
+            accepted={login.agreements.terms}
+            answered={login.answered}
+            busy={busy}
+            clearNotice={() => setNotice("")}
+            onSubmit={requestCode}
+          />
         )}
         {modal === "code" && (
-          <form
-            onSubmit={async (e) => {
-              let b = form(e),
-                booking = pending.current;
-              if (!booking)
-                return account("verify", b, service ? "admin" : "mine");
-              if (!(await call("verify", b))) return;
-              sessionStorage.removeItem("myTickets");
-              A(false);
-              P(false);
-              // A failed booking leaves its message on the page.
-              if (!(await book(booking))) M("");
-            }}
-          >
-            <h2>Подтверждение почты</h2>
-            <p>
-              {email} ·{" "}
-              {code ? (
-                <>
-                  Демо-код <b>{code}</b>
-                </>
-              ) : (
-                "Код из письма"
-              )}{" "}
-              действует 5 минут.
-            </p>
-            {field("Одноразовый код", "code", "")}
-            {submit(pending.current ? "Подтвердить и забронировать" : "Подтвердить")}
-            <button
-              type="button"
-              onClick={() => {
-                if (service) return open("");
-                open("login");
-              }}
-            >
-              Запросить заново
-            </button>
-          </form>
+          <Code
+            email={login.email}
+            demoCode={login.demoCode}
+            booking={!!pending.current}
+            busy={busy}
+            onSubmit={confirmCode}
+            onAgain={() => open(service ? "" : "login")}
+          />
         )}
         {modal === "mine" && (
-          <>
-            <h2>Мои билеты</h2>
-            <p>{s.email}</p>
-            <div className="options">
-              {["Предстоящие", "История"].map((l, i) => (
-                <button
-                  key={l}
-                  aria-pressed={history === !!i}
-                  onClick={() => Y(!!i)}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
-            {tripList(
-              s.tickets.filter((t) => {
-                let past =
-                  !live(t) ||
-                  t.used === t.n ||
-                  Date.parse(t.d + "T" + t.time + ":00+03:00") < Date.now();
-                return history === past;
-              }),
-            )}
-            <button onClick={() => account("logout")}>
-              <LogOut />
-              Выйти
-            </button>
-          </>
+          <MyTickets
+            email={s.email}
+            tickets={s.tickets}
+            history={history}
+            onHistory={setHistory}
+            call={call}
+            busy={busy}
+            onShow={show}
+            onMoved={(t) => {
+              show(t);
+              call();
+            }}
+            onRebook={startRebook}
+            onCancel={startCancel}
+            onLogout={logout}
+          />
         )}
         {modal === "ticket" && item && (
-          <>
-            <div className="pass">
-              <b>
-                {s.title || "Пролив"}
-                {s.preview && " · ДЕМО · Не для проезда"}
-              </b>
-              {ticket(item)}
-              <p>{s.points[item.r * types.length + item.v].slice(0, 2).join(" · ")}</p>
-              {back[item.r] >= 0 && (
-                <p>Прибытие — {s.points[back[item.r] * types.length + item.v][0]}</p>
-              )}
-              <p>
-                {[item.source, item.email].filter(Boolean).join(" · ")}
-              </p>
-              <QR value={item.token} />
-            </div>
-            <details>
-              <summary>Код для ручной проверки</summary>
-              {item.token}
-            </details>
-            <button className="primary" onClick={save}>
-              <Download />
-              Сохранить билет
-            </button>
-            {service && (
-              <button className="block" onClick={() => print()}>
-                Распечатать
-              </button>
-            )}
-            {live(item) && item.email && (
-              <button className="block" onClick={() => resend(item)}>
-                Повторить отправку {!s.delivery && "· демо"}
-              </button>
-            )}
-            {item.changeUntil && (
-              <button className="block" onClick={() => startRebook(item)}>
-                Перенести на другой рейс
-              </button>
-            )}
-            {item.cancellable && (
-              <button className="block" onClick={() => startCancel(item)}>Отменить бронь</button>
-            )}
-            {admin && live(item) && item.used > 0 && (
-              <button
-                onClick={async () => {
-                  if (!confirm("Отменить посадку? Билет снова станет действующим."))
-                    return;
-                  let x = await call("unboard", { id: item.id });
-                  if (x) {
-                    I(x.item);
-                    H("Посадка отменена");
-                  }
-                }}
-              >
-                Отменить посадку
-              </button>
-            )}
-            {admin && live(item) && !item.used && (
-              <>
-                {item.email && (
-                <button
-                  onClick={() => {
-                    R(item.r);
-                    V(item.v);
-                    D(item.d);
-                    open("move");
-                  }}
-                >
-                  Предложить перенос
-                </button>
-                )}
-                <button onClick={() => startCancel(item)}>Аннулировать</button>
-              </>
-            )}
-            <button
-              onClick={() => open(s.role ? "admin" : s.email ? "mine" : signIn)}
-            >
-              {s.role ? "В панель" : "Мои билеты"}
-            </button>
-          </>
-        )}
-        {modal === "move" && (
-          <>
-            <h2>Перенос группы</h2>
-            {selectors}
-            {calendar}
-            {ready &&
-              s.rows
-                .filter(
-                  (x) => x.key !== item.key && !x.closed && x.limit >= item.n,
-                )
-                .map((x) => (
-                  <button
-                    key={x.key}
-                    onClick={async () => {
-                      if (
-                        confirm("Предложить пассажиру рейс на " + x.time + "?")
-                      ) {
-                        let y = await call("offer", {
-                          key: x.key,
-                          n: item.n,
-                          id: item.id,
-                          req: uid(),
-                        });
-                        if (y) {
-                          open("ticket");
-                          H("Предложение доступно в кабинете пассажира");
-                        }
-                      }
-                    }}
-                  >
-                    {x.time} · {x.free} мест
-                  </button>
-                ))}
-            <p>Показаны только подходящие рейсы.</p>
-          </>
+          <TicketCard
+            item={item}
+            title={s.title}
+            preview={s.preview}
+            points={s.points}
+            delivery={s.delivery}
+            service={service}
+            admin={admin}
+            onResend={resend}
+            onRebook={() => startRebook(item)}
+            onCancel={() => startCancel(item)}
+            onUnboard={unboard}
+            onOffer={() => {
+              choose({ d: item.d, r: item.r, v: item.v });
+              open("move");
+            }}
+            onBack={() => open(service ? "admin" : s.email ? "mine" : "login")}
+          />
         )}
         {modal === "cancel" && item && (
-          <>
-            <h2>{admin ? "Аннулировать билет?" : "Отменить бронь?"}</h2>
-            {trip("Билет № " + item.id, item)}
-            <ul>
-              <li>
-                Билет отменяется целиком. Пассажиров: {item.n}, места:{" "}
-                {item.seats.join(", ")}.
-              </li>
-              <li>Места сразу станут доступны другим пассажирам.</li>
-              <li>QR-код перестанет действовать. Вернуть билет нельзя.</li>
-              {item.email && s.delivery && <li>Письмо об отмене придёт на почту.</li>}
-            </ul>
-            {item.cancellable && item.changeUntil && (
-              <p>Отменить можно до {clock(item.changeUntil)} (МСК).</p>
-            )}
-            <button className="primary" disabled={busy} onClick={() => open(item.cancellable ? "mine" : "ticket")}>
-              Оставить билет
-            </button>
-            {item.changeUntil && (
-              <button className="block" disabled={busy} onClick={() => startRebook(item)}>
-                Перенести на другой рейс
-              </button>
-            )}
-            <button
-              className="block danger"
-              disabled={busy}
-              onClick={async () => {
-                if (!(await call("cancel", { id: item.id }))) return;
-                open(admin ? "admin" : "mine");
-                H("Билет № " + item.id + " отменён, места освобождены");
-              }}
-            >
-              {busy ? "Подождите…" : admin ? "Аннулировать билет" : "Отменить бронь"}
-            </button>
-          </>
+          <Cancel
+            item={item}
+            admin={admin}
+            delivery={s.delivery}
+            busy={busy}
+            onKeep={() => open(item.cancellable ? "mine" : "ticket")}
+            onRebook={() => startRebook(item)}
+            onConfirm={cancel}
+          />
         )}
         {modal === "rebook" && item && (
-          <>
-            <h2>Перенос на другой рейс</h2>
-            {trip("Сейчас · билет № " + item.id + " · пассажиров: " + item.n, item)}
-            {transportPicker}
-            {calendar}
-            <div className="times">
-              {!ready
-                ? "Загрузка рейсов…"
-                : s.rows
-                    .filter((x) => x.limit >= 0)
-                    .map((x) => (
-                      <button
-                        type="button"
-                        key={x.key}
-                        aria-pressed={newTrip?.key === x.key}
-                        disabled={busy || x.key === item.key || x.free < item.n}
-                        onClick={() => {
-                          moveReq.current = uid();
-                          setTarget(x.key);
-                        }}
-                      >
-                        {x.time}
-                        <small>
-                          {x.key === item.key
-                            ? "Текущий"
-                            : x.closed
-                              ? "Закрыто"
-                              : x.free
-                                ? x.free + " " + plural(x.free)
-                                : "Нет мест"}
-                        </small>
-                      </button>
-                    ))}
-            </div>
-            {ready && !s.rows.some((x) => x.key !== item.key && x.free >= item.n) && (
-              <p>
-                Нет рейса, где хватает мест на всю группу. Выберите другую дату или
-                транспорт.
-              </p>
-            )}
-            {newTrip && (
-              <>
-                {trip("Станет", newTrip)}
-                <p>
-                  {staffMode ? "Пассажир получит" : "Вы получите"} новый билет с новым
-                  QR-кодом, номера мест могут измениться. Прежний QR-код перестанет действовать.
-                </p>
-                {staffMode && <p>Согласуйте новый рейс с пассажиром до переноса.</p>}
-              </>
-            )}
-            {item.changeUntil && (
-              <p>Перенести можно до {clock(item.changeUntil)} (МСК).</p>
-            )}
-            <button
-              className="primary"
-              disabled={busy || !newTrip}
-              onClick={async () => {
-                const x = await call("rebook", {
-                  id: item.id,
-                  key: newTrip.key,
-                  req: moveReq.current,
-                });
-                if (!x) return;
-                show(x.item);
-                H(
-                  !x.item.email
-                    ? "Билет перенесён. Почты у билета нет: покажите пассажиру новый QR-код или распечатайте билет."
-                    : s.delivery
-                      ? "Билет перенесён. Новый билет придёт на почту."
-                      : "Билет перенесён.",
-                );
-              }}
-            >
-              {busy
-                ? "Подождите…"
-                : newTrip
-                  ? "Перенести на " + fmt(newTrip.d) + ", " + newTrip.time
-                  : "Выберите новое время"}
-            </button>
-            <button className="block" disabled={busy} onClick={() => open(service ? "admin" : "mine")}>
-              Оставить прежний рейс
-            </button>
-          </>
+          <Rebook
+            item={item}
+            call={call}
+            busy={busy}
+            rows={s.rows}
+            ready={ready}
+            loading={loading}
+            offered={offered}
+            type={trip.v}
+            onType={(v) => choose({ v })}
+            day={trip.d}
+            onDay={(d) => choose({ d })}
+            byStaff={staffMode}
+            onDone={(t) => {
+              show(t);
+              setNotice(rebooked(t, s.delivery));
+            }}
+            onBack={() => open(service ? "admin" : "mine")}
+          />
         )}
-        {modal === "control" && (
-          <>
-            <h2>Контроль посадки</h2>
-            <button onClick={() => open("admin")}>Рабочая панель</button>
-            <button className="primary" onClick={() => Z(!scan)}>
-              <ScanLine />
-              {scan ? "Остановить" : "Сканировать QR-код"}
-            </button>
-            {scan && <Camera read={check} />}
-            {verdict && !busy && (
-              <div className={"verdict " + (verdict.ok ? "good" : "bad")} role="status">
-                {verdict.ok ? <Check /> : <X />}
-                {verdict.text || notice || "Билет не прошёл проверку"}
-              </div>
-            )}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                check(token);
-              }}
-            >
-              <label>
-                Код из билета
-                <input
-                  value={token}
-                  required
-                  onChange={(e) => {
-                    I(null);
-                    setVerdict(null);
-                    U(e.target.value.trim());
-                  }}
-                />
-              </label>
-              <button>Проверить билет</button>
-            </form>
-            {item && (
-              <>
-                {ticket(item)}
-                <h3>Осталось мест — {item.n - item.used}</h3>
-                {item.changeUntil && (
-                  <button onClick={() => startRebook(item)}>
-                    Перенести на другой рейс
-                  </button>
-                )}
-                {item.used < item.n && (
-                  <>
-                    {counters(qty, Q, item.n - item.used)}
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={async () => {
-                        let x = await call("board", {
-                          token,
-                          used: item.used,
-                          n: qty,
-                        });
-                        if (x) {
-                          I(x.item);
-                          Q(Math.max(1, x.item.n - x.item.used));
-                          setVerdict({ ok: true, text: "Посадка подтверждена" });
-                        } else {
-                          I(null);
-                          setVerdict({ ok: false, text: "" });
-                        }
-                        signal(!!x);
-                      }}
-                    >
-                      Подтвердить посадку
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-            {verdict && (
-              <button className="block" onClick={next}>
-                <ScanLine />
-                Следующий билет
-              </button>
-            )}
-          </>
+        {["move", "control", "admin"].includes(modal) && !cabinet.Desk && (
+          <p>
+            {cabinet.failed
+              ? "Не удалось загрузить рабочее место. Обновите страницу."
+              : "Загружаем рабочее место…"}
+          </p>
+        )}
+        {modal === "move" && cabinet.Offer && (
+          <cabinet.Offer
+            item={item}
+            rows={s.rows}
+            ready={ready}
+            call={call}
+            onDone={() => {
+              open("ticket");
+              setNotice("Предложение доступно в кабинете пассажира");
+            }}
+          >
+            {route}
+            {calendar}
+          </cabinet.Offer>
+        )}
+        {modal === "control" && cabinet.Control && (
+          <cabinet.Control
+            call={call}
+            busy={busy}
+            notice={notice}
+            clearNotice={() => setNotice("")}
+            canRebook={(t) => t.changeUntil}
+            onRebook={startRebook}
+            onBack={() => open("admin")}
+          />
         )}
         {modal === "admin" &&
+          cabinet.Desk &&
           (s.role ? (
-            <Desk
+            <cabinet.Desk
               s={s}
               admin={admin}
               call={call}
               open={open}
               show={show}
               rebook={startRebook}
-              field={field}
               notice={notice}
-              H={H}
+              H={setNotice}
               busy={busy}
-              logout={() => account("logout")}
-              control={() => {
-                I(null);
-                U("");
-                open("control");
-              }}
+              logout={logout}
+              control={() => open("control")}
             />
           ) : (
             <p>Сеанс завершён. Войдите снова.</p>
           ))}
-        {notice && modal !== "admin" && !(modal === "control" && verdict) && (
+        {notice && !["admin", "control"].includes(modal) && (
           <div role="alert" className="warn">
             {notice}
           </div>
@@ -1503,6 +443,3 @@ export default function App({ portal = "passenger" }) {
     </>
   );
 }
-
-
-

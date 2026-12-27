@@ -33,6 +33,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 
 #[Route('/api/v1')]
 #[OA\Tag(name: 'Сайт и рейсы', description: 'Справочники и свободные места, вход не нужен')]
@@ -76,7 +77,7 @@ final class SiteApiController extends AbstractController
     #[Security(name: null)]
     public function content(): JsonResponse
     {
-        return $this->json(ContentView::from($this->settings->get(), $this->content));
+        return $this->json(ContentView::from($this->settings->get(), $this->content), context: [AbstractObjectNormalizer::PRESERVE_EMPTY_OBJECTS => true]);
     }
 
     #[Route('/directions', methods: 'GET')]

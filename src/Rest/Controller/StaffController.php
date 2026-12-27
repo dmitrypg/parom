@@ -210,7 +210,12 @@ final class StaffController extends AbstractController
     {
         $criteria = ['departure' => array_keys($this->visible($query)), 'employee' => $this->gateway->employee()->userId];
 
-        return $this->json(array_map(HoldView::from(...), $this->em->getRepository(SeatHold::class)->findBy($criteria, ['id' => 'DESC'])));
+        $employee = $this->gateway->employee();
+
+        return $this->json(array_map(
+            static fn (SeatHold $h) => HoldView::from($h, $employee),
+            $this->em->getRepository(SeatHold::class)->findBy($criteria, ['id' => 'DESC']),
+        ));
     }
 
     #[Route('/holds', methods: 'POST')]
@@ -227,7 +232,7 @@ final class StaffController extends AbstractController
             'reason' => $input->reason,
         ])->entity;
 
-        return $hold ? $this->json(HoldView::from($hold), 201) : $this->json(null, 204);
+        return $hold ? $this->json(HoldView::from($hold, $this->gateway->employee()), 201) : $this->json(null, 204);
     }
 
     #[Route('/holds/{id}', methods: 'DELETE')]

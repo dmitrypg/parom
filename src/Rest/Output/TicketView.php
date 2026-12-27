@@ -39,6 +39,8 @@ final readonly class TicketView
         public ?\DateTimeImmutable $changeUntil,
         #[OA\Property(description: 'Сотрудник может отметить неявку. Клиенту всегда false')]
         public bool $canMarkAbsence,
+        #[OA\Property(description: 'Рейс сегодня, посадку можно отметить')]
+        public bool $boardingDay,
         public \DateTimeImmutable $createdAt,
     ) {
     }
@@ -50,7 +52,8 @@ final readonly class TicketView
             $t->number, $withToken ? $t->token : null, null === $t->email ? null : Ticket::mask($t->email), DepartureInfo::from($t->departure),
             $t->passengers, $t->seats, $t->boarded, $t->absent, $t->status, $t->source, $employee && $t->issuer ? $employee->nameOf($t->issuer) : null,
             $t->offer ? DepartureInfo::from($t->offer) : null, !$employee && $t->isCancellable($settings),
-            $t->changeableUntil($settings, null !== $employee), $employee && $t->canMissBoarding($noShowMinutes), $t->createdAt,
+            $t->changeableUntil($settings, null !== $employee), $employee && $t->canMissBoarding($noShowMinutes),
+            $t->departure->isBoardingDay(), $t->createdAt,
         );
     }
 }

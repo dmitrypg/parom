@@ -5,6 +5,7 @@ namespace App\Api;
 use App\Domain\Actor;
 use App\Domain\Availability;
 use App\Domain\Moscow;
+use App\Domain\Right;
 use App\Entity\BoardingEvent;
 use App\Entity\BoardingPoint;
 use App\Entity\Client;
@@ -160,7 +161,10 @@ final readonly class ViewBuilder
         foreach ($this->em->getRepository(NotificationTemplate::class)->findAll() as $template) {
             $desk['messages'][$template->kind->label()] = $template->subject;
         }
-        $desk['queue'] = array_map(static fn (Notification $n) => [
+        // Lists with emails and actions of other people are only for the sections that show them.
+        $reports = $actor->can(Right::Reports);
+        $people = $actor->can(Right::People);
+        $desk['queue'] = !$reports && !$actor->can(Right::Config) ? [] : array_map(static fn (Notification $n) => [
             'id' => $n->id,
             'at' => Moscow::millis($n->createdAt),
             'kind' => $n->kind->label(),
@@ -169,15 +173,15 @@ final readonly class ViewBuilder
             'tries' => $n->tries,
         ], $this->em->getRepository(Notification::class)->findBy([], ['id' => 'DESC'], self::LOG_ROWS));
         $transports = $this->em->getRepository(TransportType::class)->count();
-        $desk['staff'] = array_map(
+        $desk['staff'] = !$people ? [] : array_map(
             static fn (User $u) => self::employeeToArray($u, $transports),
             $this->em->createQuery('SELECT u, d FROM App\Entity\User u LEFT JOIN u.departure d WHERE u.role IS NOT NULL OR u.blocked = true ORDER BY u.email')->getResult(),
         );
-        foreach ($this->em->getRepository(Client::class)->findBy(['blocked' => true], ['email' => 'ASC']) as $client) {
+        foreach ($people ? $this->em->getRepository(Client::class)->findBy(['blocked' => true], ['email' => 'ASC']) : [] as $client) {
             $desk['staff'][] = ['email' => $client->email, 'role' => '', 'blocked' => true, 'rights' => [], 'r' => -1, 'v' => -1, 'point' => -1, 'key' => ''];
         }
         $desk['site'] = $this->content->toEditor();
-        $accounts = $this->em->createQuery('SELECT c.email, c.createdAt FROM App\Entity\Client c ORDER BY c.id DESC')->setMaxResults(self::LOG_ROWS)->getResult();
+        $accounts = !$reports ? [] : $this->em->createQuery('SELECT c.email, c.createdAt FROM App\Entity\Client c ORDER BY c.id DESC')->setMaxResults(self::LOG_ROWS)->getResult();
         $desk['accounts'] = (object) array_combine(
             array_column($accounts, 'email'),
             array_map(Moscow::millis(...), array_column($accounts, 'createdAt')),
@@ -189,8 +193,9 @@ final readonly class ViewBuilder
             'day' => $settings->dayLimit,
             'dir' => $this->dayLimits(Direction::class),
             'user' => $settings->ticketsPerEmail,
+            'trip' => $settings->ticketsPerDeparture,
             'open' => $settings->openDays,
-            'log' => array_map(
+            'log' => !$reports ? [] : array_map(
                 static fn (array $row) => [strtotime($row['created_at'].' UTC') * 1000, $row['actor'], $row['action'], $row['object'], $row['details']],
                 $this->em->getConnection()->fetchAllAssociative(
                     'SELECT created_at, actor, action, object, details FROM audit_log ORDER BY id DESC LIMIT '.self::LOG_ROWS,

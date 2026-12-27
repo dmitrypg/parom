@@ -12,6 +12,8 @@ use Symfony\Component\Routing\Attribute\Route;
 final class SiteController extends AbstractController
 {
     #[Route('/', methods: 'GET')]
+    #[Route('/login', methods: 'GET')]
+    #[Route('/tickets/{number}/{action<move|cancel>}', defaults: ['number' => null, 'action' => null], methods: 'GET')]
     #[Route('/staff', methods: 'GET')]
     #[Route('/admin', methods: 'GET')]
     public function index(SettingsProvider $settings): Response

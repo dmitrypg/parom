@@ -17,6 +17,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(columns: ['vehicle_id', 'departs_at'])]
 class Departure
 {
+    private const int BOARDING_HOURS = 3;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -157,6 +159,13 @@ class Departure
     public function bookingClosesAt(Settings $settings): \DateTimeImmutable
     {
         return $this->departsAt->modify('-'.($this->closeMinutes ?? $settings->closeMinutes).' minutes');
+    }
+
+    /** Passengers board on the day of the trip. The hours cover trips around midnight and delays past it. */
+    public function isBoardingDay(): bool
+    {
+        return $this->date === Moscow::today()
+            || abs($this->departsAt->getTimestamp() - time()) <= self::BOARDING_HOURS * 3600;
     }
 
     /** Holds of this departure are released at this moment at the latest. */

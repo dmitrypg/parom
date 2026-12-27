@@ -232,6 +232,9 @@ final readonly class Schedule
                 $hold->status = HoldStatus::Cancelled;
             }
         }
+        foreach ($this->em->getRepository(Ticket::class)->findBy(['offer' => $departure]) as $ticket) {
+            $ticket->offer = null;
+        }
         $departure->status = DepartureStatus::Cancelled;
         $this->notifier->notifyTeam($departure, NotificationKind::Cancellation);
     }

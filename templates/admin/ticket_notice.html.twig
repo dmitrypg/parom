@@ -1,0 +1,8 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Билет{% endblock %}
+
+{% block main %}
+    <p class="{{ ok ? 'text-success' : 'text-danger' }}">{{ message }}</p>
+    <p><a href="{{ detailUrl }}">К билету</a></p>
+{% endblock %}

@@ -128,6 +128,8 @@ The Settings item edits the single settings row. An administrator can change the
 
 The Notification subjects item lists the email kinds. The kind is read-only. An administrator can change the subject of a letter. A subject cannot be empty and cannot be longer than 200 characters.
 
+The Tickets item lists tickets. Ticket fields are read-only. An administrator can search by ticket number and email. From the list and the ticket card an administrator can send the letter again, move the ticket to another departure of the same direction, offer a move, mark a no-show, cancel a valid ticket and undo boarding. A new ticket is not issued in this section.
+
 ```bash
 symfony console app:user admin@example.org --role=ADMIN
 symfony console app:user staff@example.org --role=STAFF

@@ -107,6 +107,12 @@ final readonly class Administration
         $this->availability->assertUpcomingLoadFits($flush);
     }
 
+    public function assertTemplate(NotificationTemplate $template): void
+    {
+        $template->subject = trim($template->subject);
+        ApiException::unless('' !== $template->subject && mb_strlen($template->subject) <= 200 && !str_contains($template->subject, "\0"), 'Проверьте данные');
+    }
+
     private function assertLimit(int $value, int $min = 0): void
     {
         ApiException::unless($value >= $min && $value <= 100_000, 'Проверьте данные');

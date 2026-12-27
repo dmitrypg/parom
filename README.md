@@ -126,6 +126,8 @@ The Site section also lists documents. The two positions are fixed: the terms of
 
 The Settings item edits the single settings row. An administrator can change the site title and description, the mail intro and signature, the ticket title, the ticket sources and the booking limits. The limits include tickets per email on one departure and tickets per email per day. A limit that no longer covers sold seats or holds is rejected. Saving limits also resets the expiry of open holds.
 
+The Notification subjects item lists the email kinds. The kind is read-only. An administrator can change the subject of a letter. A subject cannot be empty and cannot be longer than 200 characters.
+
 ```bash
 symfony console app:user admin@example.org --role=ADMIN
 symfony console app:user staff@example.org --role=STAFF

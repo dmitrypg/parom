@@ -134,6 +134,8 @@ The Seat holds item lists employee seat holds. Hold fields are read-only. An adm
 
 The Notifications item lists the mail queue. An administrator can open a letter record and filter the list by kind and status. The list is read-only: a letter is not sent again from this section. Times are Moscow time.
 
+The Action log item lists audit records. An administrator can open a record and search or filter by actor and operation. The list is read-only. Times are Moscow time. Operation names stay as stored, for example `approve` or `releaseHold`.
+
 ```bash
 symfony console app:user admin@example.org --role=ADMIN
 symfony console app:user staff@example.org --role=STAFF

@@ -71,6 +71,7 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(SettingsCrudController::class, 'Настройки', 'fa-solid fa-gear')->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(NotificationTemplateCrudController::class, 'Темы уведомлений', 'fa-regular fa-envelope')->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(NotificationCrudController::class, 'Уведомления', 'fa-solid fa-inbox')->setPermission('ROLE_ADMIN');
+        yield MenuItem::linkTo(AuditLogCrudController::class, 'Журнал действий', 'fa-solid fa-clock-rotate-left')->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(QrController::class, 'QR-контроль', 'fa-solid fa-qrcode')->setPermission('ROLE_ADMIN');
 //        yield MenuItem::linkToUrl('Рабочее место сотрудника', null, '/staff');
 //        yield MenuItem::linkToUrl('Панель администратора', null, '/admin')->setPermission('ROLE_ADMIN');

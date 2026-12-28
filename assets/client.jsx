@@ -4,5 +4,5 @@ import "./globals.css"
 import "@fontsource-variable/manrope/index.css"
 import Portal from "./Portal"
 const [,section]=location.pathname.split('/')
-const portal=['staff','admin'].includes(section)?section:'passenger'
+const portal=section==='admin'?section:'passenger'
 createRoot(document.getElementById("root")).render(<Portal portal={portal}/>)

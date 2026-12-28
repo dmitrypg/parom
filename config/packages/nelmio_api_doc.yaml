@@ -9,9 +9,7 @@ nelmio_api_doc:
                 Бронирование мест на рейсы Керчь — Тамань.
 
                 **Вход.** Получите картинку в `POST /captcha`, затем войдите. Полученный token укажите в кнопке Authorize.
-                Клиент: `POST /auth/code`, потом `POST /auth/code/login`.
-                Сотрудник: `POST /auth/password/login`. Администратору этот запрос отправляет код,
-                его нужно передать в `POST /auth/code/login` с `portal: staff`.
+                Сначала `POST /auth/code`, потом `POST /auth/code/login`.
                 В тестовом режиме клиент указывает адрес `@example.test`, а код приходит в ответе.
 
                 **Время.** `date` и `time` заданы по Москве, остальные отметки времени в UTC.

@@ -20,8 +20,6 @@ use App\Entity\User;
 use App\Exception\ApiException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\DependencyInjection\Attribute\Target;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Uid\Uuid;
 
 /** Life of a ticket. Every method must run inside App\Service\Transaction. */
@@ -35,10 +33,7 @@ final readonly class Booking
         private Notifier $notifier,
         #[Autowire('%env(int:NO_SHOW_MINUTES)%')]
         private int $noShowMinutes,
-        #[Target('ticket_copy')]
-        private RateLimiterFactoryInterface $copies,
-        #[Target('ticket_move')]
-        private RateLimiterFactoryInterface $moves,
+        private EmailLimits $limits,
     ) {
     }
 
@@ -128,7 +123,9 @@ final readonly class Booking
             $byEmployee ? $this->employee($actor) : null,
         );
         // After the other checks, so a refused move does not count.
-        ApiException::unless($byEmployee || $this->moves->create($ticket->email)->consume()->isAccepted(), 'За сутки можно перенести билеты не больше 5 раз. Попробуйте завтра.');
+        if (!$byEmployee) {
+            $this->limits->countMove($ticket->email);
+        }
 
         return $moved;
     }
@@ -254,7 +251,9 @@ final readonly class Booking
             && ($actor->covers($ticket->departure) || $actor->owns($ticket) || hash_equals($ticket->token, $token)),
         );
         ApiException::unless(null !== $ticket->email, 'У билета нет почты');
-        ApiException::unless($actor->isEmployee() || $this->copies->create($ticket->email)->consume()->isAccepted(), 'За сутки можно отправить не больше 3 копий билетов. Билет есть в разделе «Мои билеты».');
+        if (!$actor->isEmployee()) {
+            $this->limits->countCopy($ticket->email);
+        }
         $this->notifier->notifyTicketHolder($ticket, NotificationKind::Copy);
     }
 

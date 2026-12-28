@@ -15,9 +15,7 @@ use App\Exception\ApiException;
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * Clients sign in with an emailed code, employees with a password.
@@ -39,8 +37,7 @@ final readonly class Authentication
         private RoleResolver $roles,
         private UserPasswordHasherInterface $hasher,
         private JWTEncoderInterface $jwt,
-        #[Target('login_code_email')]
-        private RateLimiterFactoryInterface $codesPerEmail,
+        private EmailLimits $limits,
         #[Autowire('%kernel.secret%')]
         private string $secret,
         #[Autowire('%env(bool:APP_DEMO)%')]
@@ -165,11 +162,11 @@ final readonly class Authentication
     }
 
     /** @return string JWT for the REST API */
-    public function issueToken(User|Client $account): string
+    public function issueToken(Client $account): string
     {
         return $this->jwt->encode([
             'sub' => (string) $account->id,
-            'type' => $account instanceof User ? Portal::Staff->value : Portal::Passenger->value,
+            'type' => Portal::Passenger->value,
             'ver' => $account->tokenVersion,
             'exp' => time() + self::SESSION_SECONDS,
         ]);
@@ -183,7 +180,7 @@ final readonly class Authentication
     }
 
     /** A single JWT cannot be revoked, so this ends all of them. */
-    public function revokeTokens(User|Client $account): void
+    public function revokeTokens(Client $account): void
     {
         ++$account->tokenVersion;
         $this->em->flush();
@@ -253,7 +250,7 @@ final readonly class Authentication
             [$portal->value, $email, $this->hashCode($email, $code), $this->at()],
         );
         ApiException::unless($saved > 0, 'Запросите код через '.self::CODE_PAUSE_SECONDS.' секунд');
-        ApiException::unless($this->codesPerEmail->create($email)->consume()->isAccepted(), 'На эту почту уже отправлено 5 кодов за час. Повторите позже.');
+        $this->limits->countLoginCode($email);
         $delivered = $this->notifier->isDeliveryEnabled();
         $this->notifier->notify($email, NotificationKind::LoginCode, info: $delivered ? $code : '');
 

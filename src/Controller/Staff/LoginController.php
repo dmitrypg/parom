@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
-/** Login of the staff EasyAdmin panel. The /staff workplace keeps its own REST login. */
+/** Login of the staff EasyAdmin panel. */
 final class LoginController extends AbstractController
 {
     public function __construct(
@@ -75,7 +75,8 @@ final class LoginController extends AbstractController
         }
         $this->captcha->verify(
             (string) $request->request->get('captcha_id'),
-            (string) $request->request->get('captcha'),
+            // SmartCaptcha adds its own field to the form.
+            (string) $request->request->get(null === $this->captcha->clientKey() ? 'captcha' : 'smart-token'),
             Portal::Staff,
             CaptchaPurpose::Password,
         );

@@ -1,6 +1,6 @@
 # Пролив
 
-Бронирование мест на рейсы Керчь — Тамань: кабинет пассажира, рабочее место сотрудника (`/staff`) и панель администратора (`/admin`).
+Бронирование мест на рейсы Керчь — Тамань: кабинет пассажира, рабочее место сотрудника (`/staff/easyadmin`) и панель администратора (`/admin`).
 
 Symfony 8.2, PHP 8.4, PostgreSQL 16, React 19 (сборка esbuild).
 
@@ -55,7 +55,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 | `MAIL_FROM` | Адрес отправителя |
 | `APP_DEMO` | `1`: тестовый режим, код входа виден на экране, билеты помечены «ДЕМО». Для рабочего сервера `0` |
 | `API_DOC` | `1`: открыть описание API по адресу `/api/doc` |
-| `STAFF_SECRET`, `ADMIN_SECRET` | Пароли тестовой записи `admin@admin.ru` для `/staff` и `/admin`. Действуют только при `APP_DEMO=1` |
+| `STAFF_SECRET`, `ADMIN_SECRET` | Пароли тестовой записи `admin@admin.ru` для панели персонала и `/admin`. Действуют только при `APP_DEMO=1` |
 | `DEFAULT_URI` | Адрес сайта для ссылок в письмах |
 | `SMARTCAPTCHA_CLIENT_KEY`, `SMARTCAPTCHA_SERVER_KEY` | Ключи Yandex SmartCaptcha. Без них показываем картинку с цифрами |
 | `TICKET_RETENTION_DAYS` | Через сколько дней после рейса удаляем почту пассажира из билета, по умолчанию 365 |
@@ -74,7 +74,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 | Сотрудник | `admin@admin.ru` и пароль кабинета | почта и пароль |
 | Администратор, владелец | `admin@admin.ru` и пароль кабинета | почта и пароль, затем код из письма |
 
-После 5 ошибок в пароле вход закрыт на 15 минут. На одну почту уходит не больше 5 кодов в час, на один код даём 5 попыток. Пароль сотруднику задаёт администратор в EasyAdmin, в разделе «Сотрудники», владельцу и в запасном случае: `bin/console app:user`.
+После 5 ошибок в пароле вход закрыт на 15 минут. На одну почту уходит не больше 5 кодов в час (число меняется в EasyAdmin, раздел «Лимиты»), на один код даём 5 попыток. Пароль сотруднику задаёт администратор в EasyAdmin, в разделе «Сотрудники», владельцу и в запасном случае: `bin/console app:user`.
 
 Без `MAILER_DSN` в рабочем режиме войдёт только сотрудник: пассажиру и администратору нужен код из письма. На компьютере пароли тестовой записи лежат в `.env.dev`, свои укажите в `.env.dev.local`.
 
@@ -84,12 +84,12 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 |---|---|
 | `src/Controller` | Страницы и JSON API панели администратора `/admin/trip-api` |
 | `src/Api` | Разбор запроса, права на действия, ответ для интерфейса |
-| `src/Rest` | REST API `/api/v1` для сайта, кабинета сотрудника и внешних программ |
+| `src/Rest` | REST API `/api/v1` для сайта и внешних программ |
 | `src/Service` | Бронирование, резервы, расписание, лимиты, вход |
 | `src/Entity`, `src/Migrations` | Таблицы PostgreSQL |
 | `assets` | Интерфейс на React: запросы к API в `api`, сайт в `site`, окна билета в `dialogs`, разделы кабинета в `cabinet`, общие компоненты в `ui` |
 
-Сайт `/` и кабинет сотрудника `/staff` работают через REST API (`assets/api/rest.js`). Токен страница хранит в `localStorage` один час, выход завершает сеансы на всех устройствах.
+Сайт `/` работает через REST API (`assets/api/rest.js`). Токен страница хранит в `localStorage` один час, выход завершает сеансы на всех устройствах.
 
 Окна сайта имеют адреса: `/login`, `/tickets`, `/tickets/{номер}`, `/tickets/{номер}/move`, `/tickets/{номер}/cancel` (`assets/lib/address.js`). Все они отдают одну страницу.
 
@@ -97,15 +97,15 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 ### EasyAdmin
 
-Administrators and owners can open `/admin/easyadmin` and sign in through `/admin` with a password and an email code. Staff sign in at `/staff` with a password for the workplace. Staff open EasyAdmin at `/staff/easyadmin` and sign in at `/staff/easyadmin-login` with a password. The staff EasyAdmin panel shows departures and tickets of the assignment, the holds of that employee, and QR-контроль. Staff can move a ticket, mark an absence, resend a letter, request a hold and release their own hold.
+Administrators and owners can open `/admin/easyadmin` and sign in through `/admin` with a password and an email code. Staff work in EasyAdmin at `/staff/easyadmin` and sign in at `/staff/easyadmin-login` with a password. The staff EasyAdmin panel shows departures and tickets of the assignment, the holds of that employee, and QR-контроль. Staff can move a ticket, mark an absence, resend a letter, request a hold and release their own hold. Ticket issuing and reports are available only in `/admin`.
 
 The Employees section lists staff accounts. An administrator can add a user, change the role and the password, and mark a user as deleted. An administrator can block another administrator or a staff account, and can unblock any blocked account. A blocked or deleted user stays in the list and cannot sign in. The list shows active users first. Only the owner can assign the administrator role. The owner account cannot be changed in the panel. An administrator cannot block their own account.
 
-The EasyAdmin menu uses the same names as `/admin` where both panels have the item: Schedule, Vehicles, Schedule templates, Limits and Staff. Directories stay grouped: transport types, directions and boarding points. Slots stay as a separate item. QR-контроль in EasyAdmin uses the same boarding check as `/staff`.
+The EasyAdmin menu uses the same names as `/admin` where both panels have the item: Schedule, Vehicles, Schedule templates, Limits and Staff. Directories stay grouped: transport types, directions and boarding points. Slots stay as a separate item. QR-контроль in EasyAdmin uses the same boarding check as `/admin`.
 
 An administrator can add a type and change its name, slug, icon, visibility and day limit. The icon is an image file in `public/transport_type`. A hidden type stays in the table and in staff lists. The type card shows its boarding points and vehicles. An administrator can add a direction and change its origin, destination and priority. The direction name is built from those two places. The direction card shows boarding points and vehicles. The admin list and the site show directions from the higher priority to the lower one. An administrator can add a boarding point and change its direction, transport type, place, parking and photo links. A vehicle has a code, a name, a transport type, a capacity, directions, duration, preparation time, a day limit and a pause flag. A type, a direction, a boarding point or a vehicle used by trips cannot be deleted from the panel.
 
-The Schedule item lists departures. The list shows free seats and held seats of each departure, the same numbers as `/staff`. A departure card shows tickets and seat holds. On an existing departure the direction and the transport type are read-only. The date and the time can change. A slot, a template and a limit rule can be added and changed. An empty direction or transport on a limit rule means every direction or every type.
+The Schedule item lists departures. The list shows free seats and held seats of each departure, the same numbers as `/admin`. A departure card shows tickets and seat holds. On an existing departure the direction and the transport type are read-only. The date and the time can change. A slot, a template and a limit rule can be added and changed. An empty direction or transport on a limit rule means every direction or every type.
 
 An administrator can set the assignment of a staff account: direction, transport type, boarding point and departure. An empty value means no limit.
 
@@ -144,7 +144,7 @@ The command asks for a password. Press Enter to generate one. For an existing em
 
 - Swagger: `/api/doc`, описание OpenAPI: `/api/doc.json`. Открыты только при `API_DOC=1`.
 - Адреса начинаются с `/api/v1`. Код лежит в `src/Rest`: `Controller`, `Input` (запросы), `Output` (ответы).
-- Вход: `POST /captcha`, затем `/auth/code/login` или `/auth/password/login`. Полученный `token` передают в заголовке `Authorization: Bearer ...`. Куки API не принимает. Операций администратора в API нет.
+- Вход: `POST /captcha`, `POST /auth/code`, затем `POST /auth/code/login`. Полученный `token` передают в заголовке `Authorization: Bearer ...`. Куки API не принимает. Операций сотрудника и администратора в API нет.
 - Заголовок `Idempotency-Key` (UUID) защищает от повторного выполнения. Повторное бронирование вернёт тот же билет, остальные повторы ответят 204.
 - Ошибки: 401 нужен вход, 403 нет прав, 409 отказ по правилам, 422 неверные поля.
 

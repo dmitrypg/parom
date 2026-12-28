@@ -1,5 +1,5 @@
 import React from "react";
-import { ScanLine, Settings, Waves } from "lucide-react";
+import { Settings, Waves } from "lucide-react";
 import Submit from "../ui/Submit";
 
 function PasswordForm({ email, captcha, answered, busy, onLogin }) {
@@ -45,9 +45,8 @@ function PasswordForm({ email, captcha, answered, busy, onLogin }) {
   );
 }
 
-/** First page of the staff cabinet and of the administrator panel. The rest goes to the login form. */
+/** First page of the administrator panel. The rest goes to the login form. */
 export default function Entrance({
-  staff,
   ready,
   role,
   notice,
@@ -64,13 +63,9 @@ export default function Entrance({
           </span>{" "}
           Пролив
         </div>
-        {staff ? <ScanLine /> : <Settings />}
-        <h1>{staff ? "Рабочее место сотрудника" : "Панель администратора"}</h1>
-        <p>
-          {staff
-            ? "Оформление билетов, резервы и контроль посадки"
-            : "Рейсы, транспорт, лимиты и управление сайтом"}
-        </p>
+        <Settings />
+        <h1>Панель администратора</h1>
+        <p>Рейсы, транспорт, лимиты и управление сайтом</p>
         {!ready ? (
           <p>Проверяем сеанс…</p>
         ) : role ? (
@@ -78,7 +73,7 @@ export default function Entrance({
             <button className="primary" onClick={onOpen}>
               Продолжить работу
             </button>
-            {!staff && <a href="/admin/easyadmin">EasyAdmin</a>}
+            <a href="/admin/easyadmin">EasyAdmin</a>
             <button className="block" onClick={onLogout}>
               Выйти
             </button>

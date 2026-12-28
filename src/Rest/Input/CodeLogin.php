@@ -2,7 +2,6 @@
 
 namespace App\Rest\Input;
 
-use App\Domain\Portal;
 use OpenApi\Attributes as OA;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -14,9 +13,6 @@ final readonly class CodeLogin
         #[Assert\NotBlank, Assert\Length(max: 10)]
         #[OA\Property(description: 'Код из письма', example: '123456')]
         public string $code,
-        #[Assert\Choice(choices: [Portal::Passenger, Portal::Staff])]
-        #[OA\Property(description: 'staff: второй шаг входа администратора')]
-        public Portal $portal = Portal::Passenger,
     ) {
     }
 }

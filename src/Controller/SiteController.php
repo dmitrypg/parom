@@ -14,11 +14,16 @@ final class SiteController extends AbstractController
     #[Route('/', methods: 'GET')]
     #[Route('/login', methods: 'GET')]
     #[Route('/tickets/{number}/{action<move|cancel>}', defaults: ['number' => null, 'action' => null], methods: 'GET')]
-    #[Route('/staff', methods: 'GET')]
     #[Route('/admin', methods: 'GET')]
     public function index(SettingsProvider $settings): Response
     {
         return $this->render('index.html.twig', ['settings' => $settings->get()]);
+    }
+
+    #[Route('/staff', methods: 'GET')]
+    public function staff(): Response
+    {
+        return $this->redirectToRoute('staff_easyadmin');
     }
 
     /** The version is in the address only to bypass the browser cache. */

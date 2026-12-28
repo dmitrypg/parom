@@ -42,13 +42,6 @@ final readonly class Gateway
         return $actor->email ? $actor : throw new UnauthorizedHttpException('Bearer', 'Войдите заново');
     }
 
-    public function employee(): Actor
-    {
-        $actor = $this->user();
-
-        return $actor->isEmployee() ? $actor : throw new AccessDeniedHttpException(ApiException::DENIED);
-    }
-
     /** @param array<string, mixed> $data payload of the action, see ApiHandler */
     public function run(Actor $actor, string $action, array $data = []): ActionResult
     {

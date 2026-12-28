@@ -5,6 +5,7 @@ namespace App\Rest;
 use App\Exception\ApiException;
 use App\Rest\Output\ErrorView;
 use Doctrine\DBAL\Exception\DriverException;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -19,6 +20,7 @@ final readonly class ErrorListener
     public function __construct(
         #[Autowire('%kernel.debug%')]
         private bool $debug,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -41,10 +43,12 @@ final readonly class ErrorListener
             $status = 422;
             $error = new ErrorView('Проверьте данные');
         } else {
-            // The other listeners log the exception. The debug page is more useful in development.
+            // The debug page is more useful in development.
             if ($this->debug) {
                 return;
             }
+            // The response stops the event before the listener of Symfony that writes the log.
+            $this->logger->critical('REST API failed: {message}', ['message' => $e->getMessage(), 'exception' => $e]);
             $status = 500;
             $error = new ErrorView('Ошибка сервера. Повторите запрос.');
         }

@@ -62,7 +62,8 @@ final readonly class ApiHandler
     {
         return \in_array($action, match ($portal) {
             Portal::Passenger => [...self::GUEST, 'code', 'verify', 'book', 'move', 'rebook', 'respond', 'cancel'],
-            Portal::Staff => [...self::GUEST, ...self::EMPLOYEE],
+            // Employees work in EasyAdmin, which calls the services itself.
+            Portal::Staff => [],
             Portal::Admin => [...self::GUEST, ...self::EMPLOYEE, ...self::EXCLUSIVE, 'cancel', 'unboard', 'preview'],
         }, true);
     }

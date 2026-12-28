@@ -32,7 +32,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /** @extends AbstractCrudController<Settings> */
 #[IsGranted('ROLE_ADMIN')]
-final class SettingsCrudController extends AbstractCrudController
+class SettingsCrudController extends AbstractCrudController
 {
     public function __construct(private readonly Administration $administration)
     {
@@ -69,15 +69,6 @@ final class SettingsCrudController extends AbstractCrudController
         yield FormField::addFieldset('Билет');
         yield TextField::new('ticketTitle', 'Заголовок билета')->setRequired(true)->setMaxLength(100);
         yield ArrayField::new('sources', 'Источники')->setHelp('От 1 до 50 значений, каждое до 60 символов.')->hideOnIndex();
-        yield FormField::addFieldset('Лимиты');
-        yield IntegerField::new('dayLimit', 'Всего в сутки');
-        yield IntegerField::new('maxGroup', 'Группа, чел.');
-        yield IntegerField::new('ticketsPerDeparture', 'Билетов на почту на рейс')->hideOnIndex();
-        yield IntegerField::new('ticketsPerEmail', 'Билетов на почту в день')->hideOnIndex();
-        yield IntegerField::new('staffQuota', 'Служебная квота')->hideOnIndex();
-        yield IntegerField::new('openDays', 'Открытие за дней')->setHelp('Не более 365 дней.')->hideOnIndex();
-        yield IntegerField::new('closeMinutes', 'Закрытие за минут')->hideOnIndex();
-        yield IntegerField::new('releaseMinutes', 'Снять резерв за минут')->hideOnIndex();
     }
 
     public function createIndexQueryBuilder(SearchDto $searchDto, EntityDto $entityDto, FieldCollection $fields, FilterCollection $filters): QueryBuilder
@@ -158,6 +149,9 @@ final class SettingsCrudController extends AbstractCrudController
                 'maxGroup' => $settings->maxGroup,
                 'ticketsPerDeparture' => $settings->ticketsPerDeparture,
                 'ticketsPerEmail' => $settings->ticketsPerEmail,
+                'movesPerDay' => $settings->movesPerDay,
+                'copiesPerDay' => $settings->copiesPerDay,
+                'codesPerHour' => $settings->codesPerHour,
             ], \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES), 0, 500),
         ));
         $entityManager->flush();

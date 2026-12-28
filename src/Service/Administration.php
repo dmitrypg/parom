@@ -96,6 +96,9 @@ final readonly class Administration
         $this->assertLimit($settings->maxGroup, 1);
         $this->assertLimit($settings->ticketsPerEmail, 1);
         $this->assertLimit($settings->ticketsPerDeparture, 1);
+        $this->assertLimit($settings->movesPerDay, 1);
+        $this->assertLimit($settings->copiesPerDay, 1);
+        $this->assertLimit($settings->codesPerHour, 1);
         ApiException::unless($settings->openDays >= 0 && $settings->openDays <= 365, 'Открытие продажи — не более 365 дней');
         $this->assertLimit($settings->closeMinutes);
         $this->assertLimit($settings->staffQuota);

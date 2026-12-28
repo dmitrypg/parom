@@ -2,7 +2,9 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\Settings;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
@@ -50,7 +52,10 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(DepartureCrudController::class, 'Расписание', 'fa-regular fa-calendar');
         yield MenuItem::linkTo(VehicleCrudController::class, 'Транспортные средства', 'fa-solid fa-ship');
         yield MenuItem::linkTo(ScheduleTemplateCrudController::class, 'Шаблоны расписания', 'fa-regular fa-file');
-        yield MenuItem::linkTo(LimitRuleCrudController::class, 'Лимиты', 'fa-solid fa-sliders');
+        yield MenuItem::subMenu('Лимиты', 'fa-solid fa-sliders')->setSubItems([
+            MenuItem::linkTo(LimitSettingsCrudController::class, 'Общие')->setAction(Action::EDIT)->setEntityId(Settings::ID),
+            MenuItem::linkTo(LimitRuleCrudController::class, 'На период'),
+        ])->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(ScheduleSlotCrudController::class, 'Слоты');
         yield MenuItem::subMenu('Справочники', 'internal:folder-open')->setSubItems([
             MenuItem::linkTo(TransportTypeCrudController::class, 'Виды транспорта'),
@@ -72,8 +77,8 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(NotificationTemplateCrudController::class, 'Темы уведомлений', 'fa-regular fa-envelope')->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(NotificationCrudController::class, 'Уведомления', 'fa-solid fa-inbox')->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(AuditLogCrudController::class, 'Журнал действий', 'fa-solid fa-clock-rotate-left')->setPermission('ROLE_ADMIN');
+        yield MenuItem::linkTo(ErrorLogCrudController::class, 'Ошибки', 'fa-solid fa-triangle-exclamation')->setPermission('ROLE_ADMIN');
         yield MenuItem::linkTo(QrController::class, 'QR-контроль', 'fa-solid fa-qrcode')->setPermission('ROLE_ADMIN');
-//        yield MenuItem::linkToUrl('Рабочее место сотрудника', null, '/staff');
 //        yield MenuItem::linkToUrl('Панель администратора', null, '/admin')->setPermission('ROLE_ADMIN');
     }
 

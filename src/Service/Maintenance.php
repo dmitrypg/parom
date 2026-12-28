@@ -81,6 +81,7 @@ final readonly class Maintenance
         $this->connection->executeStatement('DELETE FROM user_session WHERE expires_at < ?', [self::ago('now')]);
         $this->connection->executeStatement('DELETE FROM captcha_challenge WHERE expires_at < ?', [self::ago('now')]);
         $this->connection->executeStatement('DELETE FROM login_code WHERE created_at < ?', [self::ago('-1 hour')]);
+        $this->connection->executeStatement('DELETE FROM error_log WHERE created_at < ?', [self::ago('-90 days')]);
         $this->connection->executeStatement('DELETE FROM processed_operation WHERE created_at < ?', [self::ago('-7 days')]);
     }
 

@@ -21,14 +21,13 @@ import DateField from "./ui/DateField";
 import RoutePicker from "./ui/RoutePicker";
 import TransportPicker from "./ui/TransportPicker";
 
-/** State and dialogs of the site "/", of the cabinet "/staff" and of the panel "/admin". */
+/** State and dialogs of the site "/" and of the panel "/admin". */
 export default function Portal({ portal = "passenger" }) {
-  const service = portal !== "passenger",
-    staffMode = portal === "staff";
+  const service = portal !== "passenger";
   const [modal, setModal] = useState(""),
     // Ticket shown in the open dialog.
     [item, setItem] = useState(null),
-    // Pages of the staff. Passengers do not download them.
+    // Pages of the panel. Passengers do not download them.
     [cabinet, setCabinet] = useState({}),
     [contactsOpen, setContactsOpen] = useState(false),
     [history, setHistory] = useState(false),
@@ -230,7 +229,6 @@ export default function Portal({ portal = "passenger" }) {
     <>
       {service ? (
         <Entrance
-          staff={staffMode}
           ready={ready}
           role={s.role}
           notice={pageNotice}
@@ -374,7 +372,6 @@ export default function Portal({ portal = "passenger" }) {
             onType={(v) => choose({ v })}
             day={trip.d}
             onDay={(d) => choose({ d })}
-            byStaff={staffMode}
             onDone={(t) => {
               show(t);
               setNotice(rebooked(t, s.delivery));

@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
-/** API of the administrator panel. The site and the staff portal use the REST API, see App\Rest. */
+/** API of the administrator panel. The site uses the REST API, see App\Rest. */
 final readonly class TripApiController
 {
     private const int MAX_BODY = 400_000;

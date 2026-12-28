@@ -73,7 +73,6 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(TicketCrudController::class, 'Билеты и пассажиры', 'fa-solid fa-ticket');
         yield MenuItem::linkTo(SeatHoldCrudController::class, 'Квоты и резерв', 'fa-solid fa-lock');
         yield MenuItem::linkTo(QrController::class, 'QR-контроль', 'fa-solid fa-qrcode');
-        yield MenuItem::linkToUrl('Рабочее место сотрудника', null, '/staff');
     }
 
     public function configureUserMenu(UserInterface $user): UserMenu

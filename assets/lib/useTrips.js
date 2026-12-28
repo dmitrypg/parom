@@ -13,7 +13,7 @@ export const forgetTickets = () => sessionStorage.removeItem(saved);
  */
 export function useTrips({ portal, onOffline }) {
   const service = portal !== "passenger",
-    [api] = useState(() => (portal === "admin" ? adminApi : restApi(portal))),
+    [api] = useState(() => (portal === "admin" ? adminApi : restApi())),
     [s, setS] = useState({ ...initial(), rows: [], email: "", role: "" }),
     [trip, setTrip] = useState({ d: "", r: 0, v: 0 }),
     [ready, setReady] = useState(false),

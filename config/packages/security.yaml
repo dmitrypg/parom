@@ -17,13 +17,6 @@ security:
         dev:
             pattern: ^/(_profiler(/|$)|(_wdt|build)/)
             security: false
-        staff_api:
-            pattern: ^/api/v1/staff/
-            stateless: true
-            provider: staff
-            user_checker: App\Security\AccountChecker
-            custom_authenticators:
-                - App\Security\JwtAuthenticator
         client_api:
             pattern: ^/api/v1/
             stateless: true
@@ -46,10 +39,9 @@ security:
         - { path: ^/staff/easyadmin-logout$, roles: PUBLIC_ACCESS }
         - { path: ^/staff/easyadmin(/|$), roles: ROLE_STAFF }
         - { path: ^/admin/easyadmin(/|$), roles: ROLE_ADMIN }
-        - { path: ^/api/v1/staff/, roles: ROLE_STAFF }
         - { path: ^/api/v1/auth/session$, roles: IS_AUTHENTICATED }
         - { path: ^/api/v1/(site|content|directions|transports|departures|captcha)$, roles: PUBLIC_ACCESS }
-        - { path: ^/api/v1/auth/(code|code/login|password/login)$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/auth/(code|code/login)$, roles: PUBLIC_ACCESS }
         - { path: '^/api/v1/tickets/[^/]+/resend$', roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/tickets, roles: ROLE_CLIENT }
         - { path: ^/api/v1/, roles: ROLE_NOBODY }

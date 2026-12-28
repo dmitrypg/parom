@@ -6,8 +6,8 @@ main{flex:1;min-width:0;padding:32px 48px 90px}article{max-width:820px;margin:au
 img{max-width:100%;height:auto;display:block;margin:16px auto}h1,h2{color:#123c5a;line-height:1.25}h2{margin-top:42px}table{border-collapse:collapse;width:100%;margin:14px 0 22px;font-size:15px}th,td{border:1px solid #c3ccd5;padding:8px 11px;text-align:left;vertical-align:top}th{background:#eaf1f6}
 code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 4px;overflow-wrap:anywhere}pre{background:#f3f6f9;border:1px solid #d5dde4;border-radius:6px;padding:14px;overflow:auto;line-height:1.45}pre code{background:none;padding:0}li{margin:5px 0}
 @media(max-width:760px){body{display:block}nav{width:auto;height:auto;position:static}main{padding:20px 16px 60px}table{display:block;overflow:auto}}
-</style><nav><b>Общее</b><a href="#0">Архитектура проекта</a><a href="#14">Структура бэкенда</a><a href="#1">Договорённости по проекту Пролив</a><a href="#2">Архитектура бронирования</a><a href="#3">Архитектура доступа по ролям</a><a href="#4">План по контенту сайта</a><b>Кабинет сотрудника</b><a href="#5">Контракт API обзора сотрудника</a><a href="#6">Контракт API расписания сотрудника</a><a href="#7">Контракт API резервов сотрудника</a><a href="#8">Контракт API билетов сотрудника</a><a href="#9">Контракт API отчётов сотрудника</a><a href="#10">Контракт API QR-контроля сотрудника</a><b>Остальные контракты</b><a href="#11">Контракт API бронирования</a><a href="#12">Контракт API видов транспорта</a><a href="#13">Контракт API направлений</a></nav><main><article id="d0" hidden><a class="pdf" href="%D0%90%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D0%B0%20%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0.pdf">Открыть PDF</a><h1>Архитектура проекта «Пролив»</h1>
-<p>Как устроена серверная часть и по каким правилам её развиваем. Описано то, что работает сейчас. Запланированное вынесено в отдельный раздел.</p>
+</style><nav><b>Общее</b><a href="#0">Архитектура проекта</a><a href="#14">Структура бэкенда</a><a href="#16">Структура фронтенда</a><a href="#1">Договорённости по проекту Пролив</a><a href="#2">Архитектура бронирования</a><a href="#3">Архитектура доступа по ролям</a><a href="#4">План по контенту сайта</a><b>Контракты API</b><a href="#11">Контракт API бронирования</a><a href="#12">Контракт API видов транспорта</a><a href="#13">Контракт API направлений</a></nav><main><article id="d0" hidden><a class="pdf" href="%D0%90%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D0%B0%20%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0.pdf">Открыть PDF</a><h1>Архитектура проекта «Пролив»</h1>
+<p>Как устроен проект и по каким правилам его развиваем. Описано то, что работает сейчас. Запланированное вынесено в отдельный раздел.</p>
 <h2>Коротко</h2>
 <ul>
 <li><strong>Слоистый монолит (Layered Monolith).</strong> Одно приложение на Symfony и одна база PostgreSQL. Код разделён на слои: представление, приложение, бизнес-логика, данные.</li>
@@ -67,7 +67,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td><strong>Оптимистическая проверка</strong> (Optimistic Concurrency)</td>
-<td>при посадке сверяем, сколько человек прошло по данным экрана; не совпало – отказ</td>
+<td>при посадке сверяем, сколько человек прошло по данным экрана; не совпало – отказ. Посадку можно отметить только в день рейса</td>
 </tr>
 <tr>
 <td><strong>Идемпотентность</strong> (Idempotency Key)</td>
@@ -120,11 +120,15 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td><strong>Ограничение частоты запросов</strong> (Rate Limiting)</td>
-<td>коды, переносы и копии билета считаем по почте, а не по IP</td>
+<td>на одну почту: 5 кодов в час, 5 переносов и 3 копии билета в сутки; числа меняет администратор, IP не учитываем</td>
 </tr>
 <tr>
 <td><strong>Журнал действий</strong> (Audit Log)</td>
 <td>записываем, кто и что изменил</td>
+</tr>
+<tr>
+<td><strong>Журнал ошибок</strong> (Error Log)</td>
+<td>сбои сайта, API, команд и фоновых задач сохраняем в таблицу <code>error_log</code> на 90 дней. Пароли, токены, почты и телефоны скрываем. Ответы 4xx не пишем. Раздел «Ошибки» в EasyAdmin</td>
 </tr>
 </tbody></table>
 <h3>Развитие</h3>
@@ -137,7 +141,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </thead>
 <tbody><tr>
 <td><strong>Постепенная замена</strong> (Strangler Fig)</td>
-<td>сайт и кабинет сотрудника уже работают через <code>/api/v1</code>; старый адрес остался только у панели администратора, его отключим вместе с ней</td>
+<td>сайт работает через <code>/api/v1</code>, сотрудник перешёл в EasyAdmin; прежнюю панель <code>/admin</code> на React отключим, когда EasyAdmin заменит её полностью</td>
 </tr>
 <tr>
 <td><strong>Миграции базы</strong> (Database Migrations)</td>
@@ -170,10 +174,61 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 </tbody></table>
 <h2>Общая схема</h2>
-<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgNTYwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjU2MCIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sJ0hlbHZldGljYSBOZXVlJyxBcmlhbCxzYW5zLXNlcmlmIj48ZGVmcz48bWFya2VyIGlkPSJtIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiM0YTU4NjYiLz48L21hcmtlcj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjIwIiB5PSIxMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI1NCIgcng9IjciIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzdiODc5NCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cmVjdCB4PSIyODAiIHk9IjEwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjU0IiByeD0iNyIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIvPjxyZWN0IHg9IjU0MCIgeT0iMTAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNTQiIHJ4PSI3IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiM3Yjg3OTQiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHJlY3QgeD0iMjAiIHk9IjExMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI1NCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cmVjdCB4PSIyODAiIHk9IjExMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI1NCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cmVjdCB4PSI1NDAiIHk9IjExMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI1NCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cG9seWxpbmUgcG9pbnRzPSIxMjAsNjQgMTIwLDExMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjM4MCw2NCAzODAsMTEwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNjQwLDY0IDY0MCwxMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cmVjdCB4PSIyMCIgeT0iMjA1IiB3aWR0aD0iNzIwIiBoZWlnaHQ9IjI1NSIgcng9IjEwIiBmaWxsPSJub25lIiBzdHJva2U9IiNiNWMxY2MiIHN0cm9rZS1kYXNoYXJyYXk9IjQgNCIvPjxyZWN0IHg9IjYwIiB5PSIyMzUiIHdpZHRoPSIyOTAiIGhlaWdodD0iNDgiIHJ4PSI3IiBmaWxsPSIjZWFmMWY2IiBzdHJva2U9IiMxMjNjNWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHJlY3QgeD0iNDEwIiB5PSIyMzUiIHdpZHRoPSIyOTAiIGhlaWdodD0iNDgiIHJ4PSI3IiBmaWxsPSIjZjVmNmY4IiBzdHJva2U9IiM3Yjg3OTQiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHBvbHlsaW5lIHBvaW50cz0iMTIwLDE2NCAxMjAsMTg2IDIwNSwxODYgMjA1LDIzNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjM4MCwxNjQgMzgwLDE4NiAyMDUsMTg2IDIwNSwyMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cG9seWxpbmUgcG9pbnRzPSI2NDAsMTY0IDY0MCwxODYgNTU1LDE4NiA1NTUsMjM1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHJlY3QgeD0iMjEwIiB5PSIzMTUiIHdpZHRoPSIzNDAiIGhlaWdodD0iNDgiIHJ4PSI3IiBmaWxsPSIjZWFmMWY2IiBzdHJva2U9IiMxMjNjNWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHBvbHlsaW5lIHBvaW50cz0iMjA1LDI4MyAyMDUsMjk5IDM4MCwyOTkgMzgwLDMxNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjU1NSwyODMgNTU1LDI5OSAzODAsMjk5IDM4MCwzMTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cmVjdCB4PSI2MCIgeT0iMzk1IiB3aWR0aD0iNDMwIiBoZWlnaHQ9IjQ4IiByeD0iNyIgZmlsbD0iI2ZkZWVlNCIgc3Ryb2tlPSIjZDk2MDFhIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxyZWN0IHg9IjUzMCIgeT0iMzk1IiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjQ4IiByeD0iNyIgZmlsbD0iI2U4ZjVlYyIgc3Ryb2tlPSIjMmM3YTRiIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxwb2x5bGluZSBwb2ludHM9IjM4MCwzNjMgMzgwLDM5NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxyZWN0IHg9IjEzMCIgeT0iNTAwIiB3aWR0aD0iMjkwIiBoZWlnaHQ9IjQ4IiByeD0iNyIgZmlsbD0iI2VhZjFmNiIgc3Ryb2tlPSIjMTIzYzVhIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxyZWN0IHg9IjUzMCIgeT0iNTAwIiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjQ4IiByeD0iNyIgZmlsbD0iI2Y1ZjZmOCIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+PHBvbHlsaW5lIHBvaW50cz0iMjc1LDQ0MyAyNzUsNTAwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNTYwLDQ0MyA1NjAsNDc1IDQwMCw0NzUgNDAwLDUwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjY0MCw0NDMgNjQwLDUwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+PHRleHQgeD0iMTIwLjAiIHk9IjM0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCIgZm9udC13ZWlnaHQ9IjYwMCI+0JPQvtGB0YLRjCDQuCDQutC70LjQtdC90YI8L3RleHQ+PHRleHQgeD0iMTIwLjAiIHk9IjUwLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+0YHQsNC50YIsINC70LjRh9C90YvQuSDQutCw0LHQuNC90LXRgjwvdGV4dD48dGV4dCB4PSIzODAuMCIgeT0iMzQuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIiBmb250LXdlaWdodD0iNjAwIj7QodC+0YLRgNGD0LTQvdC40Lo8L3RleHQ+PHRleHQgeD0iMzgwLjAiIHk9IjUwLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+0LrQsNGB0YHQsCDQuCDQv9C+0YHQsNC00LrQsDwvdGV4dD48dGV4dCB4PSI2NDAuMCIgeT0iMzQuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIiBmb250LXdlaWdodD0iNjAwIj7QkNC00LzQuNC90LjRgdGC0YDQsNGC0L7RgDwvdGV4dD48dGV4dCB4PSI2NDAuMCIgeT0iNTAuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj7Rg9C/0YDQsNCy0LvQtdC90LjQtTwvdGV4dD48dGV4dCB4PSIxMjAuMCIgeT0iMTM0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzEyM2M1YSIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQsNC50YI8L3RleHQ+PHRleHQgeD0iMTIwLjAiIHk9IjE1MC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPi88L3RleHQ+PHRleHQgeD0iMzgwLjAiIHk9IjEzNC4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCa0LDQsdC40L3QtdGCINGB0L7RgtGA0YPQtNC90LjQutCwPC90ZXh0Pjx0ZXh0IHg9IjM4MC4wIiB5PSIxNTAuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj4vc3RhZmY8L3RleHQ+PHRleHQgeD0iNjQwLjAiIHk9IjEzNC4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCf0LDQvdC10LvRjCDRg9C/0YDQsNCy0LvQtdC90LjRjzwvdGV4dD48dGV4dCB4PSI2NDAuMCIgeT0iMTUwLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+L2FkbWluPC90ZXh0Pjx0ZXh0IHg9IjMyIiB5PSIyMjMiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjNWI2ODc1IiBmb250LXdlaWdodD0iNjAwIj7Qn9GA0L7QtdC60YIg0L3QsCBTeW1mb255PC90ZXh0Pjx0ZXh0IHg9IjIwNS4wIiB5PSIyNTYuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTIzYzVhIiBmb250LXdlaWdodD0iNjAwIj4vYXBpL3YxPC90ZXh0Pjx0ZXh0IHg9IjIwNS4wIiB5PSIyNzIuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj7RgdCw0LnRgiDQuCDQutCw0YHRgdCwPC90ZXh0Pjx0ZXh0IHg9IjU1NS4wIiB5PSIyNTYuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjN2I4Nzk0IiBmb250LXdlaWdodD0iNjAwIj4vYWRtaW4vdHJpcC1hcGk8L3RleHQ+PHRleHQgeD0iNTU1LjAiIHk9IjI3Mi4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPtC00L4g0LfQsNC80LXQvdGLINC90LAgRWFzeUFkbWluPC90ZXh0Pjx0ZXh0IHg9IjM4MC4wIiB5PSIzMzYuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTIzYzVhIiBmb250LXdlaWdodD0iNjAwIj7QntCx0YDQsNCx0L7RgtGH0LjQuiDQtNC10LnRgdGC0LLQuNC5PC90ZXh0Pjx0ZXh0IHg9IjM4MC4wIiB5PSIzNTIuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj7QtNC+0YHRgtGD0L8sINGC0YDQsNC90LfQsNC60YbQuNGPLCDQttGD0YDQvdCw0Ls8L3RleHQ+PHRleHQgeD0iMjc1LjAiIHk9IjQxNi4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNkOTYwMWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCh0LXRgNCy0LjRgdGLPC90ZXh0Pjx0ZXh0IHg9IjI3NS4wIiB5PSI0MzIuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj7QsdGA0L7QvdC4LCDRgNC10LfQtdGA0LLRiywg0YDQsNGB0L/QuNGB0LDQvdC40LUsINC90LDRgdGC0YDQvtC50LrQuDwvdGV4dD48dGV4dCB4PSI2MTUuMCIgeT0iNDE2LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzJjN2E0YiIgZm9udC13ZWlnaHQ9IjYwMCI+0KTQvtC90L7QstGL0Lkg0L/RgNC+0YbQtdGB0YE8L3RleHQ+PHRleHQgeD0iNjE1LjAiIHk9IjQzMi4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPtC/0LjRgdGM0LzQsCwg0YDQsNGB0L/QuNGB0LDQvdC40LU8L3RleHQ+PHRleHQgeD0iMjc1LjAiIHk9IjUyMS4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPlBvc3RncmVTUUw8L3RleHQ+PHRleHQgeD0iMjc1LjAiIHk9IjUzNy4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPtC00LDQvdC90YvQtSDQuCDQvtGH0LXRgNC10LTRjCDQv9C40YHQtdC8PC90ZXh0Pjx0ZXh0IHg9IjYxNS4wIiB5PSI1MjEuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjN2I4Nzk0IiBmb250LXdlaWdodD0iNjAwIj7Qn9C+0YfRgtCwPC90ZXh0Pjx0ZXh0IHg9IjYxNS4wIiB5PSI1MzcuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj7Qv9C+0LrQsCDRgtC10YHRgtC+0LLRi9C5INGP0YnQuNC6PC90ZXh0Pjwvc3ZnPg==" alt="Общая схема проекта"></p>
-<p>Сайт и кабинет сотрудника работают через <code>/api/v1</code>, панель администратора – через <code>/admin/trip-api</code>. Правила у них общие.</p>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgNTYwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjU2MCIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sJ0hlbHZldGljYSBOZXVlJyxBcmlhbCxzYW5zLXNlcmlmIj48ZGVmcz48bWFya2VyIGlkPSJtIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiM0YTU4NjYiLz48L21hcmtlcj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjIwIiB5PSIxMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI1NCIgcng9IjciIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzdiODc5NCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSIxMjAuMCIgeT0iMzQuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIiBmb250LXdlaWdodD0iNjAwIj7Qk9C+0YHRgtGMINC4INC60LvQuNC10L3RgjwvdGV4dD48dGV4dCB4PSIxMjAuMCIgeT0iNTAuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj7RgdCw0LnRgiwg0LvQuNGH0L3Ri9C5INC60LDQsdC40L3QtdGCPC90ZXh0PjxyZWN0IHg9IjI4MCIgeT0iMTAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNTQiIHJ4PSI3IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiM3Yjg3OTQiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iMzgwLjAiIHk9IjM0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQvtGC0YDRg9C00L3QuNC6PC90ZXh0Pjx0ZXh0IHg9IjM4MC4wIiB5PSI1MC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPtCx0LjQu9C10YLRiywg0YDQtdC30LXRgNCy0YssINC/0L7RgdCw0LTQutCwPC90ZXh0PjxyZWN0IHg9IjU0MCIgeT0iMTAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNTQiIHJ4PSI3IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiM3Yjg3OTQiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iNjQwLjAiIHk9IjM0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCIgZm9udC13ZWlnaHQ9IjYwMCI+0JDQtNC80LjQvdC40YHRgtGA0LDRgtC+0YA8L3RleHQ+PHRleHQgeD0iNjQwLjAiIHk9IjUwLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+0YPQv9GA0LDQstC70LXQvdC40LU8L3RleHQ+PHBvbHlsaW5lIHBvaW50cz0iMTIwLDY0IDEyMCwxMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cG9seWxpbmUgcG9pbnRzPSIzODAsNjQgMzgwLDExMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjY0MCw2NCA2NDAsMTEwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHJlY3QgeD0iMjAiIHk9IjExMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI1NCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSIxMjAuMCIgeT0iMTM0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzEyM2M1YSIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQsNC50YI8L3RleHQ+PHRleHQgeD0iMTIwLjAiIHk9IjE1MC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPi88L3RleHQ+PHJlY3QgeD0iMjgwIiB5PSIxMTAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNTQiIHJ4PSI3IiBmaWxsPSIjZWFmMWY2IiBzdHJva2U9IiMxMjNjNWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iMzgwLjAiIHk9IjEzNC4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPkVhc3lBZG1pbiDRgdC+0YLRgNGD0LTQvdC40LrQsDwvdGV4dD48dGV4dCB4PSIzODAuMCIgeT0iMTUwLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+L3N0YWZmL2Vhc3lhZG1pbjwvdGV4dD48cmVjdCB4PSI1NDAiIHk9IjExMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI1NCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSI2NDAuMCIgeT0iMTM0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzEyM2M1YSIgZm9udC13ZWlnaHQ9IjYwMCI+RWFzeUFkbWluINCw0LTQvNC40L3QuNGB0YLRgNCw0YLQvtGA0LA8L3RleHQ+PHRleHQgeD0iNjQwLjAiIHk9IjE1MC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPi9hZG1pbi9lYXN5YWRtaW48L3RleHQ+PHJlY3QgeD0iMjAiIHk9IjIwNSIgd2lkdGg9IjcyMCIgaGVpZ2h0PSIyNTUiIHJ4PSIxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjVjMWNjIiBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz48dGV4dCB4PSIxMzUiIHk9IjIyMyIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjNWI2ODc1IiBmb250LXdlaWdodD0iNjAwIj7Qn9GA0L7QtdC60YIg0L3QsCBTeW1mb255PC90ZXh0Pjxwb2x5bGluZSBwb2ludHM9IjEyMCwxNjQgMTIwLDIzNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjM4MCwxNjQgMzgwLDE4NiA0MjAsMTg2IDQyMCwyMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cG9seWxpbmUgcG9pbnRzPSI2NDAsMTY0IDY0MCwxODYgNDIwLDE4NiA0MjAsMjM1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHJlY3QgeD0iNDAiIHk9IjIzNSIgd2lkdGg9IjE2MCIgaGVpZ2h0PSI0OCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSIxMjAuMCIgeT0iMjU2LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzEyM2M1YSIgZm9udC13ZWlnaHQ9IjYwMCI+L2FwaS92MTwvdGV4dD48dGV4dCB4PSIxMjAuMCIgeT0iMjcyLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+UkVTVCDQtNC70Y8g0YHQsNC50YLQsDwvdGV4dD48cmVjdCB4PSIzMjAiIHk9IjIzNSIgd2lkdGg9IjIwMCIgaGVpZ2h0PSI0OCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSI0MjAuMCIgeT0iMjU2LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzEyM2M1YSIgZm9udC13ZWlnaHQ9IjYwMCI+0K3QutGA0LDQvdGLIEVhc3lBZG1pbjwvdGV4dD48dGV4dCB4PSI0MjAuMCIgeT0iMjcyLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+0YHQv9C40YHQutC4LCDQutCw0YDRgtC+0YfQutC4LCDRhNC+0YDQvNGLPC90ZXh0PjxyZWN0IHg9IjU2MCIgeT0iMjM1IiB3aWR0aD0iMTY1IiBoZWlnaHQ9IjQ4IiByeD0iNyIgZmlsbD0iI2Y1ZjZmOCIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+PHRleHQgeD0iNjQyLjUiIHk9IjI1Ni4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM1YjY4NzUiIGZvbnQtd2VpZ2h0PSI2MDAiPtCf0YDQtdC20L3Rj9GPINC/0LDQvdC10LvRjDwvdGV4dD48dGV4dCB4PSI2NDIuNSIgeT0iMjcyLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+L2FkbWluLCBSZWFjdDwvdGV4dD48cmVjdCB4PSI0MCIgeT0iMzE1IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjQ4IiByeD0iNyIgZmlsbD0iI2VhZjFmNiIgc3Ryb2tlPSIjMTIzYzVhIiBzdHJva2Utd2lkdGg9IjEuMyIvPjx0ZXh0IHg9IjE2MC4wIiB5PSIzMzYuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTIzYzVhIiBmb250LXdlaWdodD0iNjAwIj7QntCx0YDQsNCx0L7RgtGH0LjQuiDQtNC10LnRgdGC0LLQuNC5PC90ZXh0Pjx0ZXh0IHg9IjE2MC4wIiB5PSIzNTIuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj7QtNC+0YHRgtGD0L8sINGC0YDQsNC90LfQsNC60YbQuNGPLCDQttGD0YDQvdCw0Ls8L3RleHQ+PHBvbHlsaW5lIHBvaW50cz0iMTIwLDI4MyAxMjAsMzE1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNjQyLDI4MyA2NDIsMzM5IDI4MCwzMzkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiIHN0cm9rZS1kYXNoYXJyYXk9IjUgNCIvPjxyZWN0IHg9IjYwIiB5PSIzOTUiIHdpZHRoPSI0MzAiIGhlaWdodD0iNDgiIHJ4PSI3IiBmaWxsPSIjZmRlZWU0IiBzdHJva2U9IiNkOTYwMWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iMjc1LjAiIHk9IjQxNi4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNkOTYwMWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCh0LXRgNCy0LjRgdGLPC90ZXh0Pjx0ZXh0IHg9IjI3NS4wIiB5PSI0MzIuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj7QsdGA0L7QvdC4LCDRgNC10LfQtdGA0LLRiywg0YDQsNGB0L/QuNGB0LDQvdC40LUsINC90LDRgdGC0YDQvtC50LrQuDwvdGV4dD48cmVjdCB4PSI1MzAiIHk9IjM5NSIgd2lkdGg9IjE3MCIgaGVpZ2h0PSI0OCIgcng9IjciIGZpbGw9IiNlOGY1ZWMiIHN0cm9rZT0iIzJjN2E0YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSI2MTUuMCIgeT0iNDE2LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzJjN2E0YiIgZm9udC13ZWlnaHQ9IjYwMCI+0KTQvtC90L7QstGL0Lkg0L/RgNC+0YbQtdGB0YE8L3RleHQ+PHRleHQgeD0iNjE1LjAiIHk9IjQzMi4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPtC/0LjRgdGM0LzQsCwg0YDQsNGB0L/QuNGB0LDQvdC40LU8L3RleHQ+PHBvbHlsaW5lIHBvaW50cz0iMTYwLDM2MyAxNjAsMzk1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNDIwLDI4MyA0MjAsMzk1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHJlY3QgeD0iMTMwIiB5PSI1MDAiIHdpZHRoPSIyOTAiIGhlaWdodD0iNDgiIHJ4PSI3IiBmaWxsPSIjZWFmMWY2IiBzdHJva2U9IiMxMjNjNWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iMjc1LjAiIHk9IjUyMS4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPlBvc3RncmVTUUw8L3RleHQ+PHRleHQgeD0iMjc1LjAiIHk9IjUzNy4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPtC00LDQvdC90YvQtSDQuCDQvtGH0LXRgNC10LTRjCDQv9C40YHQtdC8PC90ZXh0PjxyZWN0IHg9IjUzMCIgeT0iNTAwIiB3aWR0aD0iMTcwIiBoZWlnaHQ9IjQ4IiByeD0iNyIgZmlsbD0iI2Y1ZjZmOCIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+PHRleHQgeD0iNjE1LjAiIHk9IjUyMS4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM1YjY4NzUiIGZvbnQtd2VpZ2h0PSI2MDAiPtCf0L7Rh9GC0LA8L3RleHQ+PHRleHQgeD0iNjE1LjAiIHk9IjUzNy4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPtC/0L7QutCwINGC0LXRgdGC0L7QstGL0Lkg0Y/RidC40Lo8L3RleHQ+PHBvbHlsaW5lIHBvaW50cz0iMjc1LDQ0MyAyNzUsNTAwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNTYwLDQ0MyA1NjAsNDc1IDQwMCw0NzUgNDAwLDUwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjY0MCw0NDMgNjQwLDUwMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+PC9zdmc+" alt="Общая схема проекта"></p>
+<p>Пассажир работает на сайте, запросы идут через <code>/api/v1</code>. Сотрудник работает в EasyAdmin на <code>/staff/easyadmin</code>. У администратора есть EasyAdmin на <code>/admin/easyadmin</code> и прежняя панель <code>/admin</code>.</p>
+<p>EasyAdmin создаёт страницы на сервере. Операции с билетами и резервами он выполняет через те же сервисы, что и сайт, но без REST API. Поэтому правила общие.</p>
+<p>Пунктиром показана прежняя панель <code>/admin</code> на React. Через неё администратор входит, оформляет билеты и смотрит отчёты: этих разделов в EasyAdmin ещё нет.</p>
+<h3>Адреса</h3>
+<table>
+<thead>
+<tr>
+<th>Адрес</th>
+<th>Что открывается</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/</code>, <code>/login</code>, <code>/tickets/…</code></td>
+<td>сайт для пассажиров, React</td>
+</tr>
+<tr>
+<td><code>/staff/easyadmin</code></td>
+<td>рабочее место сотрудника, EasyAdmin. Вход через <code>/staff/easyadmin-login</code></td>
+</tr>
+<tr>
+<td><code>/admin/easyadmin</code></td>
+<td>EasyAdmin администратора, вход через <code>/admin</code></td>
+</tr>
+<tr>
+<td><code>/admin</code></td>
+<td>вход и прежняя панель администратора, React</td>
+</tr>
+<tr>
+<td><code>/staff</code></td>
+<td>открывает <code>/staff/easyadmin</code></td>
+</tr>
+<tr>
+<td><code>/api/v1/…</code></td>
+<td>REST API сайта</td>
+</tr>
+<tr>
+<td><code>/admin/trip-api</code></td>
+<td>запросы панели <code>/admin</code> и QR-контроля в EasyAdmin администратора</td>
+</tr>
+<tr>
+<td><code>/staff/easyadmin/qr-api</code></td>
+<td>запросы QR-контроля в EasyAdmin сотрудника</td>
+</tr>
+<tr>
+<td><code>/api/doc</code></td>
+<td>описание API, открывается при <code>API_DOC=1</code></td>
+</tr>
+<tr>
+<td><code>/documents/…</code></td>
+<td>загруженные PDF-документы</td>
+</tr>
+</tbody></table>
 <h2>Слои</h2>
-<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgNDMwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjQzMCIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sJ0hlbHZldGljYSBOZXVlJyxBcmlhbCxzYW5zLXNlcmlmIj48ZGVmcz48bWFya2VyIGlkPSJtIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiM0YTU4NjYiLz48L21hcmtlcj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjIwIiB5PSIxMCIgd2lkdGg9IjI1MCIgaGVpZ2h0PSI1OCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cG9seWxpbmUgcG9pbnRzPSIxNDUsNjggMTQ1LDk0IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHJlY3QgeD0iMjAiIHk9Ijk0IiB3aWR0aD0iMjUwIiBoZWlnaHQ9IjU4IiByeD0iNyIgZmlsbD0iI2VhZjFmNiIgc3Ryb2tlPSIjMTIzYzVhIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxwb2x5bGluZSBwb2ludHM9IjE0NSwxNTIgMTQ1LDE3OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxyZWN0IHg9IjIwIiB5PSIxNzgiIHdpZHRoPSIyNTAiIGhlaWdodD0iNTgiIHJ4PSI3IiBmaWxsPSIjZmRlZWU0IiBzdHJva2U9IiNkOTYwMWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHBvbHlsaW5lIHBvaW50cz0iMTQ1LDIzNiAxNDUsMjYyIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHJlY3QgeD0iMjAiIHk9IjI2MiIgd2lkdGg9IjI1MCIgaGVpZ2h0PSI1OCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cG9seWxpbmUgcG9pbnRzPSIxNDUsMzIwIDE0NSwzNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cmVjdCB4PSIyMCIgeT0iMzQ2IiB3aWR0aD0iMjUwIiBoZWlnaHQ9IjU4IiByeD0iNyIgZmlsbD0iI2Y1ZjZmOCIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIvPjx0ZXh0IHg9IjE0NS4wIiB5PSIzNi4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCa0L7QvdGC0YDQvtC70LvQtdGA0Ys8L3RleHQ+PHRleHQgeD0iMTQ1LjAiIHk9IjUyLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+c3JjL1Jlc3QsIHNyYy9Db250cm9sbGVyPC90ZXh0Pjx0ZXh0IHg9IjI5NSIgeT0iNDQiIGZvbnQtc2l6ZT0iMTMiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzFjMjQzMCI+0J/RgNC40L3Rj9GC0Ywg0LfQsNC/0YDQvtGBLCDQv9GA0L7QstC10YDQuNGC0Ywg0L/QvtC70Y8sINC+0YLQtNCw0YLRjCDQvtGC0LLQtdGCPC90ZXh0Pjx0ZXh0IHg9IjE0NS4wIiB5PSIxMjAuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTIzYzVhIiBmb250LXdlaWdodD0iNjAwIj7QntCx0YDQsNCx0L7RgtGH0LjQuiDQtNC10LnRgdGC0LLQuNC5PC90ZXh0Pjx0ZXh0IHg9IjE0NS4wIiB5PSIxMzYuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj5zcmMvQXBpPC90ZXh0Pjx0ZXh0IHg9IjI5NSIgeT0iMTI4IiBmb250LXNpemU9IjEzIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYzI0MzAiPtCU0L7RgdGC0YPQvywg0YfQsNGB0YLQvtGC0LAg0LfQsNC/0YDQvtGB0L7Qsiwg0YLRgNCw0L3Qt9Cw0LrRhtC40Y8sINC20YPRgNC90LDQuzwvdGV4dD48dGV4dCB4PSIxNDUuMCIgeT0iMjA0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2Q5NjAxYSIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQtdGA0LLQuNGB0Ys8L3RleHQ+PHRleHQgeD0iMTQ1LjAiIHk9IjIyMC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPnNyYy9TZXJ2aWNlPC90ZXh0Pjx0ZXh0IHg9IjI5NSIgeT0iMjEyIiBmb250LXNpemU9IjEzIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYzI0MzAiPtCS0YHQtSDQv9GA0LDQstC40LvQsDog0LvQuNC80LjRgtGLLCDQvNC10YHRgtCwLCDQsdC40LvQtdGC0YssINGA0LXQt9C10YDQstGLLCDRgNC10LnRgdGLPC90ZXh0Pjx0ZXh0IHg9IjE0NS4wIiB5PSIyODguMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTIzYzVhIiBmb250LXdlaWdodD0iNjAwIj7QlNC+0LzQtdC9INC4INGB0YPRidC90L7RgdGC0Lg8L3RleHQ+PHRleHQgeD0iMTQ1LjAiIHk9IjMwNC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPnNyYy9Eb21haW4sIHNyYy9FbnRpdHk8L3RleHQ+PHRleHQgeD0iMjk1IiB5PSIyOTYiIGZvbnQtc2l6ZT0iMTMiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzFjMjQzMCI+0KHRgtCw0YLRg9GB0YssINGA0L7Qu9C4LCDQv9GA0LDQstCwLCDRgtCw0LHQu9C40YbRizwvdGV4dD48dGV4dCB4PSIxNDUuMCIgeT0iMzcyLjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzdiODc5NCIgZm9udC13ZWlnaHQ9IjYwMCI+0JHQsNC30LAg0LTQsNC90L3Ri9GFPC90ZXh0Pjx0ZXh0IHg9IjE0NS4wIiB5PSIzODguMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj5Qb3N0Z3JlU1FMPC90ZXh0Pjx0ZXh0IHg9IjI5NSIgeT0iMzgwIiBmb250LXNpemU9IjEzIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYzI0MzAiPtCl0YDQsNC90LXQvdC40LUg0Lgg0L/QvtGB0LvQtdC00L3Rj9GPINC30LDRidC40YLQsCDQvtGCINC00LLQvtC50L3QvtC5INC/0YDQvtC00LDQttC4PC90ZXh0Pjwvc3ZnPg==" alt="Слои проекта"></p>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgNDMwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjQzMCIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sJ0hlbHZldGljYSBOZXVlJyxBcmlhbCxzYW5zLXNlcmlmIj48ZGVmcz48bWFya2VyIGlkPSJtIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiM0YTU4NjYiLz48L21hcmtlcj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjIwIiB5PSIxMCIgd2lkdGg9IjI1MCIgaGVpZ2h0PSI1OCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cG9seWxpbmUgcG9pbnRzPSIxNDUsNjggMTQ1LDk0IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHJlY3QgeD0iMjAiIHk9Ijk0IiB3aWR0aD0iMjUwIiBoZWlnaHQ9IjU4IiByeD0iNyIgZmlsbD0iI2VhZjFmNiIgc3Ryb2tlPSIjMTIzYzVhIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxwb2x5bGluZSBwb2ludHM9IjE0NSwxNTIgMTQ1LDE3OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxyZWN0IHg9IjIwIiB5PSIxNzgiIHdpZHRoPSIyNTAiIGhlaWdodD0iNTgiIHJ4PSI3IiBmaWxsPSIjZmRlZWU0IiBzdHJva2U9IiNkOTYwMWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHBvbHlsaW5lIHBvaW50cz0iMTQ1LDIzNiAxNDUsMjYyIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHJlY3QgeD0iMjAiIHk9IjI2MiIgd2lkdGg9IjI1MCIgaGVpZ2h0PSI1OCIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cG9seWxpbmUgcG9pbnRzPSIxNDUsMzIwIDE0NSwzNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cmVjdCB4PSIyMCIgeT0iMzQ2IiB3aWR0aD0iMjUwIiBoZWlnaHQ9IjU4IiByeD0iNyIgZmlsbD0iI2Y1ZjZmOCIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIvPjx0ZXh0IHg9IjE0NS4wIiB5PSIzNi4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCa0L7QvdGC0YDQvtC70LvQtdGA0Ys8L3RleHQ+PHRleHQgeD0iMTQ1LjAiIHk9IjUyLjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+c3JjL1Jlc3QsIHNyYy9Db250cm9sbGVyPC90ZXh0Pjx0ZXh0IHg9IjI5NSIgeT0iNDQiIGZvbnQtc2l6ZT0iMTMiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzFjMjQzMCI+0J/RgNC40L3Rj9GC0Ywg0LfQsNC/0YDQvtGBLCDQv9GA0L7QstC10YDQuNGC0Ywg0L/QvtC70Y8sINC+0YLQtNCw0YLRjCDQvtGC0LLQtdGCPC90ZXh0Pjx0ZXh0IHg9IjE0NS4wIiB5PSIxMjAuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTIzYzVhIiBmb250LXdlaWdodD0iNjAwIj7QntCx0YDQsNCx0L7RgtGH0LjQuiDQtNC10LnRgdGC0LLQuNC5PC90ZXh0Pjx0ZXh0IHg9IjE0NS4wIiB5PSIxMzYuMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj5zcmMvQXBpPC90ZXh0Pjx0ZXh0IHg9IjI5NSIgeT0iMTI4IiBmb250LXNpemU9IjEzIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYzI0MzAiPtCU0L7RgdGC0YPQvywg0YLRgNCw0L3Qt9Cw0LrRhtC40Y8sINC20YPRgNC90LDQuzwvdGV4dD48dGV4dCB4PSIxNDUuMCIgeT0iMjA0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2Q5NjAxYSIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQtdGA0LLQuNGB0Ys8L3RleHQ+PHRleHQgeD0iMTQ1LjAiIHk9IjIyMC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPnNyYy9TZXJ2aWNlPC90ZXh0Pjx0ZXh0IHg9IjI5NSIgeT0iMjEyIiBmb250LXNpemU9IjEzIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYzI0MzAiPtCS0YHQtSDQv9GA0LDQstC40LvQsDog0LvQuNC80LjRgtGLLCDQvNC10YHRgtCwLCDQsdC40LvQtdGC0YssINGA0LXQt9C10YDQstGLLCDRgNC10LnRgdGLPC90ZXh0Pjx0ZXh0IHg9IjE0NS4wIiB5PSIyODguMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTIzYzVhIiBmb250LXdlaWdodD0iNjAwIj7QlNC+0LzQtdC9INC4INGB0YPRidC90L7RgdGC0Lg8L3RleHQ+PHRleHQgeD0iMTQ1LjAiIHk9IjMwNC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPnNyYy9Eb21haW4sIHNyYy9FbnRpdHk8L3RleHQ+PHRleHQgeD0iMjk1IiB5PSIyOTYiIGZvbnQtc2l6ZT0iMTMiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzFjMjQzMCI+0KHRgtCw0YLRg9GB0YssINGA0L7Qu9C4LCDQv9GA0LDQstCwLCDRgtCw0LHQu9C40YbRizwvdGV4dD48dGV4dCB4PSIxNDUuMCIgeT0iMzcyLjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzdiODc5NCIgZm9udC13ZWlnaHQ9IjYwMCI+0JHQsNC30LAg0LTQsNC90L3Ri9GFPC90ZXh0Pjx0ZXh0IHg9IjE0NS4wIiB5PSIzODguMCIgZm9udC1zaXplPSIxMS41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWMyNDMwIj5Qb3N0Z3JlU1FMPC90ZXh0Pjx0ZXh0IHg9IjI5NSIgeT0iMzgwIiBmb250LXNpemU9IjEzIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiMxYzI0MzAiPtCl0YDQsNC90LXQvdC40LUg0Lgg0L/QvtGB0LvQtdC00L3Rj9GPINC30LDRidC40YLQsCDQvtGCINC00LLQvtC50L3QvtC5INC/0YDQvtC00LDQttC4PC90ZXh0Pjwvc3ZnPg==" alt="Слои проекта"></p>
 <table>
 <thead>
 <tr>
@@ -191,9 +246,15 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td><strong>Контроллер панели администратора</strong></td>
-<td><code>src/Controller</code></td>
+<td><code>TripApiController</code></td>
 <td>то же для <code>/admin/trip-api</code></td>
-<td>не развиваем, отключим с появлением EasyAdmin</td>
+<td>не развиваем, отключим, когда EasyAdmin заменит панель</td>
+</tr>
+<tr>
+<td><strong>Экраны EasyAdmin</strong></td>
+<td><code>src/Controller</code></td>
+<td>списки, карточки и формы, вход сотрудника, QR-контроль</td>
+<td>не повторяют правила брони, вызывают сервисы</td>
 </tr>
 <tr>
 <td><strong>Обработчик действий</strong></td>
@@ -233,8 +294,52 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 </tbody></table>
 <p>Зависимости идут только вниз: контроллер вызывает сервис, но сервис не знает о контроллерах.</p>
+<p><strong>Исключение:</strong> рейсы, расписание, транспорт, направления, точки посадки и лимиты EasyAdmin сохраняет прямо в таблицы. Билеты, резервы, сотрудники, тексты и настройки сайта он проверяет через сервисы.</p>
+<h2>Фронтенд</h2>
+<p>Одно приложение на React для сайта и прежней панели <code>/admin</code>. Symfony отдаёт одну страницу, а приложение по адресу решает, что показать. EasyAdmin – отдельные страницы, их создаёт сервер. На React в нём только QR-контроль.</p>
+<table>
+<thead>
+<tr>
+<th>Папка или файл</th>
+<th>Что внутри</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>assets/client.jsx</code>, <code>assets/Portal.jsx</code></td>
+<td>запуск и переходы между окнами</td>
+</tr>
+<tr>
+<td><code>assets/site</code></td>
+<td>страница сайта</td>
+</tr>
+<tr>
+<td><code>assets/dialogs</code></td>
+<td>окна входа, билета, переноса, отмены и контроля посадки</td>
+</tr>
+<tr>
+<td><code>assets/cabinet</code>, <code>assets/Desk.jsx</code></td>
+<td>разделы прежней панели <code>/admin</code></td>
+</tr>
+<tr>
+<td><code>assets/ui</code></td>
+<td>общие компоненты</td>
+</tr>
+<tr>
+<td><code>assets/lib</code></td>
+<td>вход с капчей, загрузка рейсов, адреса окон, даты и подписи</td>
+</tr>
+<tr>
+<td><code>assets/api</code></td>
+<td>запросы: <code>rest.js</code> для сайта, <code>admin.js</code> для <code>/admin</code></td>
+</tr>
+<tr>
+<td><code>assets/easyadmin-qr.jsx</code></td>
+<td>QR-контроль в EasyAdmin. Использует те же окна посадки и переноса</td>
+</tr>
+</tbody></table>
+<p>Собирает всё esbuild командой <code>npm run build</code>. Результат лежит в <code>public/build</code> и хранится в git.</p>
 <h2>Данные</h2>
-<p>В проекте 30 сущностей, у каждой своя таблица. Ещё три таблицы вспомогательные. Основные группы:</p>
+<p>В проекте 31 сущность, у каждой своя таблица. Ещё три таблицы вспомогательные. Основные группы:</p>
 <table>
 <thead>
 <tr>
@@ -268,7 +373,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>Служебные</td>
-<td>очередь писем, журнал действий, выполненные операции</td>
+<td>очередь писем, журнал действий, журнал ошибок, выполненные операции</td>
 </tr>
 </tbody></table>
 <p><strong>Главная связь:</strong> направление и транспорт → рейс → билет → места. Резерв тоже привязан к рейсу и к сотруднику.</p>
@@ -295,17 +400,17 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>Сотрудник</td>
-<td><code>/staff</code></td>
-<td>билеты, перенос билетов, резервы и посадка на рейсах своего участка</td>
+<td><code>/staff/easyadmin</code></td>
+<td>просмотр и перенос билетов, резервы и посадка на рейсах своего участка</td>
 </tr>
 <tr>
 <td>Администратор</td>
-<td><code>/admin</code></td>
+<td><code>/admin</code>, <code>/admin/easyadmin</code></td>
 <td>рейсы, лимиты, сотрудники, сайт – по выданным правам</td>
 </tr>
 <tr>
 <td>Владелец</td>
-<td><code>/admin</code></td>
+<td><code>/admin</code>, <code>/admin/easyadmin</code></td>
 <td>всё; создаём командой на сервере</td>
 </tr>
 </tbody></table>
@@ -384,7 +489,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>каждый день в 03:30 по Москве</td>
 </tr>
 <tr>
-<td>Удаление старых сеансов, кодов и картинок</td>
+<td>Удаление старых сеансов, кодов, картинок и ошибок</td>
 <td>каждый час</td>
 </tr>
 </tbody></table>
@@ -426,7 +531,15 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>Страницы</td>
-<td>React. Запросы к API собраны в <code>assets/api</code>, страница сайта в <code>assets/site</code>, окна билета в <code>assets/dialogs</code>, разделы кабинета в <code>assets/cabinet</code>, общие компоненты в <code>assets/ui</code>, загрузка рейсов в <code>assets/lib/useTrips.js</code>, вход с капчей в <code>assets/lib/useLogin.js</code>, даты и подписи в <code>assets/lib/format.js</code></td>
+<td>React 19, сборка esbuild. Устройство описано в разделе «Фронтенд»</td>
+</tr>
+<tr>
+<td>Панель управления</td>
+<td>EasyAdmin 5</td>
+</tr>
+<tr>
+<td>Капча</td>
+<td>Yandex SmartCaptcha</td>
 </tr>
 </tbody></table>
 <h2>Что готово и что впереди</h2>
@@ -446,8 +559,8 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>/login</code>, <code>/tickets</code>, <code>/tickets/{номер}</code>, <code>/tickets/{номер}/move</code>, <code>/tickets/{номер}/cancel</code>. Ими управляет <code>assets/lib/address.js</code></td>
 </tr>
 <tr>
-<td>Сайт и кабинет <code>/staff</code></td>
-<td>работают через <code>/api/v1</code></td>
+<td>Сайт</td>
+<td>работает через <code>/api/v1</code></td>
 </tr>
 <tr>
 <td>Панель <code>/admin</code></td>
@@ -470,14 +583,29 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>работает на сайте и на страницах входа; без ключей вместо неё картинка с цифрами</td>
 </tr>
 <tr>
-<td>Панель управления EasyAdmin</td>
-<td>начата: <code>/admin/easyadmin</code>, пока одна страница со ссылками</td>
+<td>EasyAdmin администратора</td>
+<td>работают разделы: расписание, транспорт, шаблоны, лимиты, справочники, сотрудники, билеты, резервы, сайт, настройки, уведомления, журнал, ошибки, QR-контроль. Своего входа нет, нужен <code>/admin</code></td>
+</tr>
+<tr>
+<td>EasyAdmin сотрудника</td>
+<td>основное рабочее место, вход свой. Работают расписание, билеты (перенос, неявка, повторная отправка письма), резервы и QR-контроль на его участке</td>
+</tr>
+<tr>
+<td>Прежний кабинет <code>/staff</code> и его API</td>
+<td>удалены. Оформление билетов и отчёты пока есть только у администратора в <code>/admin</code></td>
 </tr>
 </tbody></table>
 <p>Номера направлений и транспорта в базе и в <code>/api/v1</code> начинаются с <code>1</code>. Старый <code>/admin/trip-api</code> считает их с <code>0</code>, сервер переводит номера сам.</p>
-<h3>Как заменим панель администратора</h3>
-<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgMzMwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjMzMCIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sJ0hlbHZldGljYSBOZXVlJyxBcmlhbCxzYW5zLXNlcmlmIj48ZGVmcz48bWFya2VyIGlkPSJtIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiM0YTU4NjYiLz48L21hcmtlcj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjM0MCIgaGVpZ2h0PSIzMTAiIHJ4PSIxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjVjMWNjIiBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz48cmVjdCB4PSI0MTAiIHk9IjEwIiB3aWR0aD0iMzQwIiBoZWlnaHQ9IjMxMCIgcng9IjEwIiBmaWxsPSJub25lIiBzdHJva2U9IiNiNWMxY2MiIHN0cm9rZS1kYXNoYXJyYXk9IjQgNCIvPjxyZWN0IHg9IjI1IiB5PSI0NSIgd2lkdGg9Ijk4IiBoZWlnaHQ9IjQ0IiByeD0iNyIgZmlsbD0iI2U4ZjVlYyIgc3Ryb2tlPSIjMmM3YTRiIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxyZWN0IHg9IjEzMSIgeT0iNDUiIHdpZHRoPSI5OCIgaGVpZ2h0PSI0NCIgcng9IjciIGZpbGw9IiNlOGY1ZWMiIHN0cm9rZT0iIzJjN2E0YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cmVjdCB4PSIyMzciIHk9IjQ1IiB3aWR0aD0iOTgiIGhlaWdodD0iNDQiIHJ4PSI3IiBmaWxsPSIjZjVmNmY4IiBzdHJva2U9IiM3Yjg3OTQiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHJlY3QgeD0iNDI1IiB5PSI0NSIgd2lkdGg9Ijk4IiBoZWlnaHQ9IjQ0IiByeD0iNyIgZmlsbD0iI2U4ZjVlYyIgc3Ryb2tlPSIjMmM3YTRiIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxyZWN0IHg9IjUzMSIgeT0iNDUiIHdpZHRoPSI5OCIgaGVpZ2h0PSI0NCIgcng9IjciIGZpbGw9IiNlOGY1ZWMiIHN0cm9rZT0iIzJjN2E0YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cmVjdCB4PSI2MzciIHk9IjQ1IiB3aWR0aD0iOTgiIGhlaWdodD0iNDQiIHJ4PSI3IiBmaWxsPSIjZThmNWVjIiBzdHJva2U9IiMyYzdhNGIiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHJlY3QgeD0iMjUiIHk9IjE0MCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI0NiIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cmVjdCB4PSIxOTUiIHk9IjE0MCIgd2lkdGg9IjE0NSIgaGVpZ2h0PSI0NiIgcng9IjciIGZpbGw9IiNmNWY2ZjgiIHN0cm9rZT0iIzdiODc5NCIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48cmVjdCB4PSI4MCIgeT0iMjM1IiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjU0IiByeD0iNyIgZmlsbD0iI2ZkZWVlNCIgc3Ryb2tlPSIjZDk2MDFhIiBzdHJva2Utd2lkdGg9IjEuMyIvPjxwb2x5bGluZSBwb2ludHM9Ijc0LDg5IDc0LDExNCAxMDAsMTE0IDEwMCwxNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cG9seWxpbmUgcG9pbnRzPSIxODAsODkgMTgwLDExNCAxMDAsMTE0IDEwMCwxNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cG9seWxpbmUgcG9pbnRzPSIyODYsODkgMjg2LDE0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjEwMCwxODYgMTAwLDIxMCAxNTAsMjEwIDE1MCwyMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cG9seWxpbmUgcG9pbnRzPSIyNzAsMTg2IDI3MCwyMTAgMjEwLDIxMCAyMTAsMjM1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHJlY3QgeD0iNDMwIiB5PSIxNDAiIHdpZHRoPSIxOTAiIGhlaWdodD0iNDYiIHJ4PSI3IiBmaWxsPSIjZWFmMWY2IiBzdHJva2U9IiMxMjNjNWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHJlY3QgeD0iNDgwIiB5PSIyMzUiIHdpZHRoPSIyMDAiIGhlaWdodD0iNTQiIHJ4PSI3IiBmaWxsPSIjZmRlZWU0IiBzdHJva2U9IiNkOTYwMWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHBvbHlsaW5lIHBvaW50cz0iNDc0LDg5IDQ3NCwxMTQgNTI1LDExNCA1MjUsMTQwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNTgwLDg5IDU4MCwxMTQgNTI1LDExNCA1MjUsMTQwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNTI1LDE4NiA1MjUsMjM1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNjg2LDg5IDY4NiwyMTAgNjQwLDIxMCA2NDAsMjM1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iMzUwLDE2NSA0MTAsMTY1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHRleHQgeD0iMjIiIHk9IjI4IiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzViNjg3NSIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQtdC50YfQsNGBPC90ZXh0Pjx0ZXh0IHg9IjQyMiIgeT0iMjgiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjNWI2ODc1IiBmb250LXdlaWdodD0iNjAwIj7Qn9C+0YHQu9C1INC30LDQvNC10L3RiyDQv9Cw0L3QtdC70Lg8L3RleHQ+PHRleHQgeD0iNzQuMCIgeT0iNzIuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMmM3YTRiIiBmb250LXdlaWdodD0iNjAwIj7QodCw0LnRgjwvdGV4dD48dGV4dCB4PSIxODAuMCIgeT0iNzIuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMmM3YTRiIiBmb250LXdlaWdodD0iNjAwIj4vc3RhZmY8L3RleHQ+PHRleHQgeD0iMjg2LjAiIHk9IjcyLjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzdiODc5NCIgZm9udC13ZWlnaHQ9IjYwMCI+L2FkbWluPC90ZXh0Pjx0ZXh0IHg9IjQ3NC4wIiB5PSI3Mi4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyYzdhNGIiIGZvbnQtd2VpZ2h0PSI2MDAiPtCh0LDQudGCPC90ZXh0Pjx0ZXh0IHg9IjU4MC4wIiB5PSI3Mi4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyYzdhNGIiIGZvbnQtd2VpZ2h0PSI2MDAiPi9zdGFmZjwvdGV4dD48dGV4dCB4PSI2ODYuMCIgeT0iNzIuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMmM3YTRiIiBmb250LXdlaWdodD0iNjAwIj5FYXN5QWRtaW48L3RleHQ+PHRleHQgeD0iMTAwLjAiIHk9IjE2OC4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPi9hcGkvdjE8L3RleHQ+PHRleHQgeD0iMjY3LjUiIHk9IjE2OC4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM3Yjg3OTQiIGZvbnQtd2VpZ2h0PSI2MDAiPi9hZG1pbi90cmlwLWFwaTwvdGV4dD48dGV4dCB4PSIxODAuMCIgeT0iMjY3LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2Q5NjAxYSIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQtdGA0LLQuNGB0Ysg0LggUG9zdGdyZVNRTDwvdGV4dD48dGV4dCB4PSI1MjUuMCIgeT0iMTY4LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzEyM2M1YSIgZm9udC13ZWlnaHQ9IjYwMCI+L2FwaS92MTwvdGV4dD48dGV4dCB4PSI1ODAuMCIgeT0iMjU5LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2Q5NjAxYSIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQtdGA0LLQuNGB0Ysg0LggUG9zdGdyZVNRTDwvdGV4dD48dGV4dCB4PSI1ODAuMCIgeT0iMjc1LjAiIGZvbnQtc2l6ZT0iMTEuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFjMjQzMCI+0L3QtSDQvNC10L3Rj9GO0YLRgdGPPC90ZXh0Pjwvc3ZnPg==" alt="Переход на EasyAdmin"></p>
-<p>Адреса <code>/trip-api</code> и <code>/staff/trip-api</code> уже отключены. Когда EasyAdmin заменит панель, отключим и <code>/admin/trip-api</code>.</p>
+<h3>Как закончим переход на EasyAdmin</h3>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgMzMwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjMzMCIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sJ0hlbHZldGljYSBOZXVlJyxBcmlhbCxzYW5zLXNlcmlmIj48ZGVmcz48bWFya2VyIGlkPSJtIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiM0YTU4NjYiLz48L21hcmtlcj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjM5NSIgaGVpZ2h0PSIzMTAiIHJ4PSIxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjVjMWNjIiBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz48dGV4dCB4PSIyMiIgeT0iMjgiIGZvbnQtc2l6ZT0iMTEuNSIgZmlsbD0iIzViNjg3NSIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQtdC50YfQsNGBPC90ZXh0PjxyZWN0IHg9IjQ2NSIgeT0iMTAiIHdpZHRoPSIyODUiIGhlaWdodD0iMzEwIiByeD0iMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2I1YzFjYyIgc3Ryb2tlLWRhc2hhcnJheT0iNCA0Ii8+PHRleHQgeD0iNDc3IiB5PSIyOCIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjNWI2ODc1IiBmb250LXdlaWdodD0iNjAwIj7Qn9C+0YHQu9C1INC30LDQvNC10L3RizwvdGV4dD48cmVjdCB4PSIyMiIgeT0iNDUiIHdpZHRoPSI4MCIgaGVpZ2h0PSI0NCIgcng9IjciIGZpbGw9IiNlOGY1ZWMiIHN0cm9rZT0iIzJjN2E0YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSI2Mi4wIiB5PSI3Mi4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyYzdhNGIiIGZvbnQtd2VpZ2h0PSI2MDAiPtCh0LDQudGCPC90ZXh0PjxyZWN0IHg9IjExMCIgeT0iNDUiIHdpZHRoPSI5MiIgaGVpZ2h0PSI0NCIgcng9IjciIGZpbGw9IiNlOGY1ZWMiIHN0cm9rZT0iIzJjN2E0YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSIxNTYuMCIgeT0iNzIuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMmM3YTRiIiBmb250LXdlaWdodD0iNjAwIj5FYXN5QWRtaW48L3RleHQ+PHJlY3QgeD0iMjc4IiB5PSI0NSIgd2lkdGg9Ijg4IiBoZWlnaHQ9IjQ0IiByeD0iNyIgZmlsbD0iI2Y1ZjZmOCIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+PHRleHQgeD0iMzIyLjAiIHk9IjY0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzViNjg3NSIgZm9udC13ZWlnaHQ9IjYwMCI+L2FkbWluPC90ZXh0Pjx0ZXh0IHg9IjMyMi4wIiB5PSI4MC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPlJlYWN0PC90ZXh0PjxyZWN0IHg9IjIyIiB5PSIxNDAiIHdpZHRoPSI4MCIgaGVpZ2h0PSI0NiIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSI2Mi4wIiB5PSIxNjguMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTIzYzVhIiBmb250LXdlaWdodD0iNjAwIj4vYXBpL3YxPC90ZXh0PjxyZWN0IHg9IjI1MCIgeT0iMTQwIiB3aWR0aD0iMTQ0IiBoZWlnaHQ9IjQ2IiByeD0iNyIgZmlsbD0iI2Y1ZjZmOCIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIvPjx0ZXh0IHg9IjMyMi4wIiB5PSIxNjguMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNWI2ODc1IiBmb250LXdlaWdodD0iNjAwIj4vYWRtaW4vdHJpcC1hcGk8L3RleHQ+PHBvbHlsaW5lIHBvaW50cz0iNjIsODkgNjIsMTQwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iMzIyLDg5IDMyMiwxNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiIHN0cm9rZS1kYXNoYXJyYXk9IjUgNCIvPjxyZWN0IHg9IjgwIiB5PSIyMzUiIHdpZHRoPSIyNDAiIGhlaWdodD0iNTQiIHJ4PSI3IiBmaWxsPSIjZmRlZWU0IiBzdHJva2U9IiNkOTYwMWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iMjAwLjAiIHk9IjI2Ny4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNkOTYwMWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCh0LXRgNCy0LjRgdGLINC4IFBvc3RncmVTUUw8L3RleHQ+PHBvbHlsaW5lIHBvaW50cz0iNjIsMTg2IDYyLDIxMCAxMjAsMjEwIDEyMCwyMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cG9seWxpbmUgcG9pbnRzPSIxNTYsODkgMTU2LDIzNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjMyMiwxODYgMzIyLDIxMCAyODAsMjEwIDI4MCwyMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiIHN0cm9rZS1kYXNoYXJyYXk9IjUgNCIvPjxyZWN0IHg9IjQ5MCIgeT0iNDUiIHdpZHRoPSIxMDAiIGhlaWdodD0iNDQiIHJ4PSI3IiBmaWxsPSIjZThmNWVjIiBzdHJva2U9IiMyYzdhNGIiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iNTQwLjAiIHk9IjcyLjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzJjN2E0YiIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQsNC50YI8L3RleHQ+PHJlY3QgeD0iNjI1IiB5PSI0NSIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI0NCIgcng9IjciIGZpbGw9IiNlOGY1ZWMiIHN0cm9rZT0iIzJjN2E0YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSI2NzUuMCIgeT0iNzIuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMmM3YTRiIiBmb250LXdlaWdodD0iNjAwIj5FYXN5QWRtaW48L3RleHQ+PHJlY3QgeD0iNDkwIiB5PSIxNDAiIHdpZHRoPSIxMDAiIGhlaWdodD0iNDYiIHJ4PSI3IiBmaWxsPSIjZWFmMWY2IiBzdHJva2U9IiMxMjNjNWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iNTQwLjAiIHk9IjE2OC4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPi9hcGkvdjE8L3RleHQ+PHJlY3QgeD0iNTAwIiB5PSIyMzUiIHdpZHRoPSIyMTUiIGhlaWdodD0iNTQiIHJ4PSI3IiBmaWxsPSIjZmRlZWU0IiBzdHJva2U9IiNkOTYwMWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iNjA3LjUiIHk9IjI1OS4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNkOTYwMWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCh0LXRgNCy0LjRgdGLINC4IFBvc3RncmVTUUw8L3RleHQ+PHRleHQgeD0iNjA3LjUiIHk9IjI3NS4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPtC90LUg0LzQtdC90Y/RjtGC0YHRjzwvdGV4dD48cG9seWxpbmUgcG9pbnRzPSI1NDAsODkgNTQwLDE0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjU0MCwxODYgNTQwLDIzNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjY3NSw4OSA2NzUsMjM1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNDA1LDE2NSA0NjUsMTY1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PC9zdmc+" alt="Переход на EasyAdmin"></p>
+<p>Адреса <code>/trip-api</code>, <code>/staff/trip-api</code> и <code>/api/v1/staff</code> уже отключены.</p>
+<p>Чтобы убрать прежнюю панель <code>/admin</code> и адрес <code>/admin/trip-api</code>, осталось:</p>
+<ol>
+<li>Сделать для администратора отдельный вход в EasyAdmin: сейчас он входит через <code>/admin</code>.</li>
+<li>Перевести QR-контроль администратора на другой адрес: он тоже работает через <code>/admin/trip-api</code>.</li>
+<li>Провести сохранение рейсов, транспорта и лимитов через сервисы, чтобы работали те же проверки.</li>
+<li>Перенести в EasyAdmin оформление билета и отчёты.</li>
+</ol>
 <h2>Правила развития</h2>
 <ul>
 <li>Новое правило брони пишем в сервис, а не в контроллер и не в панель.</li>
@@ -495,6 +623,14 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 </thead>
 <tbody><tr>
+<td>Код сервера</td>
+<td>«Структура бэкенда»</td>
+</tr>
+<tr>
+<td>Код страниц</td>
+<td>«Структура фронтенда»</td>
+</tr>
+<tr>
 <td>Бронирование</td>
 <td>«Архитектура бронирования», «Контракт API бронирования»</td>
 </tr>
@@ -505,10 +641,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td>Справочники</td>
 <td>«Контракт API направлений», «Контракт API видов транспорта»</td>
-</tr>
-<tr>
-<td>Кабинет сотрудника</td>
-<td>контракты обзора, расписания, резервов, билетов, отчётов и QR-контроля</td>
 </tr>
 <tr>
 <td>Контент</td>
@@ -722,8 +854,8 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <p>Как устроена бронь внутри: из каких частей состоит, как считаются места и что происходит с билетом. В конце – контракты API. Описано то, что работает сейчас.</p>
 <h2>Общая схема</h2>
 <pre><code> Клиент                        Сотрудник
- POST /tickets                 POST /staff/tickets
- вход по коду из письма        вход, участок, резерв
+ POST /api/v1/tickets          EasyAdmin, вызов сервиса
+ вход по коду из письма        вход, участок
        └──────────────┬──────────────┘
                       ▼
              Обработчик действий
@@ -798,7 +930,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li>Проверяем, что клиент вошёл: его почта подтверждена кодом.</li>
 <li>Открываем транзакцию и блокируем дату рейса.</li>
 <li>Для сотрудника проверяем участок, источник и резерв, записываем согласие пассажира.</li>
-<li>Проверяем размер группы и число билетов на эту почту: на рейс, на день поездки и, для сайта, за сегодня вместе с отменёнными. Пассажир может перенести билеты до 5 раз и отправить до 3 копий за сутки. Перенос тоже считается, а рейс, предложенный администратором, можно принять и сверх предела.</li>
+<li>Проверяем размер группы и число билетов на эту почту: на рейс, на день поездки и, для сайта, за сегодня вместе с отменёнными. Пассажир может перенести билеты до 5 раз и отправить до 3 копий за сутки, числа меняет администратор. Перенос тоже считается, а рейс, предложенный администратором, можно принять и сверх предела.</li>
 <li>Считаем свободные места и занимаем первые по порядку.</li>
 <li>Создаём билет, ставим письмо в очередь, пишем журнал.</li>
 <li>Сохраняем всё сразу. При любой ошибке не сохраняется ничего.</li>
@@ -838,7 +970,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 </tbody></table>
 <p>Из каждого вычитаем проданные места и действующие резервы. Поэтому на пароме могут быть пустые места, а бронь уже закрыта: закончился суточный лимит.</p>
-<p><strong>Бронь на рейс закрыта</strong>, если судно приостановлено, до отправления осталось 15 минут или меньше, до рейса больше 90 дней или статус рейса не допускает продажу. Сроки меняются в настройках.</p>
+<p><strong>Бронь на рейс закрыта</strong>, если судно приостановлено, до отправления осталось 15 минут или меньше, до рейса больше 90 дней или статус рейса не допускает продажу. Сроки меняются в EasyAdmin, раздел «Лимиты».</p>
 <h2>Жизнь билета</h2>
 <pre><code>                 ┌─► частично погашен ─► погашен
  действителен ───┼─► погашен  (посадку может отменить администратор)
@@ -970,69 +1102,9 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>отказаться от переноса</td>
 <td><code>204</code></td>
 </tr>
-<tr>
-<td><code>POST /staff/tickets</code> 🔑</td>
-<td>сотрудник</td>
-<td>оформить билет</td>
-<td><code>201</code>, билет</td>
-</tr>
-<tr>
-<td><code>GET /staff/tickets</code></td>
-<td>сотрудник</td>
-<td>билеты участка за период</td>
-<td><code>200</code>, список</td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets/{number}/move</code> 🔑</td>
-<td>сотрудник</td>
-<td>перенести билет</td>
-<td><code>201</code>, новый билет</td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets/{number}/resend</code></td>
-<td>сотрудник</td>
-<td>отправить билет ещё раз</td>
-<td><code>204</code></td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets/check</code></td>
-<td>сотрудник</td>
-<td>проверить QR-код</td>
-<td><code>200</code>, билет</td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets/board</code></td>
-<td>сотрудник</td>
-<td>подтвердить посадку</td>
-<td><code>200</code>, билет</td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets/{number}/absence</code> 🔑</td>
-<td>сотрудник</td>
-<td>отметить неявку</td>
-<td><code>204</code></td>
-</tr>
-<tr>
-<td><code>POST /staff/holds</code> 🔑</td>
-<td>сотрудник</td>
-<td>запросить резерв</td>
-<td><code>201</code>, резерв</td>
-</tr>
-<tr>
-<td><code>GET /staff/holds</code></td>
-<td>сотрудник</td>
-<td>свои резервы за период</td>
-<td><code>200</code>, список</td>
-</tr>
-<tr>
-<td><code>DELETE /staff/holds/{id}</code> 🔑</td>
-<td>сотрудник</td>
-<td>снять резерв или отозвать запрос</td>
-<td><code>204</code></td>
-</tr>
 </tbody></table>
 <p>🔑 – передаём заголовок <code>Idempotency-Key</code> с UUID. При обрыве связи повторяем запрос с тем же ключом, и второй билет не появится.</p>
-<p>Предложения переноса и отмены посадки в API нет: это делает администратор в своей панели.</p>
+<p>API только для пассажира. Посадку, неявку, резервы и перенос сотрудник отмечает в EasyAdmin, оформление билета и отмена посадки есть у администратора.</p>
 <h3>Бронь клиента</h3>
 <p><code>POST /tickets</code></p>
 <pre><code class="language-json">{
@@ -1041,21 +1113,8 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 }
 </code></pre>
 <p>Почту берём из входа. Как войти, описано в «Контракте API бронирования».</p>
-<h3>Билет от сотрудника</h3>
-<p><code>POST /staff/tickets</code></p>
-<pre><code class="language-json">{
-  &quot;departureId&quot;: 7,
-  &quot;passengers&quot;: 2,
-  &quot;email&quot;: &quot;name@example.test&quot;,
-  &quot;consent&quot;: true,
-  &quot;source&quot;: &quot;Касса&quot;,
-  &quot;holdId&quot;: &quot;01a0f3c2-7d4e-7b1a-9c55-2e8f6a1b3d90&quot;
-}
-</code></pre>
-<p><code>email</code> можно не передавать. Если он есть, <code>consent</code> обязательно <code>true</code>.</p>
-<p><code>holdId</code> передаём, только если места берём из резерва. Без него билет оформляется из общего остатка.</p>
 <h3>Билет</h3>
-<p>Одинаковый ответ на бронь, оформление, проверку и посадку.</p>
+<p>Одинаковый ответ на бронь, просмотр и перенос.</p>
 <pre><code class="language-json">{
   &quot;number&quot;: &quot;5D171973-A727&quot;,
   &quot;token&quot;: &quot;3f0c9a52-6b1e-4c57-9d0e-8a2f41c7be10&quot;,
@@ -1085,24 +1144,11 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 }
 </code></pre>
 <ul>
-<li><code>token</code> – содержимое QR-кода. В списке билетов сотрудника приходит <code>null</code>.</li>
+<li><code>token</code> – содержимое QR-кода.</li>
 <li><code>status</code> – <code>valid</code>, <code>partly_used</code>, <code>used</code>, <code>cancelled</code>, <code>replaced</code>, <code>no_show</code>.</li>
 <li><code>offer</code> – предложенный рейс в том же виде, что <code>departure</code>, или <code>null</code>.</li>
-<li><code>canCancel</code> – клиент ещё может отменить бронь. <code>changeUntil</code> – до этого времени билет можно перенести, <code>null</code> – перенос недоступен. <code>canMarkAbsence</code> – сотрудник может отметить неявку. <code>boardingDay</code> – рейс сегодня, посадку можно отметить.</li>
+<li><code>canCancel</code> – клиент ещё может отменить бронь. <code>changeUntil</code> – до этого времени билет можно перенести, <code>null</code> – перенос недоступен. <code>issuer</code> всегда <code>null</code>, <code>canMarkAbsence</code> всегда <code>false</code>: поля сохранены для совместимости. <code>boardingDay</code> – рейс сегодня, посадку можно отметить.</li>
 </ul>
-<h3>Проверка и посадка</h3>
-<p><code>POST /staff/tickets/check</code></p>
-<pre><code class="language-json">{ &quot;token&quot;: &quot;3f0c9a52-6b1e-4c57-9d0e-8a2f41c7be10&quot; }
-</code></pre>
-<p><code>POST /staff/tickets/board</code></p>
-<pre><code class="language-json">{ &quot;token&quot;: &quot;3f0c9a52-6b1e-4c57-9d0e-8a2f41c7be10&quot;, &quot;passengers&quot;: 2, &quot;seenBoarded&quot;: 0 }
-</code></pre>
-<p><code>seenBoarded</code> – сколько уже прошло по данным на экране. Защищает от двойного сканирования. Билет на другой день <code>check</code> покажет, а <code>board</code> вернёт <code>409</code>. Для неявки передаём только его.</p>
-<h3>Резерв</h3>
-<p><code>POST /staff/holds</code></p>
-<pre><code class="language-json">{ &quot;departureId&quot;: 7, &quot;seats&quot;: 4, &quot;until&quot;: &quot;2026-12-26T05:00:00+00:00&quot;, &quot;reason&quot;: &quot;Группа&quot; }
-</code></pre>
-<p>В ответе: <code>id</code>, рейс, <code>seats</code> – осталось, <code>requested</code> – запрошено, <code>spent</code> – оформлено в билеты, <code>status</code>, <code>expiresAt</code>. Запросить больше мест, чем свободно на рейсе, нельзя. В пределах квоты резерв сразу <code>active</code>, сверх неё – <code>pending</code>: ждёт решения администратора, и <code>reason</code> обязательна.</p>
 <h3>Ошибки</h3>
 <pre><code class="language-json">{ &quot;error&quot;: &quot;Недостаточно мест. Выберите другой рейс.&quot;, &quot;violations&quot;: {} }
 </code></pre>
@@ -1135,7 +1181,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 </tbody></table>
 <h2>Что впереди</h2>
-<p>Панель на EasyAdmin начата, пока в ней одна страница со ссылками. Она будет вызывать те же сервисы. Билеты напрямую она не правит.</p>
+<p>Оформление билета пока есть только в панели администратора <code>/admin</code>. Его нужно перенести в EasyAdmin. Билеты EasyAdmin меняет только через сервисы.</p>
 <h2>Правила</h2>
 <ul>
 <li>Новое правило брони пишем в сервис, а не в контроллер и не в панель.</li>
@@ -1207,33 +1253,26 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </thead>
 <tbody><tr>
 <td><strong>Страницы</strong></td>
-<td><code>/</code>, <code>/login</code>, <code>/tickets</code>, <code>/staff</code>, <code>/admin</code></td>
+<td>сайт, <code>/staff/easyadmin</code>, <code>/admin</code></td>
 <td>все, у каждого раздела свой вход</td>
 <td>код или пароль</td>
 <td>сеанс в базе, номер в куке</td>
 </tr>
 <tr>
-<td><strong>API персонала</strong></td>
-<td><code>/api/v1/staff</code></td>
-<td>сотрудник, администратор, владелец</td>
-<td>почта и пароль, затем JWT</td>
-<td>без сессии</td>
-</tr>
-<tr>
 <td><strong>API клиента</strong></td>
-<td>остальное в <code>/api/v1</code></td>
+<td><code>/api/v1</code></td>
 <td>клиент, гость</td>
 <td>код из письма, затем JWT</td>
 <td>без сессии</td>
 </tr>
 </tbody></table>
-<p>У API клиента и персонала свои провайдеры, а кука каждого раздела подходит только к нему, поэтому учётные записи клиентов и персонала не смешиваются.</p>
+<p>У API клиента и страниц персонала свои провайдеры, а кука каждого раздела подходит только к нему, поэтому учётные записи клиентов и персонала не смешиваются.</p>
 <h2>Аутентификация</h2>
 <p><strong>Клиент.</strong> Аутентификатор проверяет одноразовый код из письма: срок действия 5 минут и не больше 5 ошибок. Новый код можно запросить через 15 секунд, не больше 5 писем в час на одну почту.</p>
 <p><strong>Персонал.</strong> Пароль сверяет механизм хеширования паролей Symfony. После 5 ошибок вход закрывается на 15 минут. Временное закрытие касается только новых входов: того, кто уже работает, оно не выкидывает. Администратор и владелец после пароля вводят ещё и код из письма.</p>
 <p><strong>JWT-токен.</strong> Подписывается закрытым ключом сервера и действует 1 час.</p>
 <ul>
-<li><strong>Тип токена.</strong> В токене указано, выдан он клиенту или персоналу, и каждый файрвол принимает только свой тип. Без этого клиент с такой же почтой, как у сотрудника, мог бы попасть в API персонала без пароля.</li>
+<li><strong>Тип токена.</strong> API принимает только токены клиента. Персонал токенов не получает: он входит на страницы, сеанс хранится в базе.</li>
 <li><strong>Версия токена.</strong> Сам по себе токен отозвать нельзя, поэтому в учётной записи хранится номер версии. При выходе номер растёт, и ранее выданные токены перестают действовать на всех устройствах.</li>
 </ul>
 <p><strong>Проверка учётной записи.</strong> Блокировка сверяется с базой при каждом запросе и действует сразу, в том числе для открытых страниц.</p>
@@ -1251,7 +1290,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tbody><tr>
 <td><code>POST /captcha</code></td>
 <td>все</td>
-<td><code>purpose</code>: <code>code</code> для клиента, <code>password</code> для персонала</td>
+<td>ничего</td>
 <td><code>201</code>, проверка от ботов</td>
 </tr>
 <tr>
@@ -1261,22 +1300,16 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>200</code>, код отправлен</td>
 </tr>
 <tr>
-<td><code>POST /auth/password/login</code></td>
-<td>персонал</td>
-<td><code>email</code>, <code>password</code>, <code>captcha</code></td>
-<td>сотруднику <code>200</code> и токен; администратору и владельцу <code>202</code>, код отправлен</td>
-</tr>
-<tr>
 <td><code>POST /auth/code/login</code></td>
-<td>клиент; администратор вторым шагом</td>
-<td><code>email</code>, <code>code</code>; администратор ещё <code>&quot;portal&quot;: &quot;staff&quot;</code></td>
+<td>клиент</td>
+<td><code>email</code>, <code>code</code></td>
 <td><code>200</code> и токен</td>
 </tr>
 <tr>
 <td><code>GET /auth/session</code></td>
 <td>вошедший</td>
 <td>–</td>
-<td>почта, роль, права</td>
+<td>почта</td>
 </tr>
 <tr>
 <td><code>DELETE /auth/session</code></td>
@@ -1318,7 +1351,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>клиенту</td>
 </tr>
 <tr>
-<td>API персонала</td>
+<td>EasyAdmin сотрудника</td>
 <td>сотруднику, администратору, владельцу</td>
 </tr>
 <tr>
@@ -1356,7 +1389,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td><strong>Отчёты</strong></td>
-<td>отчёты, их выгрузка и журнал действий; отчёты можно выдать и сотруднику</td>
+<td>отчёты, их выгрузка и журнал действий</td>
 </tr>
 </tbody></table>
 <p>Списки сотрудников, пассажиров и писем и журнал сервер отдаёт только с правом на раздел, где они показаны.</p>
@@ -1368,11 +1401,12 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <h3>Списки</h3>
 <p>Голосователь оценивает одну запись. Списки ограничиваются раньше, в запросе <strong>репозитория</strong> к базе: сотрудник получает только билеты своего участка.</p>
 <h2>Панель управления EasyAdmin (начата)</h2>
-<p>Сейчас по адресу <code>/admin/easyadmin</code> есть одна страница со ссылками. Гостя она отправляет на вход, открывается администратору и владельцу. Когда появятся разделы, EasyAdmin будет использовать те же голосователи. Раздел без нужного права не будет виден в меню и не откроется по прямой ссылке.</p>
+<p>Администратор и владелец открывают <code>/admin/easyadmin</code> после входа на <code>/admin</code>. Сотрудник открывает <code>/staff/easyadmin</code> после входа на <code>/staff/easyadmin-login</code>. Это его основное рабочее место. Адрес <code>/staff</code> ведёт сюда же.</p>
+<p>В панели сотрудника видны рейсы и билеты участка, свои резервы и QR-контроль. В списке рейсов есть колонки «Свободно» и «Резерв». Сотрудник может перенести билет, отметить неявку, отправить письмо ещё раз, запросить резерв и освободить свой резерв. Согласование резерва, отмена билета и правка рейса остаются у администратора. Чужая запись по прямой ссылке не открывается.</p>
 <p>Панель не меняет данные в обход правил: важные операции (перенос рейса, отмена билета, одобрение резерва) она выполнит через <strong>сервисный слой</strong>, как и API. Поэтому правила, уведомления и журнал действий останутся те же.</p>
 <h2>Пример: сотрудник отмечает посадку</h2>
 <ol>
-<li>Файрвол API персонала проверяет подпись, срок, тип и версию токена.</li>
+<li>Файрвол страниц находит сеанс по куке и проверяет его срок.</li>
 <li>Провайдер персонала загружает учётную запись, проверка убеждается, что она не заблокирована.</li>
 <li>Контроль доступа видит роль «Сотрудник» и пропускает в раздел.</li>
 <li>Голосователь участка сверяет рейс билета с участком сотрудника.</li>
@@ -1404,7 +1438,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>Панель EasyAdmin</td>
-<td>начата</td>
+<td>администратор на <code>/admin/easyadmin</code>, сотрудник на <code>/staff/easyadmin</code></td>
 </tr>
 </tbody></table>
 <h2>Как мы решили</h2>
@@ -1618,2139 +1652,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li>Тексты вопросов и ответов, если раздел нужен.</li>
 <li>Вступление и подпись для писем, если нужны. Без них письма уходят как раньше.</li>
 </ol>
-</article><article id="d5" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D0%BE%D0%B1%D0%B7%D0%BE%D1%80%D0%B0%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Обзор» сотрудника</h1>
-<p>Первая вкладка кабинета <code>/staff</code>: плитки со счётчиками и таблица ближайших отправлений. Вкладка только показывает данные, ничего не меняет.</p>
-<h2>Какие методы нужны</h2>
-<p>Адреса начинаются с <code>/api/v1</code>.</p>
-<table>
-<thead>
-<tr>
-<th>Метод</th>
-<th>Для чего</th>
-<th>Готовность</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>GET /staff/overview</code></td>
-<td>плитки и загрузка</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /staff/departures</code></td>
-<td>таблица «Отправления» и «Ближайший рейс»</td>
-<td>работает</td>
-</tr>
-</tbody></table>
-<h2>Доступ</h2>
-<table>
-<thead>
-<tr>
-<th>Кто</th>
-<th>Доступ</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Гость</td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td>Клиент</td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td><strong>Сотрудник</strong></td>
-<td><strong>да, только рейсы своего участка</strong></td>
-</tr>
-<tr>
-<td>Администратор</td>
-<td>да, все рейсы</td>
-</tr>
-</tbody></table>
-<ul>
-<li><strong>Участок</strong> – направление, транспорт, точка посадки или конкретный рейс. Его задаёт администратор.</li>
-<li>Чужие рейсы не попадают ни в таблицу, ни в счётчики. Если выбрать чужое направление, придут пустой список и нули, а не ошибка.</li>
-<li>Согласования считаем только по резервам самого сотрудника.</li>
-<li>Черновики рейсов не показываем.</li>
-<li>Почта пассажиров и коды билетов на эту вкладку не передаются.</li>
-<li>Сотрудник, которому участок не задан, видит все рейсы.</li>
-</ul>
-<p>Во всех запросах передаём заголовок <code>Authorization: Bearer &lt;token&gt;</code>.</p>
-<h2>Параметры</h2>
-<p>Одинаковые для обоих методов.</p>
-<table>
-<thead>
-<tr>
-<th>Параметр</th>
-<th>Обязателен</th>
-<th>Правила</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>from</code>, <code>to</code></td>
-<td>да</td>
-<td><code>ГГГГ-ММ-ДД</code>, не больше 32 дней</td>
-</tr>
-<tr>
-<td><code>directionId</code></td>
-<td>нет</td>
-<td>номер направления, без него – все</td>
-</tr>
-<tr>
-<td><code>transportId</code></td>
-<td>нет</td>
-<td>номер вида транспорта, без него – все</td>
-</tr>
-</tbody></table>
-<p>Номера в примерах начинаются с <code>1</code>.</p>
-<h2>1. Плитки</h2>
-<p><strong>Запрос:</strong> <code>GET /staff/overview?from=2026-12-26&amp;to=2026-12-26&amp;directionId=1&amp;transportId=1</code></p>
-<p><strong>Ответ 200:</strong></p>
-<pre><code class="language-json">{
-  &quot;capacity&quot;: 360,
-  &quot;tickets&quot;: 1,
-  &quot;soldSeats&quot;: 1,
-  &quot;heldSeats&quot;: 0,
-  &quot;boarded&quot;: 0,
-  &quot;absent&quot;: 0,
-  &quot;cancelledDepartures&quot;: 0,
-  &quot;pendingHolds&quot;: 0
-}
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Поле</th>
-<th>Плитка</th>
-<th>Как считаем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>capacity</code></td>
-<td>Вместимость</td>
-<td>места на судах по всем рейсам, кроме отменённых</td>
-</tr>
-<tr>
-<td><code>tickets</code></td>
-<td>Брони</td>
-<td>действующие билеты, в том числе погашенные</td>
-</tr>
-<tr>
-<td><code>soldSeats</code></td>
-<td>Занято мест</td>
-<td>места в этих билетах</td>
-</tr>
-<tr>
-<td><code>heldSeats</code></td>
-<td>В резерве</td>
-<td>места в действующих резервах</td>
-</tr>
-<tr>
-<td><code>boarded</code></td>
-<td>Посадка по QR</td>
-<td>сколько человек прошло</td>
-</tr>
-<tr>
-<td><code>absent</code></td>
-<td>Неявки</td>
-<td>сколько человек не пришло</td>
-</tr>
-<tr>
-<td><code>cancelledDepartures</code></td>
-<td>Отмены рейсов</td>
-<td>сколько рейсов отменено</td>
-</tr>
-<tr>
-<td><code>pendingHolds</code></td>
-<td>Согласования</td>
-<td>резервы, которые ждут администратора</td>
-</tr>
-</tbody></table>
-<p><strong>«Занято от мест в продаже»</strong> – проданные места, делённые на сумму <code>seatLimit</code> неотменённых рейсов, в процентах. Если продавать нечего, показываем 0%. Вместимость судов не берём: в продажу часто идёт меньше мест.</p>
-<p>Все поля – целые числа от 0. Если рейсов нет, придут нули.</p>
-<p><strong>Почему отдельный метод.</strong> Иначе пришлось бы скачивать все билеты и резервы за период ради восьми чисел.</p>
-<h2>2. Отправления</h2>
-<p><strong>Запрос:</strong> <code>GET /staff/departures?from=2026-12-26&amp;to=2026-12-26&amp;directionId=1&amp;transportId=1</code></p>
-<p><strong>Ответ 200:</strong></p>
-<pre><code class="language-json">[
-  {
-    &quot;departure&quot;: {
-      &quot;id&quot;: 7,
-      &quot;date&quot;: &quot;2026-12-26&quot;,
-      &quot;time&quot;: &quot;09:00&quot;,
-      &quot;departsAt&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
-      &quot;direction&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Керчь — Тамань&quot; },
-      &quot;transport&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Паром&quot; },
-      &quot;status&quot;: &quot;published&quot;
-    },
-    &quot;vehicle&quot;: { &quot;code&quot;: &quot;V00&quot;, &quot;name&quot;: &quot;Маяк 1&quot;, &quot;paused&quot;: false },
-    &quot;capacity&quot;: 60,
-    &quot;seatLimit&quot;: 38,
-    &quot;freeSeats&quot;: 37,
-    &quot;bookingOpen&quot;: true,
-    &quot;soldSeats&quot;: 1,
-    &quot;heldSeats&quot;: 0,
-    &quot;staffQuota&quot;: 4,
-    &quot;closeMinutes&quot;: 15,
-    &quot;releaseMinutes&quot;: 30
-  }
-]
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Колонка</th>
-<th>Поля</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Отправление</td>
-<td><code>departure.time</code>, <code>departure.date</code></td>
-</tr>
-<tr>
-<td>Маршрут и транспорт</td>
-<td><code>departure.direction.name</code>, <code>departure.transport.name</code>, <code>vehicle.name</code></td>
-</tr>
-<tr>
-<td>Статус</td>
-<td>см. ниже</td>
-</tr>
-<tr>
-<td>Загрузка «1 из 38»</td>
-<td><code>soldSeats</code> из <code>seatLimit</code></td>
-</tr>
-<tr>
-<td>Полоска загрузки</td>
-<td><code>soldSeats</code> + <code>heldSeats</code> из <code>seatLimit</code></td>
-</tr>
-<tr>
-<td>Резерв</td>
-<td><code>heldSeats</code></td>
-</tr>
-<tr>
-<td>Свободно</td>
-<td><code>freeSeats</code></td>
-</tr>
-<tr>
-<td>Квота</td>
-<td><code>staffQuota</code> – сколько мест сотрудник может зарезервировать без разрешения</td>
-</tr>
-</tbody></table>
-<p>На вкладке показываем первые 8 рейсов. Кнопка «Все рейсы» открывает «Расписание».</p>
-<h3>Подпись статуса</h3>
-<p>Берём первую подходящую строку.</p>
-<table>
-<thead>
-<tr>
-<th>Условие</th>
-<th>Подпись</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>vehicle.paused</code></td>
-<td>Приостановлен</td>
-</tr>
-<tr>
-<td><code>bookingOpen</code> и <code>freeSeats</code> = 0</td>
-<td>Нет мест</td>
-</tr>
-<tr>
-<td><code>status</code> = <code>published</code> и <code>bookingOpen</code></td>
-<td>Бронирование открыто</td>
-</tr>
-<tr>
-<td>иначе</td>
-<td>по таблице ниже</td>
-</tr>
-</tbody></table>
-<table>
-<thead>
-<tr>
-<th><code>status</code></th>
-<th>Подпись</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>published</code></td>
-<td>Опубликован</td>
-</tr>
-<tr>
-<td><code>open</code></td>
-<td>Бронирование открыто</td>
-</tr>
-<tr>
-<td><code>moved</code></td>
-<td>Перенесён</td>
-</tr>
-<tr>
-<td><code>boarding</code></td>
-<td>Посадка</td>
-</tr>
-<tr>
-<td><code>departed</code></td>
-<td>Отправлен</td>
-</tr>
-<tr>
-<td><code>completed</code></td>
-<td>Завершён</td>
-</tr>
-<tr>
-<td><code>cancelled</code></td>
-<td>Отменён</td>
-</tr>
-</tbody></table>
-<h3>«Ближайший рейс со свободными местами»</h3>
-<p>Показываем <code>freeSeats</code> первого рейса, где есть места, и подпись с его датой, временем и маршрутом. Если таких рейсов нет – «Свободных мест нет».</p>
-<h2>Как рисуем</h2>
-<ol>
-<li>При открытии и при смене фильтра отправляем оба запроса одновременно.</li>
-<li>Ответ на старый фильтр отбрасываем.</li>
-<li>Пока вкладка открыта, обновляем данные каждые 30 секунд.</li>
-<li>Если один запрос не удался, вторую часть экрана всё равно показываем.</li>
-</ol>
-<h2>Ошибки</h2>
-<pre><code class="language-json">{ &quot;error&quot;: &quot;Период от 1 до 32 дней&quot;, &quot;violations&quot;: {} }
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Код</th>
-<th>Когда</th>
-<th>Что делаем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>401</code></td>
-<td>вход закончился</td>
-<td>открываем страницу входа</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>период больше 32 дней или даты перепутаны</td>
-<td>текст из <code>error</code></td>
-</tr>
-<tr>
-<td><code>422</code></td>
-<td>неверная дата или номер</td>
-<td>поля из <code>violations</code></td>
-</tr>
-</tbody></table>
-</article><article id="d6" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D1%80%D0%B0%D1%81%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D1%8F%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Расписание» сотрудника</h1>
-<p>Вторая вкладка кабинета <code>/staff</code>: фильтры и таблица всех рейсов за период. Сотрудник только смотрит. Создавать и менять рейсы может администратор.</p>
-<h2>Какие методы нужны</h2>
-<p>Адреса начинаются с <code>/api/v1</code>.</p>
-<table>
-<thead>
-<tr>
-<th>Метод</th>
-<th>Для чего</th>
-<th>Готовность</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>GET /staff/departures</code></td>
-<td>таблица рейсов</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /directions</code></td>
-<td>список в фильтре «Направление»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /transports</code></td>
-<td>список в фильтре «Транспорт»</td>
-<td>работает</td>
-</tr>
-</tbody></table>
-<p>Новых методов специально для этой вкладки не нужно.</p>
-<h2>Доступ</h2>
-<table>
-<thead>
-<tr>
-<th>Кто</th>
-<th>Доступ к <code>GET /staff/departures</code></th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Гость</td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td>Клиент</td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td><strong>Сотрудник</strong></td>
-<td><strong>да, только рейсы своего участка</strong></td>
-</tr>
-<tr>
-<td>Администратор</td>
-<td>да, все рейсы</td>
-</tr>
-</tbody></table>
-<ul>
-<li><strong>Участок</strong> – направление, транспорт, точка посадки или конкретный рейс. Его задаёт администратор.</li>
-<li>Если выбрать чужое направление, придёт пустой список, а не ошибка.</li>
-<li>Черновики рейсов не приходят, отменённые приходят.</li>
-<li>Сотрудник, которому участок не задан, видит все рейсы.</li>
-</ul>
-<p><strong>Чего здесь нет для сотрудника:</strong> кнопок «Создать рейс», «Выбрать все» и изменения рейсов. Методов для этого в <code>/staff</code> тоже нет, поэтому обойти запрет через браузер нельзя.</p>
-<p>Передаём заголовок <code>Authorization: Bearer &lt;token&gt;</code>.</p>
-<h2>Фильтры</h2>
-<table>
-<thead>
-<tr>
-<th>На экране</th>
-<th>Параметр</th>
-<th>Правила</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Направление</td>
-<td><code>directionId</code></td>
-<td>при выборе «Все» параметр не передаём</td>
-</tr>
-<tr>
-<td>Транспорт</td>
-<td><code>transportId</code></td>
-<td>при выборе «Все» параметр не передаём</td>
-</tr>
-<tr>
-<td>С даты</td>
-<td><code>from</code></td>
-<td>обязателен, <code>ГГГГ-ММ-ДД</code></td>
-</tr>
-<tr>
-<td>По дату</td>
-<td><code>to</code></td>
-<td>обязателен, не раньше <code>from</code></td>
-</tr>
-</tbody></table>
-<ul>
-<li>Период – не больше 32 дней вместе с первым.</li>
-<li>При смене «С даты» ставим ту же дату в «По дату».</li>
-<li>Можно смотреть и прошедшие даты.</li>
-<li>Фильтры общие для вкладок кабинета: при переходе между ними не сбрасываем.</li>
-</ul>
-<p>Номера в примерах начинаются с <code>1</code>.</p>
-<h2>Рейсы</h2>
-<p><strong>Запрос:</strong> <code>GET /staff/departures?from=2026-12-26&amp;to=2026-12-26&amp;directionId=1&amp;transportId=1</code></p>
-<p><strong>Ответ 200:</strong></p>
-<pre><code class="language-json">[
-  {
-    &quot;departure&quot;: {
-      &quot;id&quot;: 7,
-      &quot;date&quot;: &quot;2026-12-26&quot;,
-      &quot;time&quot;: &quot;09:00&quot;,
-      &quot;departsAt&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
-      &quot;direction&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Керчь — Тамань&quot; },
-      &quot;transport&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Паром&quot; },
-      &quot;status&quot;: &quot;published&quot;
-    },
-    &quot;vehicle&quot;: { &quot;code&quot;: &quot;V00&quot;, &quot;name&quot;: &quot;Маяк 1&quot;, &quot;paused&quot;: false },
-    &quot;capacity&quot;: 60,
-    &quot;seatLimit&quot;: 38,
-    &quot;freeSeats&quot;: 37,
-    &quot;bookingOpen&quot;: true,
-    &quot;soldSeats&quot;: 1,
-    &quot;heldSeats&quot;: 0,
-    &quot;staffQuota&quot;: 4,
-    &quot;closeMinutes&quot;: 15,
-    &quot;releaseMinutes&quot;: 30
-  }
-]
-</code></pre>
-<p>Рейсы приходят по порядку даты и времени, на экране не сортируем. Число в заголовке «Расписание · 6» – количество рейсов в ответе.</p>
-<h3>Колонки таблицы</h3>
-<table>
-<thead>
-<tr>
-<th>Колонка</th>
-<th>Поля</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Отправление</td>
-<td><code>departure.time</code>, <code>departure.date</code></td>
-</tr>
-<tr>
-<td>Маршрут и транспорт</td>
-<td><code>departure.direction.name</code>, <code>departure.transport.name</code>, <code>vehicle.name</code></td>
-</tr>
-<tr>
-<td>Статус</td>
-<td>см. ниже</td>
-</tr>
-<tr>
-<td>Загрузка «1 из 38»</td>
-<td><code>soldSeats</code> из <code>seatLimit</code></td>
-</tr>
-<tr>
-<td>Полоска загрузки</td>
-<td><code>soldSeats</code> + <code>heldSeats</code> из <code>seatLimit</code></td>
-</tr>
-<tr>
-<td>Резерв</td>
-<td><code>heldSeats</code></td>
-</tr>
-<tr>
-<td>Свободно</td>
-<td><code>freeSeats</code></td>
-</tr>
-<tr>
-<td>Квота</td>
-<td><code>staffQuota</code></td>
-</tr>
-</tbody></table>
-<h3>Остальные поля</h3>
-<table>
-<thead>
-<tr>
-<th>Поле</th>
-<th>Что это</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>capacity</code></td>
-<td>вместимость судна</td>
-</tr>
-<tr>
-<td><code>seatLimit</code></td>
-<td>сколько мест выставлено на продажу, не больше вместимости</td>
-</tr>
-<tr>
-<td><code>freeSeats</code></td>
-<td>свободно с учётом всех лимитов, поэтому может быть меньше, чем <code>seatLimit</code> минус занятые</td>
-</tr>
-<tr>
-<td><code>closeMinutes</code></td>
-<td>за сколько минут до отправления закрывается бронь</td>
-</tr>
-<tr>
-<td><code>releaseMinutes</code></td>
-<td>за сколько минут до отправления снимаются резервы</td>
-</tr>
-</tbody></table>
-<p>Время показываем из <code>time</code>: оно уже московское.</p>
-<h3>Подпись статуса</h3>
-<p>Берём первую подходящую строку.</p>
-<table>
-<thead>
-<tr>
-<th>Условие</th>
-<th>Подпись</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>vehicle.paused</code></td>
-<td>Приостановлен</td>
-</tr>
-<tr>
-<td><code>bookingOpen</code> и <code>freeSeats</code> = 0</td>
-<td>Нет мест</td>
-</tr>
-<tr>
-<td><code>status</code> = <code>published</code> и <code>bookingOpen</code></td>
-<td>Бронирование открыто</td>
-</tr>
-<tr>
-<td><code>published</code></td>
-<td>Опубликован</td>
-</tr>
-<tr>
-<td><code>open</code></td>
-<td>Бронирование открыто</td>
-</tr>
-<tr>
-<td><code>moved</code></td>
-<td>Перенесён</td>
-</tr>
-<tr>
-<td><code>boarding</code></td>
-<td>Посадка</td>
-</tr>
-<tr>
-<td><code>departed</code></td>
-<td>Отправлен</td>
-</tr>
-<tr>
-<td><code>completed</code></td>
-<td>Завершён</td>
-</tr>
-<tr>
-<td><code>cancelled</code></td>
-<td>Отменён</td>
-</tr>
-</tbody></table>
-<p>Подпись зелёная, если <code>bookingOpen</code> = <code>true</code> и места есть, иначе обычная.</p>
-<h2>Как рисуем</h2>
-<ol>
-<li>Списки направлений и транспорта загружаем один раз.</li>
-<li>При смене любого фильтра запрашиваем рейсы заново. Ответ на старый фильтр отбрасываем.</li>
-<li>Пока вкладка открыта, обновляем таблицу каждые 30 секунд и по кнопке обновления.</li>
-<li>Пришёл пустой список – «Рейсов нет».</li>
-<li>Период больше одного дня – группируем рейсы по дням. Первый день открыт, остальные сворачиваем и показываем для них число рейсов и свободных мест.</li>
-<li>В строке рейса две кнопки: «Билеты» и «Резерв». Они открывают нужную вкладку с уже выбранным рейсом.</li>
-</ol>
-<h2>Ошибки</h2>
-<pre><code class="language-json">{ &quot;error&quot;: &quot;Период от 1 до 32 дней&quot;, &quot;violations&quot;: {} }
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Код</th>
-<th>Когда</th>
-<th>Что делаем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>401</code></td>
-<td>вход закончился</td>
-<td>открываем страницу входа</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>период больше 32 дней или даты перепутаны</td>
-<td>текст из <code>error</code></td>
-</tr>
-<tr>
-<td><code>422</code></td>
-<td>неверная дата или номер</td>
-<td>поля из <code>violations</code></td>
-</tr>
-</tbody></table>
-</article><article id="d7" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D1%80%D0%B5%D0%B7%D0%B5%D1%80%D0%B2%D0%BE%D0%B2%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Квоты и резерв» сотрудника</h1>
-<p>Третья вкладка кабинета <code>/staff</code>. Сотрудник придерживает места на рейсе, пока оформляет пассажиров. Эти места не видны в свободных, поэтому их не купят на сайте.</p>
-<p><strong>Квота</strong> – сколько мест один сотрудник может взять на один рейс без разрешения. Сейчас 4. Больше квоты – только с согласия администратора.</p>
-<h2>Какие методы нужны</h2>
-<p>Адреса начинаются с <code>/api/v1</code>.</p>
-<table>
-<thead>
-<tr>
-<th>Метод</th>
-<th>Для чего</th>
-<th>Готовность</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>GET /staff/holds</code></td>
-<td>таблица «История и остатки»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>POST /staff/holds</code></td>
-<td>кнопка «Запросить резерв»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>DELETE /staff/holds/{id}</code></td>
-<td>кнопки «Освободить» и «Отозвать»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /staff/departures</code></td>
-<td>список «Рейс» и подсказка о квоте</td>
-<td>работает, описан в контракте расписания</td>
-</tr>
-<tr>
-<td><code>GET /directions</code></td>
-<td>фильтр «Направление»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /transports</code></td>
-<td>фильтр «Транспорт»</td>
-<td>работает</td>
-</tr>
-</tbody></table>
-<h2>Доступ</h2>
-<table>
-<thead>
-<tr>
-<th>Кто</th>
-<th>Смотреть резервы</th>
-<th>Запросить</th>
-<th>Освободить</th>
-<th>Согласовать</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Гость</td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-<td>нет</td>
-</tr>
-<tr>
-<td>Клиент</td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-<td>нет</td>
-</tr>
-<tr>
-<td><strong>Сотрудник</strong></td>
-<td><strong>только свои</strong></td>
-<td><strong>на рейсы своего участка</strong></td>
-<td><strong>только свой: активный или ждущий решения</strong></td>
-<td><strong>нет</strong></td>
-</tr>
-<tr>
-<td>Администратор</td>
-<td>свои; все – в админке</td>
-<td>на любой рейс</td>
-<td>свой; любой – в админке</td>
-<td>в админке</td>
-</tr>
-</tbody></table>
-<ul>
-<li><strong>Участок</strong> – направление, транспорт, точка посадки или конкретный рейс. Его задаёт администратор.</li>
-<li>Сотрудник, которому участок не задан, может взять резерв на любой рейс.</li>
-<li>Чужие резервы сотрудник не видит, но они уже вычтены из свободных мест.</li>
-<li>Метода согласования в <code>/staff</code> нет, поэтому одобрить свой запрос через браузер нельзя.</li>
-</ul>
-<p>Передаём заголовок <code>Authorization: Bearer &lt;token&gt;</code>.</p>
-<h2>Фильтры</h2>
-<p>Те же, что в расписании: <code>from</code> и <code>to</code> обязательны, период до 32 дней, <code>directionId</code> и <code>transportId</code> при выборе «Все» не передаём. Даты – это даты <strong>рейсов</strong>, а не создания резерва. По этим же фильтрам заполняем список «Рейс».</p>
-<p>Номера направлений, транспорта и рейсов начинаются с <code>1</code>. Номер резерва – строка UUID.</p>
-<h2>1. Список резервов</h2>
-<p><strong>Запрос:</strong> <code>GET /staff/holds?from=2026-12-26&amp;to=2026-12-26&amp;directionId=1&amp;transportId=1</code></p>
-<p><strong>Ответ 200:</strong></p>
-<pre><code class="language-json">[
-  {
-    &quot;id&quot;: &quot;019b54f0-6a10-7c3e-9d52-4b1f0a7c8e21&quot;,
-    &quot;departure&quot;: {
-      &quot;id&quot;: 7,
-      &quot;date&quot;: &quot;2026-12-26&quot;,
-      &quot;time&quot;: &quot;09:00&quot;,
-      &quot;departsAt&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
-      &quot;direction&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Керчь — Тамань&quot; },
-      &quot;transport&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Паром&quot; },
-      &quot;status&quot;: &quot;published&quot;
-    },
-    &quot;employee&quot;: &quot;staff@example.test&quot;,
-    &quot;seats&quot;: 2,
-    &quot;requested&quot;: 3,
-    &quot;spent&quot;: 1,
-    &quot;status&quot;: &quot;active&quot;,
-    &quot;expiresAt&quot;: &quot;2026-12-25T11:45:00+00:00&quot;,
-    &quot;reason&quot;: &quot;Группа с детьми&quot;,
-    &quot;decidedBy&quot;: null
-  }
-]
-</code></pre>
-<p>Новые резервы идут первыми. Если записей нет, приходит <code>[]</code>.</p>
-<h3>Колонки таблицы</h3>
-<table>
-<thead>
-<tr>
-<th>Колонка</th>
-<th>Поля</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Рейс</td>
-<td><code>departure.date</code>, <code>time</code>, <code>direction.name</code>, <code>transport.name</code></td>
-</tr>
-<tr>
-<td>Сотрудник</td>
-<td><code>employee</code>, под ним <code>reason</code></td>
-</tr>
-<tr>
-<td>Статус</td>
-<td><code>status</code>, подписи ниже</td>
-</tr>
-<tr>
-<td>До</td>
-<td><code>expiresAt</code>, переводим в московское время</td>
-</tr>
-<tr>
-<td>Запрос / выдано / резерв</td>
-<td><code>requested</code> / <code>spent</code> / <code>seats</code>; если статус не <code>active</code>, вместо <code>seats</code> пишем 0</td>
-</tr>
-<tr>
-<td>Действия</td>
-<td>«Освободить», если <code>active</code>; «Отозвать», если <code>pending</code>; иначе «—»</td>
-</tr>
-</tbody></table>
-<p><code>decidedBy</code> – почта администратора, который принял решение, скрыта частично. На экране сейчас не показываем.</p>
-<h3>Статусы</h3>
-<table>
-<thead>
-<tr>
-<th><code>status</code></th>
-<th>Подпись</th>
-<th>Места заняты</th>
-<th>Что значит</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>active</code></td>
-<td>Активен</td>
-<td>да</td>
-<td>можно оформлять билеты</td>
-</tr>
-<tr>
-<td><code>pending</code></td>
-<td>На согласовании</td>
-<td><strong>нет</strong></td>
-<td>ждём администратора</td>
-</tr>
-<tr>
-<td><code>rejected</code></td>
-<td>Отклонён</td>
-<td>нет</td>
-<td>администратор отказал</td>
-</tr>
-<tr>
-<td><code>released</code></td>
-<td>Освобождён</td>
-<td>нет</td>
-<td>места вернули в продажу</td>
-</tr>
-<tr>
-<td><code>spent</code></td>
-<td>Использован</td>
-<td>нет, они уже в билетах</td>
-<td>все места оформлены</td>
-</tr>
-<tr>
-<td><code>expired</code></td>
-<td>Истёк</td>
-<td>нет</td>
-<td>срок закончился</td>
-</tr>
-<tr>
-<td><code>cancelled</code></td>
-<td>Отменён</td>
-<td>нет</td>
-<td>рейс отменили или сотрудник отозвал запрос</td>
-</tr>
-</tbody></table>
-<h2>2. Запросить резерв</h2>
-<p><strong>Запрос:</strong> <code>POST /staff/holds</code></p>
-<p>Заголовок <code>Idempotency-Key: &lt;UUID&gt;</code> – защита от двойного нажатия. Новый запрос – новый ключ, повтор после обрыва связи – тот же.</p>
-<pre><code class="language-json">{
-  &quot;departureId&quot;: 7,
-  &quot;seats&quot;: 3,
-  &quot;until&quot;: &quot;2026-12-25T11:45:00+00:00&quot;,
-  &quot;reason&quot;: &quot;Группа с детьми&quot;
-}
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>На экране</th>
-<th>Поле</th>
-<th>Правила</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Рейс</td>
-<td><code>departureId</code></td>
-<td>из <code>GET /staff/departures</code>; отменённые не показываем</td>
-</tr>
-<tr>
-<td>Мест</td>
-<td><code>seats</code></td>
-<td>целое число от 1 до <code>freeSeats</code> рейса</td>
-</tr>
-<tr>
-<td>Срок</td>
-<td><code>until</code></td>
-<td>выбор: «1 час», «3 часа», «До снятия перед рейсом»; передаём готовое время. Для последнего варианта – время отправления, сервер сам сократит срок</td>
-</tr>
-<tr>
-<td>Причина</td>
-<td><code>reason</code></td>
-<td>до 500 символов; обязательна, если превышаем квоту</td>
-</tr>
-</tbody></table>
-<p><strong>Ответ 201:</strong> созданный резерв, поля как в списке. Смотрим на <code>status</code>:</p>
-<table>
-<thead>
-<tr>
-<th><code>status</code></th>
-<th>Когда</th>
-<th>Что показываем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>active</code></td>
-<td>уложились в квоту и места есть</td>
-<td>«Резерв оформлен. Места закреплены за вами.»</td>
-</tr>
-<tr>
-<td><code>pending</code></td>
-<td>превысили квоту</td>
-<td>«Запрос отправлен администратору. Места пока не держим.»</td>
-</tr>
-</tbody></table>
-<p><strong>Ответ 204:</strong> этот ключ уже обработан, второй резерв не создан. Обновляем список.</p>
-<h3>Правила</h3>
-<ul>
-<li><strong>Квота считается на рейс.</strong> В неё входят активные резервы и места, уже оформленные из резервов. Освобождённые, истёкшие и ждущие решения не входят.</li>
-<li><strong>Сверх квоты на согласование уходит весь запрос</strong>, а не только лишние места. Квота 4, взято 3, просим ещё 2 – согласуем оба.</li>
-<li><strong>Пока запрос на согласовании, места не держим.</strong> Их могут купить, и тогда администратор не сможет одобрить запрос.</li>
-<li><strong>Попросить можно не больше мест, чем сейчас свободно на рейсе.</strong> Купленные билеты и действующие резервы уже вычтены (<code>freeSeats</code>). Иначе придёт «Недостаточно мест», и запрос администратору не уйдёт.</li>
-<li><strong>Не больше 5 запросов на согласовании</strong> от одного сотрудника на один рейс.</li>
-<li><strong>Срок сервер может сократить.</strong> Резерв снимается не позже чем за 30 минут до отправления, поэтому показываем <code>expiresAt</code> из ответа, а не то, что ввёл сотрудник.</li>
-<li><strong>Рейс перенесли</strong> – срок пересчитывается. <strong>Рейс отменили</strong> – резерв отменяется.</li>
-</ul>
-<h3>Подсказка под рейсом</h3>
-<p>«Осталось 1 из 4 по квоте на этот рейс · резерв снимается за 30 мин до отправления.» Числа берём из выбранного рейса: <code>staffQuota</code> и <code>releaseMinutes</code>. Остаток считаем сами: квота минус <code>seats</code> активных и <code>spent</code> всех своих резервов на этот рейс.</p>
-<p>Если мест больше остатка, поле «Причина» становится обязательным, а кнопка меняется на «Отправить на согласование».</p>
-<h2>3. Освободить резерв или отозвать запрос</h2>
-<p><strong>Запрос:</strong> <code>DELETE /staff/holds/{id}</code>, заголовок <code>Idempotency-Key</code>, тела нет.</p>
-<p><strong>Ответ 204:</strong> места вернулись в продажу. Обновляем список резервов и рейсы. Уже оформленные билеты остаются.</p>
-<p>Для запроса на согласовании тот же метод: статус станет <code>cancelled</code>, администратор его больше не увидит.</p>
-<h2>Как рисуем</h2>
-<ol>
-<li>Запрашиваем рейсы и резервы вместе, при смене фильтра – заново.</li>
-<li>Пока ждём ответ на запрос резерва, кнопку блокируем.</li>
-<li>После успеха обновляем и рейсы, и резервы: изменилось число свободных мест.</li>
-<li>Пока вкладка открыта, обновляем данные каждые 30 секунд: так сотрудник увидит решение администратора.</li>
-<li>Рейсов нет – форму не показываем. Резервов нет – «По выбранным условиям записей нет.»</li>
-</ol>
-<p>Билет из резерва оформляем на вкладке «Билеты и пассажиры».</p>
-<h2>Уведомления</h2>
-<table>
-<thead>
-<tr>
-<th>Событие</th>
-<th>Кому письмо</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Запрос сверх квоты</td>
-<td>владельцу и администраторам</td>
-</tr>
-<tr>
-<td>Одобрен или отклонён</td>
-<td>сотруднику</td>
-</tr>
-<tr>
-<td>Срок истёк</td>
-<td>сотруднику</td>
-</tr>
-</tbody></table>
-<p>Сейчас письма уходят в тестовый ящик, до сотрудника они не доходят.</p>
-<h2>Ошибки</h2>
-<pre><code class="language-json">{ &quot;error&quot;: &quot;Недостаточно мест&quot;, &quot;violations&quot;: {} }
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Код</th>
-<th>Текст или причина</th>
-<th>Что делаем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>401</code></td>
-<td>вход закончился</td>
-<td>открываем страницу входа</td>
-</tr>
-<tr>
-<td><code>403</code></td>
-<td>резерв чужой</td>
-<td>«Нет доступа», обновляем список</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Резерв уже закрыт»</td>
-<td>обновляем список</td>
-</tr>
-<tr>
-<td><code>404</code></td>
-<td>«Рейс не найден»</td>
-<td>обновляем рейсы</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Недостаточно мест»</td>
-<td>показываем текст, обновляем рейсы</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Укажите причину превышения квоты»</td>
-<td>показываем у поля «Причина»</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Дождитесь решения по предыдущим запросам»</td>
-<td>показываем текст</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Срок резерва истёк»</td>
-<td>показываем у поля «Срок»; бывает и когда до отправления меньше 30 минут</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Резерв недоступен»: рейс закрыт или не с нашего участка</td>
-<td>показываем текст, обновляем рейсы</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Резерв не найден»</td>
-<td>обновляем список</td>
-</tr>
-<tr>
-<td><code>422</code></td>
-<td>неверные поля</td>
-<td>поля из <code>violations</code></td>
-</tr>
-</tbody></table>
-</article><article id="d8" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D0%B1%D0%B8%D0%BB%D0%B5%D1%82%D0%BE%D0%B2%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Билеты и пассажиры» сотрудника</h1>
-<p>Четвёртая вкладка кабинета <code>/staff</code>. Сотрудник оформляет билет пассажиру, видит билеты на рейсы и отмечает неявку.</p>
-<h2>Какие методы нужны</h2>
-<p>Адреса начинаются с <code>/api/v1</code>.</p>
-<table>
-<thead>
-<tr>
-<th>Метод</th>
-<th>Для чего</th>
-<th>Готовность</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>GET /staff/tickets</code></td>
-<td>таблица «Пассажиры»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets</code></td>
-<td>кнопка «Оформить билет»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets/{number}/absence</code></td>
-<td>кнопка «Неявка»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets/{number}/move</code></td>
-<td>кнопка «Перенести»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets/{number}/resend</code></td>
-<td>кнопка «Отправить ещё раз»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /staff/departures</code></td>
-<td>список «Рейс»</td>
-<td>работает, описан в контракте расписания</td>
-</tr>
-<tr>
-<td><code>GET /staff/holds</code></td>
-<td>список «Остаток»</td>
-<td>работает, описан в контракте резервов</td>
-</tr>
-<tr>
-<td><code>GET /site</code></td>
-<td>список «Источник» (<code>sources</code>) и предел группы (<code>maxGroup</code>)</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /directions</code>, <code>GET /transports</code></td>
-<td>фильтры</td>
-<td>работает</td>
-</tr>
-</tbody></table>
-<h2>Доступ</h2>
-<table>
-<thead>
-<tr>
-<th>Кто</th>
-<th>Смотреть билеты</th>
-<th>Оформить</th>
-<th>Отметить неявку</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Гость</td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td>Клиент</td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td><strong>Сотрудник</strong></td>
-<td><strong>рейсы своего участка</strong></td>
-<td><strong>рейсы своего участка</strong></td>
-<td><strong>рейсы своего участка</strong></td>
-</tr>
-<tr>
-<td>Администратор</td>
-<td>все рейсы</td>
-<td>все рейсы</td>
-<td>все рейсы</td>
-</tr>
-</tbody></table>
-<ul>
-<li><strong>Участок</strong> – направление, транспорт, точка посадки или конкретный рейс. Его задаёт администратор. Если участок не задан, доступны все рейсы.</li>
-<li>Сотрудник видит все билеты на свои рейсы, а не только те, что оформил сам.</li>
-<li><strong>Почта пассажира скрыта:</strong> <code>d***@example.test</code>. Полный адрес сервер сотруднику не отдаёт. Почта коллег скрыта так же, свою сотрудник видит целиком.</li>
-<li><strong>QR-код в списке не приходит:</strong> <code>token</code> = <code>null</code>. Он есть только в ответе на оформление и перенос.</li>
-</ul>
-<p><strong>Чего здесь нет для сотрудника:</strong> открыть старый билет или отменить его. Это делает администратор.</p>
-<p>Передаём заголовок <code>Authorization: Bearer &lt;token&gt;</code>.</p>
-<h2>Фильтры</h2>
-<p>Те же, что в расписании: <code>from</code> и <code>to</code> обязательны, период до 32 дней, <code>directionId</code> и <code>transportId</code> при выборе «Все» не передаём. Даты – это даты <strong>рейсов</strong>.</p>
-<p>Номера направлений, транспорта и рейсов начинаются с <code>1</code>.</p>
-<h2>1. Список билетов</h2>
-<p><strong>Запрос:</strong> <code>GET /staff/tickets?from=2026-12-26&amp;to=2026-12-26&amp;directionId=1&amp;transportId=1</code></p>
-<p><strong>Ответ 200:</strong></p>
-<pre><code class="language-json">[
-  {
-    &quot;number&quot;: &quot;CD56CE2C-1FC2&quot;,
-    &quot;token&quot;: null,
-    &quot;email&quot;: &quot;d***@example.test&quot;,
-    &quot;departure&quot;: {
-      &quot;id&quot;: 7,
-      &quot;date&quot;: &quot;2026-12-26&quot;,
-      &quot;time&quot;: &quot;09:00&quot;,
-      &quot;departsAt&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
-      &quot;direction&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Керчь — Тамань&quot; },
-      &quot;transport&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Паром&quot; },
-      &quot;status&quot;: &quot;published&quot;
-    },
-    &quot;passengers&quot;: 1,
-    &quot;seats&quot;: [1],
-    &quot;boarded&quot;: 0,
-    &quot;absent&quot;: 0,
-    &quot;status&quot;: &quot;valid&quot;,
-    &quot;source&quot;: &quot;Сайт&quot;,
-    &quot;issuer&quot;: null,
-    &quot;offer&quot;: null,
-    &quot;canCancel&quot;: false,
-    &quot;changeUntil&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
-    &quot;canMarkAbsence&quot;: false,
-    &quot;boardingDay&quot;: false,
-    &quot;createdAt&quot;: &quot;2026-12-25T09:20:00+00:00&quot;
-  }
-]
-</code></pre>
-<p>Новые билеты идут первыми. Если билетов нет, приходит <code>[]</code>.</p>
-<h3>Колонки таблицы</h3>
-<table>
-<thead>
-<tr>
-<th>Колонка</th>
-<th>Поля</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Билет</td>
-<td><code>number</code>, под ним <code>email</code></td>
-</tr>
-<tr>
-<td>Поездка</td>
-<td><code>departure.date</code>, <code>time</code>, <code>direction.name</code>, <code>transport.name</code></td>
-</tr>
-<tr>
-<td>Посадка «0 / 1»</td>
-<td><code>boarded</code> / <code>passengers</code>; если <code>absent</code> больше 0, «Не пришли: 1»</td>
-</tr>
-<tr>
-<td>Статус</td>
-<td><code>status</code>, подписи ниже</td>
-</tr>
-<tr>
-<td>Действия</td>
-<td>«Перенести», если <code>changeUntil</code> не <code>null</code>; «Отправить ещё раз», если билет действует и почта указана; «Неявка», если <code>canMarkAbsence</code> равно <code>true</code></td>
-</tr>
-</tbody></table>
-<h3>Остальные поля</h3>
-<table>
-<thead>
-<tr>
-<th>Поле</th>
-<th>Что это</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>seats</code></td>
-<td>номера мест, сервер назначает сам</td>
-</tr>
-<tr>
-<td><code>absent</code></td>
-<td>сколько пассажиров не пришло; из <code>passengers</code> они уже вычтены</td>
-</tr>
-<tr>
-<td><code>source</code></td>
-<td>где оформлен билет</td>
-</tr>
-<tr>
-<td><code>issuer</code></td>
-<td>кто оформил; <code>null</code> – пассажир сам на сайте</td>
-</tr>
-<tr>
-<td><code>email</code></td>
-<td><code>null</code>, если билет оформлен без почты</td>
-</tr>
-<tr>
-<td><code>offer</code></td>
-<td>рейс, на который предложен перенос, или <code>null</code></td>
-</tr>
-<tr>
-<td><code>canMarkAbsence</code></td>
-<td><code>true</code> – показываем кнопку «Неявка»</td>
-</tr>
-<tr>
-<td><code>boardingDay</code></td>
-<td>рейс сегодня, посадку можно отметить</td>
-</tr>
-<tr>
-<td><code>canCancel</code></td>
-<td>для клиента; сотруднику всегда <code>false</code></td>
-</tr>
-<tr>
-<td><code>changeUntil</code></td>
-<td>до этого времени сотрудник может перенести билет, то есть до отправления; <code>null</code> – перенос недоступен</td>
-</tr>
-</tbody></table>
-<h3>Статусы</h3>
-<table>
-<thead>
-<tr>
-<th><code>status</code></th>
-<th>Подпись</th>
-<th>Билет действует</th>
-<th>Кнопка «Неявка»</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>valid</code></td>
-<td>Действителен</td>
-<td>да</td>
-<td>да</td>
-</tr>
-<tr>
-<td><code>partly_used</code></td>
-<td>Частично погашен</td>
-<td>да</td>
-<td>да</td>
-</tr>
-<tr>
-<td><code>used</code></td>
-<td>Погашен</td>
-<td>да, все прошли</td>
-<td>нет</td>
-</tr>
-<tr>
-<td><code>cancelled</code></td>
-<td>Отменён</td>
-<td>нет</td>
-<td>нет</td>
-</tr>
-<tr>
-<td><code>replaced</code></td>
-<td>Заменён</td>
-<td>нет</td>
-<td>нет</td>
-</tr>
-<tr>
-<td><code>no_show</code></td>
-<td>Неявка</td>
-<td>нет</td>
-<td>нет</td>
-</tr>
-</tbody></table>
-<h3>Поиск</h3>
-<ul>
-<li><strong>По части номера</strong> ищем на экране, среди загруженных билетов.</li>
-<li><strong>По почте</strong> ищет сервер: <code>GET /staff/tickets?from=…&amp;to=…&amp;email=passenger@example.test</code>. Нужен полный адрес, в ответе он по-прежнему скрыт.</li>
-</ul>
-<h2>2. Оформить билет</h2>
-<p><strong>Запрос:</strong> <code>POST /staff/tickets</code></p>
-<p>Заголовок <code>Idempotency-Key: &lt;UUID&gt;</code> передаём обязательно: он защищает от второго билета. Новый билет – новый ключ, повтор после обрыва связи – тот же.</p>
-<pre><code class="language-json">{
-  &quot;departureId&quot;: 7,
-  &quot;passengers&quot;: 2,
-  &quot;email&quot;: &quot;passenger@example.test&quot;,
-  &quot;consent&quot;: true,
-  &quot;source&quot;: &quot;Касса&quot;,
-  &quot;holdId&quot;: &quot;019b54f0-6a10-7c3e-9d52-4b1f0a7c8e21&quot;
-}
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>На экране</th>
-<th>Поле</th>
-<th>Правила</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Рейс</td>
-<td><code>departureId</code></td>
-<td>из <code>GET /staff/departures</code>; отменённые не показываем</td>
-</tr>
-<tr>
-<td>Почта пассажира</td>
-<td><code>email</code></td>
-<td>можно не указывать; если указана, сюда придёт билет</td>
-</tr>
-<tr>
-<td>Согласие пассажира</td>
-<td><code>consent</code></td>
-<td>обязательно <code>true</code>, если указана почта</td>
-</tr>
-<tr>
-<td>Пассажиров</td>
-<td><code>passengers</code></td>
-<td>от 1 до <code>maxGroup</code>, сейчас 8</td>
-</tr>
-<tr>
-<td>Источник</td>
-<td><code>source</code></td>
-<td>из <code>sources</code>, кроме «Сайт»; по умолчанию «Касса»</td>
-</tr>
-<tr>
-<td>Остаток</td>
-<td><code>holdId</code></td>
-<td>«Общий» – поле не передаём; резерв – его <code>id</code></td>
-</tr>
-</tbody></table>
-<p>В списке «Остаток» показываем «Общий» и свои резервы на выбранный рейс со статусом <code>active</code>: «Резерв · 2 до 25.12.2026, 14:45». При смене рейса возвращаем «Общий».</p>
-<p><strong>Ответ 201:</strong> билет, поля как в списке, но с заполненным <code>token</code>. Почта и здесь скрыта. Сразу открываем билет и рисуем QR-код из <code>token</code>, чтобы пассажир мог его сфотографировать. Кнопка «Распечатать» печатает билет с QR-кодом.</p>
-<pre><code class="language-json">{
-  &quot;number&quot;: &quot;5D171973-A727&quot;,
-  &quot;token&quot;: &quot;3f0c9a52-7d1e-4b86-a0f4-92c7be615d08&quot;,
-  &quot;email&quot;: &quot;p***@example.test&quot;,
-  &quot;departure&quot;: {
-    &quot;id&quot;: 7,
-    &quot;date&quot;: &quot;2026-12-26&quot;,
-    &quot;time&quot;: &quot;09:00&quot;,
-    &quot;departsAt&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
-    &quot;direction&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Керчь — Тамань&quot; },
-    &quot;transport&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Паром&quot; },
-    &quot;status&quot;: &quot;published&quot;
-  },
-  &quot;passengers&quot;: 2,
-  &quot;seats&quot;: [2, 3],
-  &quot;boarded&quot;: 0,
-  &quot;absent&quot;: 0,
-  &quot;status&quot;: &quot;valid&quot;,
-  &quot;source&quot;: &quot;Касса&quot;,
-  &quot;issuer&quot;: &quot;staff@example.test&quot;,
-  &quot;offer&quot;: null,
-  &quot;canCancel&quot;: false,
-  &quot;changeUntil&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
-  &quot;canMarkAbsence&quot;: false,
-  &quot;boardingDay&quot;: false,
-  &quot;createdAt&quot;: &quot;2026-12-25T10:52:00+00:00&quot;
-}
-</code></pre>
-<p>Повтор с тем же ключом вернёт тот же билет, второй не появится.</p>
-<h3>Правила</h3>
-<ul>
-<li><strong>Общий остаток</strong> – места берём из свободных. <strong>Резерв</strong> – из своего резерва, он уменьшается на число пассажиров.</li>
-<li>Весь билет оформляем либо из общего остатка, либо из одного резерва. Смешать нельзя.</li>
-<li>На один адрес – не больше 2 действующих билетов на рейс и не больше 8 на одну дату поездки. Для кассы эти пределы те же, что для сайта. Билетов без почты они не касаются. Предел броней за сутки действует только на сайте.</li>
-<li>Когда бронь на рейс закрыта (сейчас за 15 минут до отправления), сотрудник тоже не может оформить билет.</li>
-<li>Капчи и кода из письма здесь нет: сотрудник уже вошёл.</li>
-<li>В тестовом режиме принимаем только адреса <code>@example.test</code>.</li>
-</ul>
-<h2>3. Отметить неявку</h2>
-<p><strong>Запрос:</strong> <code>POST /staff/tickets/{number}/absence</code>, заголовок <code>Idempotency-Key</code>.</p>
-<pre><code class="language-json">{ &quot;seenBoarded&quot;: 0 }
-</code></pre>
-<p><code>seenBoarded</code> – сколько пассажиров прошло, по данным нашего экрана (<code>boarded</code>). Если за это время кто-то прошёл посадку, сервер откажет, и мы не снимем лишнего.</p>
-<p><strong>Когда можно отметить:</strong> через <code>NO_SHOW_MINUTES</code> после отправления, по умолчанию через 120 минут. Раньше сервер откажет.</p>
-<p>Перед отправкой спрашиваем: «Освободить непогашенные места?» <strong>Отменить неявку нельзя.</strong></p>
-<p><strong>Ответ 204:</strong> тела нет, обновляем билеты и рейсы.</p>
-<table>
-<thead>
-<tr>
-<th>Было</th>
-<th>Стало</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>никто не прошёл</td>
-<td>статус <code>no_show</code>, все места свободны</td>
-</tr>
-<tr>
-<td>прошли 2 из 3</td>
-<td>статус <code>used</code>, в билете 2 пассажира, <code>absent</code> = 1, одно место свободно</td>
-</tr>
-</tbody></table>
-<h2>Как рисуем</h2>
-<ol>
-<li>Рейсы, билеты и резервы запрашиваем вместе, при смене фильтра – заново.</li>
-<li>Пока ждём ответ на оформление или неявку, кнопку блокируем.</li>
-<li>После успеха обновляем рейсы, билеты и резервы.</li>
-<li>Пока вкладка открыта, обновляем данные каждые 30 секунд. Заполненную форму и строку поиска не сбрасываем.</li>
-<li>Рейсов нет – форму не показываем. Билетов нет – «По выбранным условиям записей нет.»</li>
-</ol>
-<h2>Уведомления</h2>
-<table>
-<thead>
-<tr>
-<th>Событие</th>
-<th>Кому письмо</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Билет оформлен</td>
-<td>пассажиру, с билетом</td>
-</tr>
-<tr>
-<td>Билет перенесён</td>
-<td>пассажиру, с новым билетом</td>
-</tr>
-<tr>
-<td>Отмечена неявка</td>
-<td>пассажиру</td>
-</tr>
-</tbody></table>
-<p>Сейчас письма уходят в тестовый ящик. Пока не подключим настоящую почту, отдаём билет с экрана или на бумаге.</p>
-<h2>Ошибки</h2>
-<pre><code class="language-json">{ &quot;error&quot;: &quot;Недостаточно мест. Выберите другой рейс.&quot;, &quot;violations&quot;: {} }
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Код</th>
-<th>Текст или причина</th>
-<th>Что делаем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>401</code></td>
-<td>вход закончился</td>
-<td>открываем страницу входа</td>
-</tr>
-<tr>
-<td><code>403</code></td>
-<td>оформляем на рейс чужого участка</td>
-<td>«Нет доступа»</td>
-</tr>
-<tr>
-<td><code>404</code></td>
-<td>«Рейс не найден»</td>
-<td>обновляем рейсы</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Недостаточно мест. Выберите другой рейс.»; приходит и когда бронь закрыта</td>
-<td>показываем текст, обновляем рейсы</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Подтвердите согласие пассажира на обработку почты»</td>
-<td>показываем у галочки</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Выберите источник из списка»</td>
-<td>обновляем список источников</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Неявку можно отметить через 120 мин после отправления»</td>
-<td>показываем текст</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«У билета нет почты»</td>
-<td>прячем «Отправить ещё раз»</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Проверьте размер группы»</td>
-<td>показываем у поля «Пассажиров»</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Лимит бронирований на день исчерпан», «Лимит билетов на этот рейс исчерпан»</td>
-<td>показываем у поля «Почта пассажира»</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Резерв недоступен»: истёк или в нём меньше мест</td>
-<td>показываем у поля «Остаток», обновляем резервы</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Проверьте остаток билета»: неявка уже отмечена, кто-то прошёл или чужой участок</td>
-<td>показываем текст, обновляем билеты</td>
-</tr>
-<tr>
-<td><code>422</code></td>
-<td>неверная почта или число</td>
-<td>поля из <code>violations</code></td>
-</tr>
-</tbody></table>
-<h2>4. Отправить билет ещё раз</h2>
-<p><strong>Запрос:</strong> <code>POST /staff/tickets/{number}/resend</code>, тела нет. <strong>Ответ 204:</strong> письмо поставлено в очередь.</p>
-<p>Нужно, если пассажир потерял билет или окно закрыли сразу после оформления. QR-код сотруднику при этом не показываем.</p>
-<h2>5. Перенести билет</h2>
-<p><strong>Запрос:</strong> <code>POST /staff/tickets/{number}/move</code>, заголовок <code>Idempotency-Key</code>.</p>
-<pre><code class="language-json">{ &quot;departureId&quot;: 12 }
-</code></pre>
-<p><strong>Ответ 201:</strong> новый билет с новым <code>token</code>. Прежний билет получает статус <code>replaced</code>, его QR-код не действует.</p>
-<ul>
-<li>Перенести можно действующий билет до отправления, даже если бронь на рейс уже закрыта. Посадки по билету быть не должно.</li>
-<li>Новый рейс должен принимать брони. Направление и число пассажиров не меняются.</li>
-<li>Оба рейса должны входить в участок сотрудника.</li>
-<li>Согласие пассажира система не спрашивает: сотрудник договаривается с ним до переноса.</li>
-<li>Если почты нет, показываем или печатаем новый билет сразу.</li>
-<li>В поле <code>issuer</code> нового билета записан сотрудник, который сделал перенос.</li>
-</ul>
-<table>
-<thead>
-<tr>
-<th>Код</th>
-<th>Текст</th>
-<th>Что делаем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>409</code></td>
-<td>«Этот билет уже нельзя перенести»</td>
-<td>обновляем билеты</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Недостаточно мест. Выберите другой рейс.»</td>
-<td>обновляем рейсы, прежний билет действует</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«При переносе направление не меняется», «Выберите другой рейс»</td>
-<td>показываем текст</td>
-</tr>
-</tbody></table>
-</article><article id="d9" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D0%BE%D1%82%D1%87%D1%91%D1%82%D0%BE%D0%B2%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «Отчёты» сотрудника</h1>
-<p>Пятая вкладка кабинета <code>/staff</code>. Сотрудник выбирает отчёт, видит таблицу и скачивает её в XLSX или CSV. Данные вкладка не меняет.</p>
-<h2>Какие методы нужны</h2>
-<p>Адреса начинаются с <code>/api/v1</code>.</p>
-<table>
-<thead>
-<tr>
-<th>Метод</th>
-<th>Для чего</th>
-<th>Готовность</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>GET /auth/session</code></td>
-<td>узнать, есть ли у сотрудника право на отчёты</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /staff/tickets</code></td>
-<td>«Бронирования», «Билеты сотрудников»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /staff/boarding-events</code></td>
-<td>«Посадка», «Неявки»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /staff/holds</code></td>
-<td>«Квоты»</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /staff/departures</code></td>
-<td>«Загрузка» и названия рейсов для посадок</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>POST /staff/exports</code></td>
-<td>записать скачивание в журнал</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>GET /directions</code>, <code>GET /transports</code></td>
-<td>фильтры</td>
-<td>работает</td>
-</tr>
-</tbody></table>
-<p>Отдельного метода для каждого отчёта нет: таблицы собираем на экране из тех же данных, что и на других вкладках.</p>
-<h2>Доступ</h2>
-<table>
-<thead>
-<tr>
-<th>Кто</th>
-<th>Доступ</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Гость</td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td>Клиент</td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td><strong>Сотрудник с правом <code>reports</code></strong></td>
-<td><strong>да, только рейсы своего участка</strong></td>
-</tr>
-<tr>
-<td>Сотрудник без права <code>reports</code></td>
-<td>вкладку не показываем, скачивание – <code>403</code></td>
-</tr>
-<tr>
-<td>Администратор</td>
-<td>да, все рейсы</td>
-</tr>
-</tbody></table>
-<ul>
-<li>Право <code>reports</code> («Отчёты») включает администратор в карточке сотрудника. По умолчанию оно включено.</li>
-<li>Берём его из <code>GET /auth/session</code>:</li>
-</ul>
-<pre><code class="language-json">{
-  &quot;email&quot;: &quot;staff@example.test&quot;,
-  &quot;portal&quot;: &quot;staff&quot;,
-  &quot;role&quot;: &quot;staff&quot;,
-  &quot;rights&quot;: [&quot;reports&quot;]
-}
-</code></pre>
-<ul>
-<li><strong>Право закрывает отчёты и скачивание, но не сами данные.</strong> Билеты и рейсы своего участка сотрудник видит и без него: они нужны ему на других вкладках.</li>
-<li><strong>Участок</strong> – направление, транспорт, точка посадки или конкретный рейс. Если он не задан, доступны все рейсы.</li>
-<li>Почта пассажиров и коллег скрыта и в таблице, и в файле: <code>d***@example.test</code>. Свой адрес сотрудник видит целиком.</li>
-</ul>
-<p><strong>Чего здесь нет для сотрудника:</strong> отчётов «Пользователи», «Изменения рейсов», «Уведомления» и «Аудит». Они есть только у администратора.</p>
-<p>Передаём заголовок <code>Authorization: Bearer &lt;token&gt;</code>.</p>
-<h2>Фильтры</h2>
-<p>Одинаковые для всех отчётов и те же, что в расписании: <code>from</code> и <code>to</code> обязательны, период до 32 дней, <code>directionId</code> и <code>transportId</code> при выборе «Все» не передаём.</p>
-<p><strong>Даты – это даты рейсов</strong>, а не продажи. Билет, купленный сегодня на 10 января, попадёт в отчёт за 10 января.</p>
-<p>Номера направлений и транспорта начинаются с <code>1</code>.</p>
-<h2>Шесть отчётов</h2>
-<p><code>Рейс</code> везде собираем одинаково: дата, время, направление, транспорт.</p>
-<table>
-<thead>
-<tr>
-<th>Отчёт</th>
-<th>Откуда</th>
-<th>Какие строки берём</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Бронирования</td>
-<td><code>/staff/tickets</code></td>
-<td>все билеты, в том числе отменённые</td>
-</tr>
-<tr>
-<td>Посадка</td>
-<td><code>/staff/boarding-events</code></td>
-<td><code>kind</code> = <code>boarded</code> и <code>undone</code></td>
-</tr>
-<tr>
-<td>Неявки</td>
-<td><code>/staff/boarding-events</code></td>
-<td><code>kind</code> = <code>no_show</code></td>
-</tr>
-<tr>
-<td>Квоты</td>
-<td><code>/staff/holds</code></td>
-<td>свои резервы</td>
-</tr>
-<tr>
-<td>Загрузка</td>
-<td><code>/staff/departures</code></td>
-<td>все рейсы, в том числе отменённые</td>
-</tr>
-<tr>
-<td>Билеты сотрудников</td>
-<td><code>/staff/tickets</code></td>
-<td>где <code>issuer</code> не <code>null</code></td>
-</tr>
-</tbody></table>
-<h3>Колонки</h3>
-<table>
-<thead>
-<tr>
-<th>Отчёт</th>
-<th>Колонки и поля</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Бронирования</td>
-<td>Билет <code>number</code> · Рейс <code>departure</code> · Мест <code>passengers</code> · Статус <code>status</code> · Почта <code>email</code> · Источник <code>source</code> · Оформлен <code>createdAt</code></td>
-</tr>
-<tr>
-<td>Посадка</td>
-<td>Билет <code>ticketNumber</code> · Рейс по <code>departureId</code> · Мест <code>passengers</code> · Сотрудник <code>employee</code> · Время <code>createdAt</code></td>
-</tr>
-<tr>
-<td>Неявки</td>
-<td>те же, что в «Посадке»</td>
-</tr>
-<tr>
-<td>Квоты</td>
-<td>Рейс <code>departure</code> · Сотрудник <code>employee</code> · Запрошено <code>requested</code> · Использовано <code>spent</code> · Статус <code>status</code></td>
-</tr>
-<tr>
-<td>Загрузка</td>
-<td>Рейс <code>departure</code> · Ёмкость <code>capacity</code> · Занято <code>soldSeats</code> · Резерв <code>heldSeats</code> · Свободно <code>freeSeats</code></td>
-</tr>
-<tr>
-<td>Билеты сотрудников</td>
-<td>Билет <code>number</code> · Рейс <code>departure</code> · Мест <code>passengers</code> · Сотрудник <code>issuer</code> · Статус <code>status</code></td>
-</tr>
-</tbody></table>
-<p>Подписи статусов – в контрактах билетов и резервов. Время переводим в московское.</p>
-<p>Ответы <code>/staff/tickets</code>, <code>/staff/holds</code> и <code>/staff/departures</code> описаны в контрактах своих вкладок. Ниже – то, чего там нет.</p>
-<h3>Строка «Итого»</h3>
-<p>Показываем над таблицей и последней строкой в файле.</p>
-<table>
-<thead>
-<tr>
-<th>Отчёт</th>
-<th>Что считаем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Бронирования, Билеты сотрудников</td>
-<td>места только в действующих билетах: без отменённых, заменённых и неявок</td>
-</tr>
-<tr>
-<td>Посадка</td>
-<td>сколько человек прошло, отменённые посадки вычитаем</td>
-</tr>
-<tr>
-<td>Неявки</td>
-<td>сколько человек не пришло</td>
-</tr>
-<tr>
-<td>Квоты</td>
-<td>сколько мест выдано из резервов</td>
-</tr>
-<tr>
-<td>Загрузка</td>
-<td>занятые места на рейсах, кроме отменённых</td>
-</tr>
-</tbody></table>
-<h2>1. Посадки и неявки</h2>
-<p><strong>Запрос:</strong> <code>GET /staff/boarding-events?from=2026-12-26&amp;to=2026-12-26&amp;directionId=1&amp;transportId=1</code></p>
-<p><strong>Ответ 200:</strong></p>
-<pre><code class="language-json">[
-  {
-    &quot;id&quot;: 12,
-    &quot;kind&quot;: &quot;boarded&quot;,
-    &quot;ticketNumber&quot;: &quot;5D171973-A727&quot;,
-    &quot;departureId&quot;: 7,
-    &quot;passengers&quot;: 2,
-    &quot;employee&quot;: &quot;staff@example.test&quot;,
-    &quot;createdAt&quot;: &quot;2026-12-26T05:41:00+00:00&quot;
-  }
-]
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Поле</th>
-<th>Что это</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>kind</code></td>
-<td><code>boarded</code> – посадка, <code>no_show</code> – неявка, <code>undone</code> – администратор отменил посадку</td>
-</tr>
-<tr>
-<td><code>passengers</code></td>
-<td>сколько человек прошло или не пришло в этот раз; для <code>undone</code> показываем с минусом</td>
-</tr>
-<tr>
-<td><code>employee</code></td>
-<td>кто отметил</td>
-</tr>
-<tr>
-<td><code>departureId</code></td>
-<td>номер рейса; название берём из <code>/staff/departures</code> за тот же период</td>
-</tr>
-</tbody></table>
-<p>Одна строка – одно действие, а не один билет. Если группа из трёх человек прошла в два приёма, будет две строки. Новые идут первыми.</p>
-<h2>2. Скачать отчёт</h2>
-<p>Файл собираем в браузере из таблицы на экране. Перед этим сообщаем серверу, чтобы скачивание попало в журнал администратора.</p>
-<p><strong>Запрос:</strong> <code>POST /staff/exports</code></p>
-<pre><code class="language-json">{ &quot;report&quot;: &quot;bookings&quot;, &quot;format&quot;: &quot;xlsx&quot; }
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Поле</th>
-<th>Значения</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>report</code></td>
-<td><code>bookings</code>, <code>boardings</code>, <code>no_shows</code>, <code>holds</code>, <code>load</code>, <code>staff_tickets</code></td>
-</tr>
-<tr>
-<td><code>format</code></td>
-<td><code>xlsx</code>, <code>csv</code></td>
-</tr>
-</tbody></table>
-<p><strong>Ответ 204:</strong> запись сделана, собираем файл. При любой ошибке файл не создаём.</p>
-<table>
-<thead>
-<tr>
-<th><code>report</code></th>
-<th>Отчёт</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>bookings</code></td>
-<td>Бронирования</td>
-</tr>
-<tr>
-<td><code>boardings</code></td>
-<td>Посадка</td>
-</tr>
-<tr>
-<td><code>no_shows</code></td>
-<td>Неявки</td>
-</tr>
-<tr>
-<td><code>holds</code></td>
-<td>Квоты</td>
-</tr>
-<tr>
-<td><code>load</code></td>
-<td>Загрузка</td>
-</tr>
-<tr>
-<td><code>staff_tickets</code></td>
-<td>Билеты сотрудников</td>
-</tr>
-</tbody></table>
-<p>Действие <code>export</code> в старом API делает ту же запись в том же журнале.</p>
-<h3>Правила для файла</h3>
-<ul>
-<li>Имя – название отчёта и период: <code>Бронирования 26.12.2026.xlsx</code>. Первая строка – заголовки колонок.</li>
-<li>CSV: разделитель <code>;</code>, кодировка UTF-8 с BOM, иначе Excel испортит русские буквы.</li>
-<li>В CSV к значению, которое начинается с <code>=</code>, <code>+</code>, <code>-</code> или <code>@</code>, добавляем в начало апостроф. Иначе Excel примет его за формулу, и через такую ячейку можно навредить.</li>
-<li>В файл попадает то же, что в таблице, и строка «Итого».</li>
-</ul>
-<h2>Как рисуем</h2>
-<ol>
-<li>При открытии проверяем право <code>reports</code>. Его нет – пункт «Отчёты» в меню не показываем.</li>
-<li>Загружаем только данные выбранного отчёта. Для «Посадки» и «Неявок» нужны события и рейсы.</li>
-<li>При смене отчёта или фильтра обновляем таблицу. Ответ на старый фильтр отбрасываем.</li>
-<li>Над таблицей пишем число строк: «Выбранный период · 2 записи. Посадка подтверждает использование билета, личность пассажира не устанавливается.»</li>
-<li>Пока файл готовится, кнопки блокируем. Не получилось – «Не удалось создать файл».</li>
-<li>Данных нет – «По выбранным условиям записей нет.»</li>
-</ol>
-<h2>Ошибки</h2>
-<pre><code class="language-json">{ &quot;error&quot;: &quot;Нет доступа&quot;, &quot;violations&quot;: {} }
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Код</th>
-<th>Когда</th>
-<th>Что делаем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>401</code></td>
-<td>вход закончился</td>
-<td>открываем страницу входа</td>
-</tr>
-<tr>
-<td><code>403</code></td>
-<td>нет права <code>reports</code> на скачивание</td>
-<td>«Нет доступа»</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>период больше 32 дней или даты перепутаны</td>
-<td>текст из <code>error</code></td>
-</tr>
-<tr>
-<td><code>422</code></td>
-<td>неверная дата, отчёт или формат</td>
-<td>поля из <code>violations</code></td>
-</tr>
-</tbody></table>
-</article><article id="d10" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20QR-%D0%BA%D0%BE%D0%BD%D1%82%D1%80%D0%BE%D0%BB%D1%8F%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D0%BA%D0%B0.pdf">Открыть PDF</a><h1>Контракт API: вкладка «QR-контроль» сотрудника</h1>
-<p>Шестая вкладка кабинета <code>/staff</code>. Сотрудник сканирует QR-код билета, видит поездку и подтверждает посадку: всей группы сразу или по частям. Тот же контроль посадки есть в EasyAdmin.</p>
-<h2>Какие методы нужны</h2>
-<p>Адреса начинаются с <code>/api/v1</code>.</p>
-<table>
-<thead>
-<tr>
-<th>Метод</th>
-<th>Для чего</th>
-<th>Готовность</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>POST /staff/tickets/check</code></td>
-<td>проверить билет, ничего не меняет</td>
-<td>работает</td>
-</tr>
-<tr>
-<td><code>POST /staff/tickets/board</code></td>
-<td>кнопка «Подтвердить посадку»</td>
-<td>работает</td>
-</tr>
-</tbody></table>
-<p>Отменить ошибочную посадку может только администратор в своей панели, в API такого метода нет.</p>
-<h2>Доступ</h2>
-<table>
-<thead>
-<tr>
-<th>Кто</th>
-<th>Проверить</th>
-<th>Подтвердить посадку</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Гость</td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td>Клиент</td>
-<td>нет, <code>401</code></td>
-<td>нет, <code>401</code></td>
-</tr>
-<tr>
-<td><strong>Сотрудник</strong></td>
-<td><strong>билеты своего участка</strong></td>
-<td><strong>билеты своего участка</strong></td>
-</tr>
-<tr>
-<td>Администратор</td>
-<td>все билеты</td>
-<td>все билеты</td>
-</tr>
-</tbody></table>
-<ul>
-<li><strong>Участок</strong> – направление, транспорт, точка посадки или конкретный рейс. Если он не задан, доступны все рейсы.</li>
-<li>Для билета чужого участка ответ тот же, что для несуществующего: «Билет не найден».</li>
-<li>Пассажир отметить себя сам не может, даже зная код.</li>
-<li>Почта пассажира скрыта: <code>p***@example.test</code>.</li>
-</ul>
-<p>Передаём заголовок <code>Authorization: Bearer &lt;token&gt;</code>.</p>
-<p>Фильтров на этой вкладке нет: билет ищем только по коду.</p>
-<h2>Что в QR-коде</h2>
-<p>В коде одна строка – <code>token</code> билета, 36 знаков: <code>3f0c9a52-7d1e-4b86-a0f4-92c7be615d08</code>. Ни почты, ни маршрута в нём нет.</p>
-<p><strong><code>token</code> и номер билета – разные вещи.</strong> По номеру <code>5D171973-A727</code> проверить билет нельзя: номер видят многие, а код есть только у пассажира. Для ручного ввода пассажир открывает в билете «Код для ручной проверки».</p>
-<p>Код не записываем в адрес страницы и в логи: с ним можно пройти на посадку.</p>
-<h2>Порядок работы</h2>
-<ol>
-<li>Нажимаем «Проверить билет», открывается окно «Контроль посадки».</li>
-<li>Сканируем QR-код камерой или вводим код вручную.</li>
-<li>Отправляем <code>check</code>, показываем билет и остаток.</li>
-<li>Выбираем, сколько человек проходит. Сразу предлагаем всех оставшихся.</li>
-<li>Нажимаем «Подтвердить посадку», отправляем <code>board</code>.</li>
-<li>Показываем новый остаток и «Посадка подтверждена».</li>
-<li>Нажимаем «Следующий билет»: экран очищается, камера включается снова.</li>
-</ol>
-<p>Само сканирование посадку <strong>не</strong> отмечает. Её подтверждает только кнопка.</p>
-<h2>1. Проверить билет</h2>
-<p><strong>Запрос:</strong> <code>POST /staff/tickets/check</code></p>
-<pre><code class="language-json">{ &quot;token&quot;: &quot;3f0c9a52-7d1e-4b86-a0f4-92c7be615d08&quot; }
-</code></pre>
-<p>Используем <code>POST</code>, чтобы код не попал в адрес и в логи сервера.</p>
-<p><strong>Ответ 200:</strong></p>
-<pre><code class="language-json">{
-  &quot;number&quot;: &quot;5D171973-A727&quot;,
-  &quot;token&quot;: &quot;3f0c9a52-7d1e-4b86-a0f4-92c7be615d08&quot;,
-  &quot;email&quot;: &quot;p***@example.test&quot;,
-  &quot;departure&quot;: {
-    &quot;id&quot;: 7,
-    &quot;date&quot;: &quot;2026-12-26&quot;,
-    &quot;time&quot;: &quot;09:00&quot;,
-    &quot;departsAt&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
-    &quot;direction&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Керчь — Тамань&quot; },
-    &quot;transport&quot;: { &quot;id&quot;: 1, &quot;name&quot;: &quot;Паром&quot; },
-    &quot;status&quot;: &quot;published&quot;
-  },
-  &quot;passengers&quot;: 3,
-  &quot;seats&quot;: [2, 3, 4],
-  &quot;boarded&quot;: 0,
-  &quot;absent&quot;: 0,
-  &quot;status&quot;: &quot;valid&quot;,
-  &quot;source&quot;: &quot;Касса&quot;,
-  &quot;issuer&quot;: &quot;staff@example.test&quot;,
-  &quot;offer&quot;: null,
-  &quot;canCancel&quot;: false,
-  &quot;changeUntil&quot;: &quot;2026-12-26T06:00:00+00:00&quot;,
-  &quot;canMarkAbsence&quot;: false,
-  &quot;boardingDay&quot;: true,
-  &quot;createdAt&quot;: &quot;2026-12-25T10:52:00+00:00&quot;
-}
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>На экране</th>
-<th>Поля</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Маршрут</td>
-<td><code>departure.direction.name</code>, <code>departure.transport.name</code></td>
-</tr>
-<tr>
-<td>Дата и время</td>
-<td><code>departure.date</code>, <code>departure.time</code></td>
-</tr>
-<tr>
-<td>Статус и номер</td>
-<td><code>status</code>, <code>number</code></td>
-</tr>
-<tr>
-<td>Пассажиров, места</td>
-<td><code>passengers</code>, <code>seats</code></td>
-</tr>
-<tr>
-<td>Осталось мест</td>
-<td><code>passengers</code> − <code>boarded</code></td>
-</tr>
-<tr>
-<td>Можно ли сажать сегодня</td>
-<td><code>boardingDay</code></td>
-</tr>
-</tbody></table>
-<p><strong>Посадка только в день рейса.</strong> <code>boardingDay</code> = <code>true</code>, если рейс сегодня по Москве или до отправления (после отправления) не больше трёх часов. Три часа нужны для рейсов около полуночи и задержек.</p>
-<p>Если <code>boardingDay</code> = <code>false</code>, показываем красный блок «Рейс не сегодня: 28.12.2026 в 09:00». Счётчика и кнопки посадки нет, перенести билет можно.</p>
-<p><strong>Дату, время и маршрут показываем крупно.</strong> Сервер проверяет день, а тот ли это рейс из сегодняшних, видит сотрудник.</p>
-<table>
-<thead>
-<tr>
-<th><code>status</code></th>
-<th>Подпись</th>
-<th>Что показываем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>valid</code></td>
-<td>Действителен</td>
-<td>счётчик и кнопку посадки, если <code>boardingDay</code> = <code>true</code></td>
-</tr>
-<tr>
-<td><code>partly_used</code></td>
-<td>Частично погашен</td>
-<td>счётчик и кнопку, остаток меньше группы</td>
-</tr>
-<tr>
-<td><code>used</code></td>
-<td>Погашен</td>
-<td>«Осталось мест – 0», кнопки нет</td>
-</tr>
-</tbody></table>
-<p>Отменённый, заменённый и отмеченный как неявка билет вернёт ошибку <code>409</code>.</p>
-<h2>2. Подтвердить посадку</h2>
-<p><strong>Запрос:</strong> <code>POST /staff/tickets/board</code></p>
-<pre><code class="language-json">{
-  &quot;token&quot;: &quot;3f0c9a52-7d1e-4b86-a0f4-92c7be615d08&quot;,
-  &quot;passengers&quot;: 2,
-  &quot;seenBoarded&quot;: 0
-}
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Поле</th>
-<th>Правила</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>token</code></td>
-<td>тот же код, что проверили</td>
-</tr>
-<tr>
-<td><code>passengers</code></td>
-<td>сколько человек проходит сейчас, от 1 до остатка</td>
-</tr>
-<tr>
-<td><code>seenBoarded</code></td>
-<td><code>boarded</code> из последнего ответа</td>
-</tr>
-</tbody></table>
-<p><strong>Ответ 200:</strong> тот же билет с новыми числами: <code>boarded</code> = 2, <code>status</code> = <code>partly_used</code>. Когда прошли все, <code>status</code> = <code>used</code>.</p>
-<h3>Защита от двойного прохода</h3>
-<p><code>seenBoarded</code> говорит серверу, что мы видели на экране. Если тот же билет уже отметили на другом устройстве, числа не совпадут, и сервер откажет: «Остаток изменился. Проверьте билет снова.»</p>
-<p>Поэтому <code>Idempotency-Key</code> здесь не нужен. Если связь оборвалась и ответа нет, посадку не повторяем, а снова проверяем билет и смотрим на <code>boarded</code>.</p>
-<p><strong>Отменить посадку сотрудник не может.</strong> Если ошиблись, администратор открывает билет и нажимает «Отменить посадку»: билет снова действует. Каждая отметка и каждая отмена попадает в отчёт «Посадка»: кто, когда, сколько человек.</p>
-<h2>Как рисуем</h2>
-<ol>
-<li>Камеру включаем по кнопке «Сканировать QR-код», берём основную, а не фронтальную.</li>
-<li>Код распознан – камеру выключаем и сразу отправляем <code>check</code>.</li>
-<li>Окно закрыли – камеру тоже выключаем.</li>
-<li>Результат показываем крупно: зелёный блок – можно, красный – нельзя. Вместе с ним звук и вибрация, если телефон их поддерживает.</li>
-<li>Камера недоступна – «Камера недоступна. Введите код вручную.»</li>
-<li>Начали вводить другой код – прежний билет убираем с экрана.</li>
-<li>Пока ждём ответ, кнопку посадки блокируем.</li>
-<li>На <code>board</code> пришла ошибка – убираем билет с экрана и просим проверить заново.</li>
-</ol>
-<p>Камера в браузере работает только по HTTPS. Без интернета проверить билет нельзя: ответ даёт сервер.</p>
-<h2>Ошибки</h2>
-<pre><code class="language-json">{ &quot;error&quot;: &quot;Билет отменён&quot;, &quot;violations&quot;: {} }
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Код</th>
-<th>Текст или причина</th>
-<th>Что делаем</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>401</code></td>
-<td>вход закончился</td>
-<td>открываем страницу входа</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Билет не найден»: такого кода нет или билет с чужого участка</td>
-<td>показываем текст, не сажаем</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Билет отменён»</td>
-<td>то же</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Билет заменён, у пассажира есть новый»</td>
-<td>просим открыть новый билет</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Отмечена неявка, места освобождены»</td>
-<td>показываем текст, не сажаем</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Рейс не сегодня: 28.12.2026 в 09:00. Посадку отметить нельзя.»</td>
-<td>показываем текст, не сажаем</td>
-</tr>
-<tr>
-<td><code>409</code></td>
-<td>«Остаток изменился. Проверьте билет снова.»</td>
-<td>проверяем билет заново</td>
-</tr>
-<tr>
-<td><code>422</code></td>
-<td>пустой или слишком длинный код, неверное число</td>
-<td>поля из <code>violations</code></td>
-</tr>
-</tbody></table>
-<h2>Что проверить</h2>
-<p>Сканирование с настоящего телефона: на компьютере камеру, звук и вибрацию полностью не проверить.</p>
 </article><article id="d11" hidden><a class="pdf" href="%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B0%D0%BA%D1%82%20API%20%D0%B1%D1%80%D0%BE%D0%BD%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F.pdf">Открыть PDF</a><h1>Контракт API: бронирование, билет и QR-код</h1>
 <p>Как место превращается в билет, что получает клиент и как сотрудник проверяет QR-код на посадке. Описано то, что уже работает.</p>
 <h2>Кратко для frontend</h2>
@@ -3782,18 +1683,18 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <th></th>
 <th>Клиент на сайте</th>
-<th>Сотрудник в кассе</th>
+<th>Администратор в панели</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>Запрос</td>
 <td><code>POST /api/v1/tickets</code></td>
-<td><code>POST /api/v1/staff/tickets</code></td>
+<td>в панели <code>/admin</code>, REST API нет</td>
 </tr>
 <tr>
 <td>Вход</td>
 <td>код из письма</td>
-<td>почта и пароль</td>
+<td>почта, пароль и код из письма</td>
 </tr>
 <tr>
 <td>Почта</td>
@@ -3803,7 +1704,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td>Согласия</td>
 <td>принимает при первом входе</td>
-<td>сотрудник отмечает согласие пассажира</td>
+<td>администратор отмечает согласие пассажира</td>
 </tr>
 <tr>
 <td>Источник в билете</td>
@@ -3867,7 +1768,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tbody><tr>
 <td>Проверка от ботов</td>
 <td><code>POST /api/v1/captcha</code></td>
-<td><code>{ &quot;purpose&quot;: &quot;code&quot; }</code></td>
+<td><code>без полей</code></td>
 </tr>
 <tr>
 <td>Код на почту</td>
@@ -4148,38 +2049,16 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </ul>
 <p><strong>Почему не подписанный код с данными внутри.</strong> Он позволил бы проверять билет без интернета, но не увидел бы отмену, перенос и повторный проход. Сейчас каждую проверку делает сервер по актуальным данным, поэтому сотруднику нужна связь.</p>
 <h2>5. Проверка на посадке</h2>
-<p>Доступна сотруднику на своём участке.</p>
+<p>Доступна сотруднику на своём участке: <code>/staff/easyadmin</code>, раздел «QR-контроль». Отдельного API для неё нет.</p>
 <ol>
-<li>Камера читает код и отправляет <code>POST /api/v1/staff/tickets/check</code> с полем <code>token</code>. В ответе билет: рейс, статус, сколько прошло.</li>
+<li>Камера читает код, страница показывает билет: рейс, статус, сколько прошло.</li>
 <li>Сотрудник сверяет рейс и число людей.</li>
-<li><code>POST /api/v1/staff/tickets/board</code>:</li>
+<li>Сотрудник подтверждает, сколько человек прошло. Если код одновременно отсканировали двое, второй получит отказ, и лишние люди не пройдут.</li>
 </ol>
-<pre><code class="language-json">{ &quot;token&quot;: &quot;3f0c9a52-6b1e-4c57-9d0e-8a2f41c7be10&quot;, &quot;passengers&quot;: 2, &quot;seenBoarded&quot;: 0 }
-</code></pre>
-<p><code>seenBoarded</code> – сколько уже прошло по данным на экране. Если код одновременно отсканировали двое, второй получит <code>409</code>, и лишние люди не пройдут.</p>
-<p>Группа может проходить частями: билет станет <code>partly_used</code>, а когда пройдут все – <code>used</code>. Ошибочную посадку отменяет администратор. Неявку отмечает <code>POST /api/v1/staff/tickets/{number}/absence</code>, места при этом освобождаются.</p>
-<h3>Билет оформляет сотрудник</h3>
-<p><strong>Запрос:</strong> <code>POST /api/v1/staff/tickets</code>, заголовок <code>Idempotency-Key</code>.</p>
-<pre><code class="language-json">{ &quot;departureId&quot;: 7, &quot;passengers&quot;: 2, &quot;email&quot;: &quot;name@example.test&quot;, &quot;consent&quot;: true, &quot;source&quot;: &quot;Касса&quot; }
-</code></pre>
-<p>Почту можно не передавать: тогда показываем QR-код на экране или печатаем билет. Если почта указана, <code>consent</code> обязательно <code>true</code>: пассажир согласен на её обработку.</p>
-<table>
-<thead>
-<tr>
-<th>Откуда места</th>
-<th>Что передаём</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Обычные свободные места: пассажир подошёл к кассе</td>
-<td><code>holdId</code> не передаём</td>
-</tr>
-<tr>
-<td>Резерв, который сотрудник сделал заранее</td>
-<td><code>holdId</code> – номер этого резерва</td>
-</tr>
-</tbody></table>
-<p>Использовать можно только свой действующий резерв на тот же рейс, и мест в нём должно хватать. В ответе – такой же билет, как при брони на сайте.</p>
+<p>Группа может проходить частями: билет станет <code>partly_used</code>, а когда пройдут все – <code>used</code>. Ошибочную посадку отменяет администратор. Неявку сотрудник отмечает в карточке билета, места при этом освобождаются.</p>
+<h3>Билет оформляет администратор</h3>
+<p>Делает это в панели <code>/admin</code>. Почту можно не указывать: тогда показываем QR-код на экране или печатаем билет. Если почта указана, нужно отметить согласие пассажира на её обработку.</p>
+<p>Места берутся из свободных или из своего действующего резерва на тот же рейс. Билет получается такой же, как при брони на сайте.</p>
 <h2>6. Уведомления клиенту</h2>
 <p>Все уведомления – письма. SMS, мессенджеров и push нет. <strong>Сейчас письма уходят в тестовый ящик</strong> и до клиентов не доходят.</p>
 <table>
@@ -4257,8 +2136,8 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <li>Код и пароль нельзя подобрать: число ошибок ограничено.</li>
 <li>На одну почту не больше 2 действующих билетов на рейс и 8 на день поездки, в билете не больше 8 человек.</li>
 <li>На сайте с одной почты не больше 8 бронирований за сегодня по Москве, на любые даты. Отменённые тоже считаются, перенесённый билет считается один раз. Числа меняет администратор в лимитах.</li>
-<li>Пассажир за сутки может перенести билеты не больше 5 раз и отправить не больше 3 копий, иначе <code>409</code>. Счёт идёт по почте. Сотрудника эти пределы не касаются. Числа заданы в <code>config/packages/rate_limiter.yaml</code>.</li>
-<li>Чужой билет по номеру не открыть. В списках сотрудника <code>token</code> не передаётся.</li>
+<li>Пассажир за сутки может перенести билеты не больше 5 раз и отправить не больше 3 копий, иначе <code>409</code>. Счёт идёт по почте. Сотрудника эти пределы не касаются. Числа меняет администратор в EasyAdmin, раздел «Лимиты».</li>
+<li>Чужой билет по номеру не открыть.</li>
 <li>По использованному билету второй раз не пройти.</li>
 <li>Источник билета ставит сервер, а не браузер.</li>
 <li>Почту из билета удаляем через год после рейса. Места и номер остаются для отчётов.</li>
@@ -4813,7 +2692,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <ul>
 <li><strong>Основа:</strong> PHP 8.4, Symfony 8.2, PostgreSQL 16, Doctrine.</li>
 <li><strong>Главное правило:</strong> бизнес-логика лежит в <code>src/Service</code>. Контроллеры принимают запрос и отдают ответ, решений о местах и билетах не принимают.</li>
-<li><strong>API:</strong> сайт и кабинет сотрудника работают через <code>/api/v1</code>.</li>
+<li><strong>API:</strong> сайт работает через <code>/api/v1</code>. Сотрудник работает в EasyAdmin, он вызывает сервисы напрямую.</li>
 <li><strong>Фоновые задачи и письма</strong> выполняет отдельный процесс, очередь хранится в той же базе.</li>
 </ul>
 <h2>Корень проекта</h2>
@@ -4916,7 +2795,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </thead>
 <tbody><tr>
 <td><code>SiteController</code></td>
-<td>отдаёт страницу сайта, кабинета и панели, а также документы в PDF</td>
+<td>отдаёт страницу сайта и панели <code>/admin</code>, а также документы в PDF</td>
 </tr>
 <tr>
 <td><code>Admin/</code></td>
@@ -4928,7 +2807,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 </tbody></table>
 <p>Билеты, резервы, сотрудники и тексты сайта в EasyAdmin проходят через сервисы. Рейсы, транспорт, направления и лимиты он сохраняет прямо в таблицы.</p>
-<h3>Rest: API для сайта и кабинета</h3>
+<h3>Rest: API для сайта</h3>
 <table>
 <thead>
 <tr>
@@ -4947,10 +2826,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><code>Controller/PassengerController</code></td>
 <td>билеты пассажира: бронь, список, перенос, отмена, повторная отправка</td>
-</tr>
-<tr>
-<td><code>Controller/StaffController</code></td>
-<td>кабинет: рейсы, билеты, посадка, неявка, резервы, отчёты</td>
 </tr>
 <tr>
 <td><code>Input/</code></td>
@@ -5048,6 +2923,10 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>ставит письма в очередь</td>
 </tr>
 <tr>
+<td><code>EmailLimits</code></td>
+<td>пределы на одну почту: коды, переносы и копии билета. Числа берёт из настроек</td>
+</tr>
+<tr>
 <td><code>Administration</code></td>
 <td>лимиты, сотрудники, настройки</td>
 </tr>
@@ -5133,7 +3012,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>Служебные</td>
-<td><code>Settings</code>, <code>AuditLog</code>, <code>ProcessedOperation</code>, <code>ServiceDay</code></td>
+<td><code>Settings</code>, <code>AuditLog</code>, <code>ErrorLog</code>, <code>ProcessedOperation</code>, <code>ServiceDay</code></td>
 </tr>
 </tbody></table>
 <ul>
@@ -5263,10 +3142,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td>кто и куда может заходить: входы, роли, закрытые адреса</td>
 </tr>
 <tr>
-<td><code>rate_limiter.yaml</code></td>
-<td>пределы на почту: 5 кодов в час, 3 копии билета и 5 переносов за сутки</td>
-</tr>
-<tr>
 <td><code>doctrine.yaml</code></td>
 <td>подключение к базе и таблицы</td>
 </tr>
@@ -5304,7 +3179,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td><code>monolog.yaml</code></td>
-<td>журналы ошибок</td>
+<td>журналы ошибок. Запись в базу делает <code>src/Logger/DatabaseHandler.php</code>, секреты скрывает <code>Redactor.php</code></td>
 </tr>
 <tr>
 <td><code>asset.yaml</code></td>
@@ -5405,12 +3280,12 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>config/packages/security.yaml</code></td>
 </tr>
 <tr>
-<td>Пределы на письма и переносы</td>
-<td><code>config/packages/rate_limiter.yaml</code></td>
+<td>Числа всех лимитов</td>
+<td>EasyAdmin, «Лимиты»</td>
 </tr>
 <tr>
-<td>Пределы на брони и места</td>
-<td>панель администратора, «Лимиты»</td>
+<td>Как считаем письма и переносы</td>
+<td><code>src/Service/EmailLimits.php</code></td>
 </tr>
 <tr>
 <td>Текст и вид писем</td>
@@ -5429,5 +3304,254 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <td><code>src/Service/Maintenance.php</code></td>
 </tr>
 </tbody></table>
+</article><article id="d16" hidden><a class="pdf" href="%D0%A1%D1%82%D1%80%D1%83%D0%BA%D1%82%D1%83%D1%80%D0%B0%20%D1%84%D1%80%D0%BE%D0%BD%D1%82%D0%B5%D0%BD%D0%B4%D0%B0.pdf">Открыть PDF</a><h1>Структура фронтенда</h1>
+<p>Как устроен фронт проекта «Пролив»: адреса, папки, запросы к серверу и что в нём изменилось.</p>
+<h2>Коротко</h2>
+<ul>
+<li>React 19, сборка esbuild. Код лежит в папке <code>assets/</code> основного проекта.</li>
+<li><strong>Одно приложение</strong> для сайта и панели администратора.</li>
+<li>Сайт работает через REST API <code>/api/v1</code>.</li>
+<li>Redux и сторонней библиотеки для роутинга нет: хватает возможностей React и браузера.</li>
+<li>Правила проверяет сервер, фронт только заранее показывает, что доступно.</li>
+</ul>
+<h2>Адреса</h2>
+<p>Symfony отдаёт для всех адресов одну страницу. По началу адреса приложение решает, что показать.</p>
+<table>
+<thead>
+<tr>
+<th>Адрес</th>
+<th>Кто работает</th>
+<th>Что видит</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/</code></td>
+<td>пассажир</td>
+<td>сайт и форма брони</td>
+</tr>
+<tr>
+<td><code>/login</code></td>
+<td>пассажир</td>
+<td>вход по коду из письма</td>
+</tr>
+<tr>
+<td><code>/tickets</code></td>
+<td>пассажир</td>
+<td>свои билеты</td>
+</tr>
+<tr>
+<td><code>/tickets/{номер}</code></td>
+<td>пассажир</td>
+<td>билет с QR-кодом</td>
+</tr>
+<tr>
+<td><code>/tickets/{номер}/move</code></td>
+<td>пассажир</td>
+<td>перенос на другой рейс</td>
+</tr>
+<tr>
+<td><code>/tickets/{номер}/cancel</code></td>
+<td>пассажир</td>
+<td>отмена брони</td>
+</tr>
+<tr>
+<td><code>/admin</code></td>
+<td>администратор</td>
+<td>рейсы, билеты, транспорт, лимиты, люди, тексты сайта</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Окно сайта меняет адрес, «Назад» закрывает окно, а не уводит с сайта.</li>
+<li>Прямая ссылка открывает нужное окно. Если нужен вход, сначала откроется он.</li>
+<li>Старые ссылки из писем <code>/?cabinet=1</code> открывают «Мои билеты».</li>
+<li>У разделов внутри <code>/admin</code> своих адресов пока нет.</li>
+</ul>
+<p>Код роутинга: <code>assets/lib/address.js</code>.</p>
+<h2>Папки и файлы</h2>
+<pre><code>assets/
+  client.jsx      запуск: по адресу выбирает сайт или /admin
+  Portal.jsx      главный файл: какое окно открыто и что за ним следует
+  site/           страница сайта: шапка, форма брони, информация, контакты
+  dialogs/        окна: вход, код, мои билеты, билет, перенос, отмена, контроль посадки
+  cabinet/        разделы панели: обзор, расписание, резервы, билеты, отчёты
+  Desk.jsx        меню и фильтры панели, разделы администратора
+  SiteEditor.jsx  правка текстов сайта
+  ui/             общие элементы: поля, кнопки, дата, время, счётчик, QR-код, камера
+  lib/            общая логика: вход, загрузка рейсов, адреса страниц, форматы дат
+  api/            запросы к серверу: rest.js для сайта, admin.js для /admin
+  globals.css     стили сайта
+  desk.css        стили панели
+public/build/     собранная версия для браузера, руками не правим
+</code></pre>
+<h2>Кто за что отвечает</h2>
+<table>
+<thead>
+<tr>
+<th>Слой</th>
+<th>Что делает</th>
+<th>Чего не делает</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Окна и страницы: <code>site</code>, <code>dialogs</code>, <code>cabinet</code></td>
+<td>показывают данные и сообщают о нажатиях</td>
+<td>не обращаются к серверу напрямую, только через общую функцию; исключение: тексты сайта</td>
+</tr>
+<tr>
+<td>Главный файл: <code>Portal.jsx</code></td>
+<td>открывает нужное окно, передаёт ему данные</td>
+<td>не рисует содержимое окон</td>
+</tr>
+<tr>
+<td>Логика: <code>lib</code></td>
+<td>вход, загрузка рейсов, адреса страниц</td>
+<td>ничего не рисует</td>
+</tr>
+<tr>
+<td>Запросы: <code>api</code></td>
+<td>обращаются к серверу, приводят ответ к одному виду</td>
+<td>не решают, что показать</td>
+</tr>
+</tbody></table>
+<p>Правила проверяет сервер: места, пределы, права. Фронт только заранее показывает, что доступно.</p>
+<h2>Как проходит бронь</h2>
+<ol>
+<li>Страница загружает направления, транспорт и рейсы на выбранную дату.</li>
+<li>Пассажир выбирает рейс и число людей, вводит почту, отмечает согласия и проходит капчу.</li>
+<li>Сервер отправляет код, открывается окно ввода кода.</li>
+<li>После верного кода фронт сам отправляет бронь и показывает билет с QR-кодом.</li>
+<li>Если связь оборвалась, повтор уходит с тем же ключом, и второй билет не появляется.</li>
+</ol>
+<h2>Вход и связь с сервером</h2>
+<ul>
+<li>Сайт обращается к <code>/api/v1</code>. После входа браузер хранит токен один час и прикладывает его к запросам.</li>
+<li>Панель <code>/admin</code> обращается к своему адресу <code>/admin/trip-api</code>, вход хранится в защищённой куке.</li>
+<li>Если пропал интернет, пассажир видит сохранённую копию своих билетов с пометкой, что статус не проверен.</li>
+</ul>
+<h2>Сборка и загрузка</h2>
+<ul>
+<li>Правим файлы в <code>assets/</code> и запускаем <code>npm run build</code>. Во время работы удобнее <code>npm run watch</code>.</li>
+<li>Собранные файлы хранятся в git вместе с кодом, поэтому Node.js на сервере не нужен.</li>
+<li>Код панели, чтение QR-кода и выгрузка в Excel не входят в первую загрузку сайта. Браузер скачивает их, только когда они нужны.</li>
+</ul>
+<h2>Что изменилось</h2>
+<p>Сравниваем первую версию проекта в git от 25 декабря 2026 года (<code>ec6dc9a</code>) с текущей.</p>
+<h3>Для пассажира</h3>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Было</th>
+<th>Стало</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Перенос билета</td>
+<td>можно было только принять предложение администратора</td>
+<td><strong>сам выбирает дату, транспорт и время</strong>, видит «Сейчас» и «Станет» до подтверждения</td>
+</tr>
+<tr>
+<td>Отмена брони</td>
+<td>короткий вопрос браузера «Отменить бронь?»</td>
+<td><strong>отдельное окно</strong>: рейс, места, последствия и срок. Там же можно перенести билет вместо отмены</td>
+</tr>
+<tr>
+<td>Адреса страниц</td>
+<td>у окон не было адресов, «Назад» уводила с сайта</td>
+<td><strong><code>/login</code>, <code>/tickets</code>, <code>/tickets/{номер}</code></strong>, перенос и отмена. «Назад» и «Вперёд» работают, старые ссылки из писем тоже</td>
+</tr>
+<tr>
+<td>Место прибытия</td>
+<td>видно только в готовом билете</td>
+<td><strong>видно под формой до брони</strong></td>
+</tr>
+<tr>
+<td>Выбор транспорта</td>
+<td>показывались все виды, даже если по направлению они не ходят</td>
+<td><strong>только те, у которых есть точка посадки</strong></td>
+</tr>
+<tr>
+<td>Ошибка загрузки рейсов</td>
+<td>на экране оставалось «Загрузка рейсов…»</td>
+<td><strong>кнопка «Повторить»</strong></td>
+</tr>
+</tbody></table>
+<h3>Для администратора</h3>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Было</th>
+<th>Стало</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Лимиты</td>
+<td>только «Броней на почту в день»</td>
+<td><strong>отдельно билеты на рейс и билеты в день</strong></td>
+</tr>
+<tr>
+<td>Аннулирование билета</td>
+<td>короткий вопрос браузера</td>
+<td><strong>окно с рейсом и последствиями</strong></td>
+</tr>
+</tbody></table>
+<h3>В коде</h3>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Было</th>
+<th>Стало</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Главный файл сайта <code>Portal.jsx</code></td>
+<td>1353 строки: сайт, окна, вход и загрузка вместе</td>
+<td><strong>442 строк</strong>: только окна и переходы между ними</td>
+</tr>
+<tr>
+<td>Файл панели <code>Desk.jsx</code></td>
+<td>1791 строка</td>
+<td><strong>1023 строки</strong>, часть разделов вынесена в отдельные файлы</td>
+</tr>
+<tr>
+<td>Общие элементы</td>
+<td>поля, кнопки и QR-код повторялись в разных файлах</td>
+<td><strong>один вариант в <code>assets/ui</code></strong> для всех страниц</td>
+</tr>
+<tr>
+<td>Окна билета, переноса и отмены</td>
+<td>были частью большого файла <code>Portal.jsx</code></td>
+<td><strong>отдельные файлы</strong> в <code>assets/dialogs</code></td>
+</tr>
+<tr>
+<td>Направления и виды транспорта</td>
+<td>записаны в коде: 2 направления и 3 вида</td>
+<td><strong>приходят из базы</strong>, новое направление не требует правки фронта</td>
+</tr>
+<tr>
+<td>Запросы к серверу</td>
+<td>сайт и панель работали через внутренний API без описания</td>
+<td><strong>сайт через <code>/api/v1</code></strong>, описанный в документации. Панель <code>/admin</code> работает через свой адрес</td>
+</tr>
+<tr>
+<td>Даты и время</td>
+<td>форматирование повторялось в файлах</td>
+<td><strong>один файл <code>assets/lib/format.js</code></strong></td>
+</tr>
+<tr>
+<td>Код для первой загрузки сайта</td>
+<td>319 КБ, в сжатом виде 92 КБ</td>
+<td><strong>275 КБ, в сжатом виде 87 КБ</strong></td>
+</tr>
+</tbody></table>
+<p>Сайт стал легче ненамного: большую часть занимает сама библиотека React. Главный выигрыш от разделения в том, что код проще менять и ошибка в одном окне легче находится.</p>
+<h2>Что осталось</h2>
+<ul>
+<li><code>Desk.jsx</code> разделён частично: разделы администратора остаются в одном файле.</li>
+<li>Панель <code>/admin</code> работает через свой внутренний адрес, а не через <code>/api/v1</code>.</li>
+<li>Внешний вид сайта прежний, добавлены только стили новых окон.</li>
+</ul>
 </article></main><script>
 const go=()=>{const n=location.hash.slice(1)||'0';document.querySelectorAll('article').forEach(a=>a.hidden=a.id!=='d'+n);document.querySelectorAll('nav a').forEach(a=>a.className=a.hash==='#'+n?'on':'');scrollTo(0,0)};onhashchange=go;go()</script></html>

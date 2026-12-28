@@ -7,12 +7,9 @@ use App\Domain\CaptchaPurpose;
 use App\Domain\Portal;
 use App\Domain\Right;
 use App\Entity\Client;
-use App\Entity\User;
 use App\Rest\Gateway;
-use App\Rest\Input\CaptchaRequest;
 use App\Rest\Input\CodeLogin;
 use App\Rest\Input\CodeRequest;
-use App\Rest\Input\PasswordLogin;
 use App\Rest\Output\CaptchaView;
 use App\Rest\Output\CodeSentView;
 use App\Rest\Output\ErrorView;
@@ -29,7 +26,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/api/v1')]
-#[OA\Tag(name: 'Вход', description: 'Клиент входит по коду из письма, сотрудник по паролю. Токен действует час')]
+#[OA\Tag(name: 'Вход', description: 'Клиент входит по коду из письма. Токен действует час')]
 #[OA\Response(response: 401, description: 'Нужен вход', content: new Model(type: ErrorView::class))]
 #[OA\Response(response: 403, description: 'Нет доступа', content: new Model(type: ErrorView::class))]
 #[OA\Response(response: 409, description: 'Операция отклонена, причина в поле error', content: new Model(type: ErrorView::class))]
@@ -46,10 +43,9 @@ final class AuthController extends AbstractController
     #[OA\Post(summary: 'Получить картинку с кодом')]
     #[OA\Response(response: 201, description: 'Картинка действует 5 минут, даётся одна попытка', content: new Model(type: CaptchaView::class))]
     #[Security(name: null)]
-    public function captcha(#[MapRequestPayload] CaptchaRequest $input): JsonResponse
+    public function captcha(): JsonResponse
     {
-        $portal = CaptchaPurpose::Password === $input->purpose ? Portal::Staff : Portal::Passenger;
-        $result = $this->gateway->run(Actor::create($portal), 'challenge', ['purpose' => $input->purpose->value]);
+        $result = $this->gateway->run(Actor::create(Portal::Passenger), 'challenge', ['purpose' => CaptchaPurpose::Code->value]);
 
         return $this->json(new CaptchaView($result->data['challenge']['id'], $result->data['challenge']['src'], $result->data['challenge']['key']), 201);
     }
@@ -74,25 +70,9 @@ final class AuthController extends AbstractController
     #[Security(name: null)]
     public function loginByCode(#[MapRequestPayload] CodeLogin $input): JsonResponse
     {
-        $result = $this->gateway->run(Actor::create($input->portal), 'verify', ['email' => $input->email, 'code' => $input->code]);
+        $result = $this->gateway->run(Actor::create(Portal::Passenger), 'verify', ['email' => $input->email, 'code' => $input->code]);
 
         return $this->session($result->account);
-    }
-
-    #[Route('/auth/password/login', methods: 'POST')]
-    #[OA\Post(summary: 'Войти сотрудником', description: 'После 5 ошибок вход закрывается на 15 минут. Администратор вторым шагом вводит код из письма: POST /auth/code/login с portal: staff')]
-    #[OA\Response(response: 202, description: 'Пароль верный, код отправлен на почту администратора', content: new Model(type: CodeSentView::class))]
-    #[OA\Response(response: 200, description: 'Сеанс сотрудника', content: new Model(type: SessionView::class))]
-    #[Security(name: null)]
-    public function loginByPassword(#[MapRequestPayload] PasswordLogin $input): JsonResponse
-    {
-        $result = $this->gateway->run(Actor::create(Portal::Staff), 'password', [
-            'email' => $input->email,
-            'password' => $input->password,
-            'captcha' => ['id' => $input->captcha->id, 'answer' => $input->captcha->answer],
-        ]);
-
-        return $result->account ? $this->session($result->account) : $this->json(new CodeSentView($result->data['code']), 202);
     }
 
     #[Route('/auth/session', methods: 'GET')]
@@ -108,14 +88,14 @@ final class AuthController extends AbstractController
     #[Route('/auth/session', methods: 'DELETE')]
     #[OA\Delete(summary: 'Выйти', description: 'Все выданные токены перестают действовать')]
     #[OA\Response(response: 204, description: 'Сеанс завершён')]
-    public function logout(#[CurrentUser] User|Client $account): JsonResponse
+    public function logout(#[CurrentUser] Client $account): JsonResponse
     {
         $this->authentication->revokeTokens($account);
 
         return $this->json(null, 204);
     }
 
-    private function session(User|Client $account): JsonResponse
+    private function session(Client $account): JsonResponse
     {
         return $this->json(new SessionView($this->authentication->issueToken($account), Authentication::SESSION_SECONDS));
     }

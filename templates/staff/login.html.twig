@@ -15,7 +15,9 @@
         button { margin-top: 1rem; width: 100%; padding: 0.6rem; background: #ff6b00; color: #fff; border: 0; border-radius: 0.5rem; }
         .error { color: #b91c1c; }
         img { display: block; margin-top: 0.5rem; }
+        .smart-captcha { min-height: 100px; margin-top: 1rem; }
     </style>
+    {% if challenge.key %}<script src="https://smartcaptcha.cloud.yandex.ru/captcha.js" defer></script>{% endif %}
 </head>
 <body>
     <form method="post">
@@ -27,9 +29,13 @@
         <input id="email" name="email" type="email" value="{{ email }}" required autocomplete="username">
         <label for="password">Пароль</label>
         <input id="password" name="password" type="password" required autocomplete="current-password" maxlength="128">
-        <label for="captcha">Код с картинки</label>
-        <img src="{{ challenge.src }}" alt="Проверка">
-        <input id="captcha" name="captcha" required inputmode="numeric" maxlength="8">
+        {% if challenge.key %}
+            <div class="smart-captcha" data-sitekey="{{ challenge.key }}" data-hl="ru"></div>
+        {% else %}
+            <label for="captcha">Код с картинки</label>
+            <img src="{{ challenge.src }}" alt="Проверка">
+            <input id="captcha" name="captcha" required inputmode="numeric" maxlength="8">
+        {% endif %}
         <button type="submit">Войти</button>
     </form>
 </body>

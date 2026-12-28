@@ -46,6 +46,18 @@ class Settings
     #[ORM\Column(options: ['default' => 2])]
     public int $ticketsPerDeparture = 2;
 
+    /** Moves of tickets by the passenger, per email. */
+    #[ORM\Column(options: ['default' => 5])]
+    public int $movesPerDay = 5;
+
+    /** Repeated letters with a ticket, per email. */
+    #[ORM\Column(options: ['default' => 3])]
+    public int $copiesPerDay = 3;
+
+    /** Letters with a login code, per email. */
+    #[ORM\Column(options: ['default' => 5])]
+    public int $codesPerHour = 5;
+
     #[ORM\Column]
     public int $openDays = 90;
 

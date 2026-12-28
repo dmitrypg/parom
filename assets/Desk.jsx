@@ -74,7 +74,6 @@ const icons = [
 ];
 export default function Desk({
   s,
-  admin,
   call,
   open,
   show,
@@ -85,7 +84,7 @@ export default function Desk({
   logout,
   control,
 }) {
-  const owner = admin && s.role === "Владелец";
+  const owner = s.role === "Владелец";
   const [tab, T] = useState(0),
     [menu, M] = useState(false),
     [d, D] = useState(date(1)),
@@ -182,15 +181,10 @@ export default function Desk({
   } = desk;
   const can = (i) =>
     [0, 1, 6, 8, 15].includes(i) ||
-    ([12, ...(admin ? [13] : [])].includes(i) && rights.includes("reports")) ||
-    (admin &&
-      ([2, 3, 4, 5, 7].includes(i)
-        ? rights.includes("ops")
-        : i === 9
-          ? rights.includes("people")
-          : [10, 11, 14].includes(i)
-            ? rights.includes("config")
-            : false));
+    ([12, 13].includes(i) && rights.includes("reports")) ||
+    ([2, 3, 4, 5, 7].includes(i) && rights.includes("ops")) ||
+    (i === 9 && rights.includes("people")) ||
+    ([10, 11, 14].includes(i) && rights.includes("config"));
   const flights = list.filter(
       (x) => x.status !== "Отменён" && x.status !== "Черновик",
     ),
@@ -210,7 +204,6 @@ export default function Desk({
   // Common props of the sections in assets/cabinet.
   const tools = {
     s,
-    admin,
     can,
     run,
     once,
@@ -267,8 +260,7 @@ export default function Desk({
           </button>
           <div>
             <small>
-              {admin ? "Панель администратора" : "Рабочее место сотрудника"} ·{" "}
-              {s.role}
+              Панель администратора · {s.role}
               {s.preview && " · Демо"}
             </small>
             <h2>{names[tab]}</h2>
@@ -839,7 +831,7 @@ export default function Desk({
                   </p>
                   <Table
                     heads={heads.Уведомления}
-                    rows={reports({ s, admin, flights }).rows.Уведомления}
+                    rows={reports({ s, flights }).rows.Уведомления}
                   />
                 </Panel>
                 <Panel title="Темы уведомлений">

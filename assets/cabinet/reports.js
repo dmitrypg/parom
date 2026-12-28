@@ -23,7 +23,7 @@ export const heads = {
 };
 
 /** Rows of each report and the totals under them. */
-export function reports({ s, admin, flights }) {
+export function reports({ s, flights }) {
   const { desk } = s,
     { list, holds, events, records, queue } = desk;
   const rows = {
@@ -59,25 +59,21 @@ export function reports({ s, admin, flights }) {
     "Билеты сотрудников": records
       .filter((x) => x.issuer)
       .map((x) => [x.id, label(x.key), x.n, x.issuer, x.status]),
-    ...(admin
-      ? {
-          Пользователи: Object.entries(desk.accounts).map(([e, t]) => [
-            e,
-            shortTime(t),
-          ]),
-          "Изменения рейсов": s.log.filter((x) =>
-            ["create", "batch", "delay", "vehicle"].includes(x[2]),
-          ),
-          Уведомления: queue.map((x) => [
-            shortTime(x.at),
-            x.kind,
-            x.to,
-            x.state,
-            x.tries,
-          ]),
-          Аудит: s.log,
-        }
-      : {}),
+    Пользователи: Object.entries(desk.accounts).map(([e, t]) => [
+      e,
+      shortTime(t),
+    ]),
+    "Изменения рейсов": s.log.filter((x) =>
+      ["create", "batch", "delay", "vehicle"].includes(x[2]),
+    ),
+    Уведомления: queue.map((x) => [
+      shortTime(x.at),
+      x.kind,
+      x.to,
+      x.state,
+      x.tries,
+    ]),
+    Аудит: s.log,
   };
   // Cancelled tickets stay in the list, but their seats are free.
   const activeSeats = (list) => sum(list.filter(live), "n");

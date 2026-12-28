@@ -141,7 +141,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </thead>
 <tbody><tr>
 <td><strong>Постепенная замена</strong> (Strangler Fig)</td>
-<td>сайт работает через <code>/api/v1</code>, сотрудник перешёл в EasyAdmin; прежнюю панель <code>/admin</code> на React отключим, когда EasyAdmin заменит её полностью</td>
+<td>сайт работает через <code>/api/v1</code>, сотрудник работает в EasyAdmin; прежнюю панель <code>/admin</code> на React отключим, когда EasyAdmin заменит её полностью</td>
 </tr>
 <tr>
 <td><strong>Миграции базы</strong> (Database Migrations)</td>
@@ -201,10 +201,6 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <tr>
 <td><code>/admin</code></td>
 <td>вход и прежняя панель администратора, React</td>
-</tr>
-<tr>
-<td><code>/staff</code></td>
-<td>открывает <code>/staff/easyadmin</code></td>
 </tr>
 <tr>
 <td><code>/api/v1/…</code></td>
@@ -588,17 +584,16 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 </tr>
 <tr>
 <td>EasyAdmin сотрудника</td>
-<td>основное рабочее место, вход свой. Работают расписание, билеты (перенос, неявка, повторная отправка письма), резервы и QR-контроль на его участке</td>
+<td>вход свой. Работают расписание, билеты (перенос, неявка, повторная отправка письма), резервы и QR-контроль на его участке</td>
 </tr>
 <tr>
-<td>Прежний кабинет <code>/staff</code> и его API</td>
-<td>удалены. Оформление билетов и отчёты пока есть только у администратора в <code>/admin</code></td>
+<td>Оформление билетов и отчёты</td>
+<td>есть только у администратора в <code>/admin</code></td>
 </tr>
 </tbody></table>
 <p>Номера направлений и транспорта в базе и в <code>/api/v1</code> начинаются с <code>1</code>. Старый <code>/admin/trip-api</code> считает их с <code>0</code>, сервер переводит номера сам.</p>
 <h3>Как закончим переход на EasyAdmin</h3>
 <p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3NjAgMzMwIiB3aWR0aD0iNzYwIiBoZWlnaHQ9IjMzMCIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sJ0hlbHZldGljYSBOZXVlJyxBcmlhbCxzYW5zLXNlcmlmIj48ZGVmcz48bWFya2VyIGlkPSJtIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwTDEwIDVMMCAxMHoiIGZpbGw9IiM0YTU4NjYiLz48L21hcmtlcj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjM5NSIgaGVpZ2h0PSIzMTAiIHJ4PSIxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjVjMWNjIiBzdHJva2UtZGFzaGFycmF5PSI0IDQiLz48dGV4dCB4PSIyMiIgeT0iMjgiIGZvbnQtc2l6ZT0iMTEuNSIgZmlsbD0iIzViNjg3NSIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQtdC50YfQsNGBPC90ZXh0PjxyZWN0IHg9IjQ2NSIgeT0iMTAiIHdpZHRoPSIyODUiIGhlaWdodD0iMzEwIiByeD0iMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2I1YzFjYyIgc3Ryb2tlLWRhc2hhcnJheT0iNCA0Ii8+PHRleHQgeD0iNDc3IiB5PSIyOCIgZm9udC1zaXplPSIxMS41IiBmaWxsPSIjNWI2ODc1IiBmb250LXdlaWdodD0iNjAwIj7Qn9C+0YHQu9C1INC30LDQvNC10L3RizwvdGV4dD48cmVjdCB4PSIyMiIgeT0iNDUiIHdpZHRoPSI4MCIgaGVpZ2h0PSI0NCIgcng9IjciIGZpbGw9IiNlOGY1ZWMiIHN0cm9rZT0iIzJjN2E0YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSI2Mi4wIiB5PSI3Mi4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMyYzdhNGIiIGZvbnQtd2VpZ2h0PSI2MDAiPtCh0LDQudGCPC90ZXh0PjxyZWN0IHg9IjExMCIgeT0iNDUiIHdpZHRoPSI5MiIgaGVpZ2h0PSI0NCIgcng9IjciIGZpbGw9IiNlOGY1ZWMiIHN0cm9rZT0iIzJjN2E0YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSIxNTYuMCIgeT0iNzIuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMmM3YTRiIiBmb250LXdlaWdodD0iNjAwIj5FYXN5QWRtaW48L3RleHQ+PHJlY3QgeD0iMjc4IiB5PSI0NSIgd2lkdGg9Ijg4IiBoZWlnaHQ9IjQ0IiByeD0iNyIgZmlsbD0iI2Y1ZjZmOCIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+PHRleHQgeD0iMzIyLjAiIHk9IjY0LjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzViNjg3NSIgZm9udC13ZWlnaHQ9IjYwMCI+L2FkbWluPC90ZXh0Pjx0ZXh0IHg9IjMyMi4wIiB5PSI4MC4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPlJlYWN0PC90ZXh0PjxyZWN0IHg9IjIyIiB5PSIxNDAiIHdpZHRoPSI4MCIgaGVpZ2h0PSI0NiIgcng9IjciIGZpbGw9IiNlYWYxZjYiIHN0cm9rZT0iIzEyM2M1YSIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSI2Mi4wIiB5PSIxNjguMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTIzYzVhIiBmb250LXdlaWdodD0iNjAwIj4vYXBpL3YxPC90ZXh0PjxyZWN0IHg9IjI1MCIgeT0iMTQwIiB3aWR0aD0iMTQ0IiBoZWlnaHQ9IjQ2IiByeD0iNyIgZmlsbD0iI2Y1ZjZmOCIgc3Ryb2tlPSIjN2I4Nzk0IiBzdHJva2Utd2lkdGg9IjEuMyIvPjx0ZXh0IHg9IjMyMi4wIiB5PSIxNjguMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNWI2ODc1IiBmb250LXdlaWdodD0iNjAwIj4vYWRtaW4vdHJpcC1hcGk8L3RleHQ+PHBvbHlsaW5lIHBvaW50cz0iNjIsODkgNjIsMTQwIiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iMzIyLDg5IDMyMiwxNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiIHN0cm9rZS1kYXNoYXJyYXk9IjUgNCIvPjxyZWN0IHg9IjgwIiB5PSIyMzUiIHdpZHRoPSIyNDAiIGhlaWdodD0iNTQiIHJ4PSI3IiBmaWxsPSIjZmRlZWU0IiBzdHJva2U9IiNkOTYwMWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iMjAwLjAiIHk9IjI2Ny4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNkOTYwMWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCh0LXRgNCy0LjRgdGLINC4IFBvc3RncmVTUUw8L3RleHQ+PHBvbHlsaW5lIHBvaW50cz0iNjIsMTg2IDYyLDIxMCAxMjAsMjEwIDEyMCwyMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiLz48cG9seWxpbmUgcG9pbnRzPSIxNTYsODkgMTU2LDIzNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjMyMiwxODYgMzIyLDIxMCAyODAsMjEwIDI4MCwyMzUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNTg2NiIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbSkiIHN0cm9rZS1kYXNoYXJyYXk9IjUgNCIvPjxyZWN0IHg9IjQ5MCIgeT0iNDUiIHdpZHRoPSIxMDAiIGhlaWdodD0iNDQiIHJ4PSI3IiBmaWxsPSIjZThmNWVjIiBzdHJva2U9IiMyYzdhNGIiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iNTQwLjAiIHk9IjcyLjAiIGZvbnQtc2l6ZT0iMTMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzJjN2E0YiIgZm9udC13ZWlnaHQ9IjYwMCI+0KHQsNC50YI8L3RleHQ+PHJlY3QgeD0iNjI1IiB5PSI0NSIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI0NCIgcng9IjciIGZpbGw9IiNlOGY1ZWMiIHN0cm9rZT0iIzJjN2E0YiIgc3Ryb2tlLXdpZHRoPSIxLjMiLz48dGV4dCB4PSI2NzUuMCIgeT0iNzIuMCIgZm9udC1zaXplPSIxMy41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMmM3YTRiIiBmb250LXdlaWdodD0iNjAwIj5FYXN5QWRtaW48L3RleHQ+PHJlY3QgeD0iNDkwIiB5PSIxNDAiIHdpZHRoPSIxMDAiIGhlaWdodD0iNDYiIHJ4PSI3IiBmaWxsPSIjZWFmMWY2IiBzdHJva2U9IiMxMjNjNWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iNTQwLjAiIHk9IjE2OC4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxMjNjNWEiIGZvbnQtd2VpZ2h0PSI2MDAiPi9hcGkvdjE8L3RleHQ+PHJlY3QgeD0iNTAwIiB5PSIyMzUiIHdpZHRoPSIyMTUiIGhlaWdodD0iNTQiIHJ4PSI3IiBmaWxsPSIjZmRlZWU0IiBzdHJva2U9IiNkOTYwMWEiIHN0cm9rZS13aWR0aD0iMS4zIi8+PHRleHQgeD0iNjA3LjUiIHk9IjI1OS4wIiBmb250LXNpemU9IjEzLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNkOTYwMWEiIGZvbnQtd2VpZ2h0PSI2MDAiPtCh0LXRgNCy0LjRgdGLINC4IFBvc3RncmVTUUw8L3RleHQ+PHRleHQgeD0iNjA3LjUiIHk9IjI3NS4wIiBmb250LXNpemU9IjExLjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYzI0MzAiPtC90LUg0LzQtdC90Y/RjtGC0YHRjzwvdGV4dD48cG9seWxpbmUgcG9pbnRzPSI1NDAsODkgNTQwLDE0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjU0MCwxODYgNTQwLDIzNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGE1ODY2IiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtKSIvPjxwb2x5bGluZSBwb2ludHM9IjY3NSw4OSA2NzUsMjM1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PHBvbHlsaW5lIHBvaW50cz0iNDA1LDE2NSA0NjUsMTY1IiBmaWxsPSJub25lIiBzdHJva2U9IiM0YTU4NjYiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI20pIi8+PC9zdmc+" alt="Переход на EasyAdmin"></p>
-<p>Адреса <code>/trip-api</code>, <code>/staff/trip-api</code> и <code>/api/v1/staff</code> уже отключены.</p>
 <p>Чтобы убрать прежнюю панель <code>/admin</code> и адрес <code>/admin/trip-api</code>, осталось:</p>
 <ol>
 <li>Сделать для администратора отдельный вход в EasyAdmin: сейчас он входит через <code>/admin</code>.</li>
@@ -1401,7 +1396,7 @@ code{font:.9em Menlo,monospace;background:#f0f3f6;border-radius:3px;padding:1px 
 <h3>Списки</h3>
 <p>Голосователь оценивает одну запись. Списки ограничиваются раньше, в запросе <strong>репозитория</strong> к базе: сотрудник получает только билеты своего участка.</p>
 <h2>Панель управления EasyAdmin (начата)</h2>
-<p>Администратор и владелец открывают <code>/admin/easyadmin</code> после входа на <code>/admin</code>. Сотрудник открывает <code>/staff/easyadmin</code> после входа на <code>/staff/easyadmin-login</code>. Это его основное рабочее место. Адрес <code>/staff</code> ведёт сюда же.</p>
+<p>Администратор и владелец открывают <code>/admin/easyadmin</code> после входа на <code>/admin</code>. Сотрудник открывает <code>/staff/easyadmin</code> после входа на <code>/staff/easyadmin-login</code>.</p>
 <p>В панели сотрудника видны рейсы и билеты участка, свои резервы и QR-контроль. В списке рейсов есть колонки «Свободно» и «Резерв». Сотрудник может перенести билет, отметить неявку, отправить письмо ещё раз, запросить резерв и освободить свой резерв. Согласование резерва, отмена билета и правка рейса остаются у администратора. Чужая запись по прямой ссылке не открывается.</p>
 <p>Панель не меняет данные в обход правил: важные операции (перенос рейса, отмена билета, одобрение резерва) она выполнит через <strong>сервисный слой</strong>, как и API. Поэтому правила, уведомления и журнал действий останутся те же.</p>
 <h2>Пример: сотрудник отмечает посадку</h2>

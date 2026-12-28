@@ -6,7 +6,7 @@ import Panel from "../ui/Panel";
 import Departures from "./Departures";
 import { label, sum } from "./parts";
 
-export default function Overview({ s, admin, can, d, go, onOpen, flights }) {
+export default function Overview({ s, can, d, go, onOpen, flights }) {
   const { list, holds, records } = s.desk,
     active = records.filter(live),
     used = sum(flights, "used"),
@@ -38,15 +38,13 @@ export default function Overview({ s, admin, can, d, go, onOpen, flights }) {
           <strong>{seats(nearest?.free || 0)}</strong>
           {nearest ? label(nearest.key) : "Свободных мест нет"}
         </div>
-        {admin && (
-          <div>
-            <small>За сутки · все маршруты · {shortDate(d)}</small>
-            <strong>
-              {list.find((x) => x.d === d)?.day || 0} / {s.day}
-            </strong>
-            Включая резерв
-          </div>
-        )}
+        <div>
+          <small>За сутки · все маршруты · {shortDate(d)}</small>
+          <strong>
+            {list.find((x) => x.d === d)?.day || 0} / {s.day}
+          </strong>
+          Включая резерв
+        </div>
       </section>
       <section className="figures">
         {stats.map(([l, x]) => (

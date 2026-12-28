@@ -8,7 +8,6 @@ import { heads, logs, reports } from "./reports.js";
 
 export default function Reports({
   s,
-  admin,
   run,
   H,
   flights,
@@ -17,7 +16,7 @@ export default function Reports({
   report,
   onReport,
 }) {
-  const { rows, totals } = reports({ s, admin, flights }),
+  const { rows, totals } = reports({ s, flights }),
     total = totals[report],
     common = logs.includes(report),
     fileName = common

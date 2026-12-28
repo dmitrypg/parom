@@ -417,7 +417,6 @@ export default function Portal({ portal = "passenger" }) {
           (s.role ? (
             <cabinet.Desk
               s={s}
-              admin={admin}
               call={call}
               open={open}
               show={show}

@@ -6,7 +6,6 @@ import { Table, data, input, label, sel } from "./parts";
 
 export default function Tickets({
   s,
-  admin,
   run,
   once,
   show,
@@ -100,13 +99,11 @@ export default function Tickets({
               </>,
               x.status,
               <>
-                {admin && (
-                  <button
-                    onClick={() => show(s.tickets.find((t) => t.id === x.id))}
-                  >
-                    Открыть
-                  </button>
-                )}
+                <button
+                  onClick={() => show(s.tickets.find((t) => t.id === x.id))}
+                >
+                  Открыть
+                </button>
                 {x.changeUntil && (
                   <button onClick={() => rebook(x)}>Перенести</button>
                 )}

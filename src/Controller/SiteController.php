@@ -20,12 +20,6 @@ final class SiteController extends AbstractController
         return $this->render('index.html.twig', ['settings' => $settings->get()]);
     }
 
-    #[Route('/staff', methods: 'GET')]
-    public function staff(): Response
-    {
-        return $this->redirectToRoute('staff_easyadmin');
-    }
-
     /** The version is in the address only to bypass the browser cache. */
     #[Route('/documents/{position<\d+>}/{version<\d+>}.pdf', methods: 'GET')]
     public function document(int $position, EntityManagerInterface $em): Response

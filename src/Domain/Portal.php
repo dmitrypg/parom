@@ -8,6 +8,8 @@ enum Portal: string
     case Staff = 'staff';
     case Admin = 'admin';
 
+    public const string ADMIN_API = '/api/v1/admin';
+
     public function cookie(): string
     {
         return 'proliv_'.$this->value;
@@ -20,7 +22,7 @@ enum Portal: string
 
     public static function fromPath(string $path): self
     {
-        return preg_match('#^/(staff|admin)(/|$)#', $path, $m) ? self::from($m[1]) : self::Passenger;
+        return preg_match('#^/(?:api/v1/(?=admin/))?(staff|admin)(/|$)#', $path, $m) ? self::from($m[1]) : self::Passenger;
     }
 
     public function accepts(?Role $role): bool

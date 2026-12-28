@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Uid\Uuid;
 
-/** Runs REST operations with the same rules, locks and audit as the interface. */
+/** Runs REST operations with the common rules, locks and audit. */
 final readonly class Gateway
 {
     public function __construct(
@@ -43,14 +43,14 @@ final readonly class Gateway
     }
 
     /** @param array<string, mixed> $data payload of the action, see ApiHandler */
-    public function run(Actor $actor, string $action, array $data = []): ActionResult
+    public function run(Actor $actor, string $action, array $data = [], ?string $sessionToken = null): ActionResult
     {
         if (!ApiHandler::isAllowed($actor->portal, $action)) {
             throw new AccessDeniedHttpException(ApiException::DENIED);
         }
         $key = $this->request()->headers->get('Idempotency-Key') ?? Uuid::v4()->toRfc4122();
 
-        return $this->handler->handle($action, new Payload($data + ['req' => $key, 'request' => $key]), $actor, null);
+        return $this->handler->handle($action, new Payload($data + ['req' => $key, 'request' => $key]), $actor, $sessionToken);
     }
 
     public function departureKey(int $id): string

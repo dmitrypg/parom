@@ -23,7 +23,6 @@ use App\Entity\User;
 use App\Entity\Vehicle;
 use App\Exception\ApiException;
 use App\Service\AvailabilityCalculator;
-use App\Service\Captcha;
 use App\Service\Notifier;
 use App\Service\SettingsProvider;
 use App\Service\SiteContent;
@@ -41,7 +40,6 @@ final readonly class ViewBuilder
         private AvailabilityCalculator $availability,
         private SettingsProvider $settings,
         private Notifier $notifier,
-        private Captcha $captcha,
         private SiteContent $content,
         #[Autowire('%env(bool:APP_DEMO)%')]
         private bool $demo,
@@ -71,7 +69,6 @@ final readonly class ViewBuilder
         $view = [
             'preview' => $this->demo,
             'delivery' => $this->notifier->isDeliveryEnabled(),
-            'captchaKey' => $this->captcha->clientKey(),
             'title' => $settings->ticketTitle,
             'max' => $settings->maxGroup,
             'close' => $settings->closeMinutes,

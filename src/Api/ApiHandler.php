@@ -23,10 +23,10 @@ use App\Service\Transaction;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-/** Runs one action of the JSON API: access check, transaction, audit record. */
+/** Runs one action of the REST API: access check, transaction, audit record. */
 final readonly class ApiHandler
 {
-    private const array GUEST = ['read', 'challenge', 'logout', 'resend'];
+    private const array GUEST = ['challenge', 'logout', 'resend'];
     private const array EMPLOYEE = ['password', 'verify', 'issue', 'board', 'check', 'absence', 'reserve', 'releaseHold', 'export', 'rebook'];
 
     /** Actions that change seats of known dates and can run in parallel with other dates. */
@@ -92,16 +92,14 @@ final readonly class ApiHandler
     {
         $portal = $actor->portal;
         switch ($action) {
-            case 'read':
-                return new ActionResult();
             case 'challenge':
                 return new ActionResult(['challenge' => $this->captcha->create(
                     $portal,
                     CaptchaPurpose::tryFrom($data->string('purpose', default: 'code')) ?? throw new ApiException('Неверное назначение кода'),
-                )], withView: false);
+                )]);
             case 'logout':
                 $this->authentication->logout($sessionToken);
-                $result = new ActionResult(loggedOut: true);
+                $result = new ActionResult();
                 break;
             case 'code':
                 $this->verifyCaptcha($data, $portal, CaptchaPurpose::Code);

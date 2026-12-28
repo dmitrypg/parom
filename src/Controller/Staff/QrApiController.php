@@ -143,11 +143,9 @@ final class QrApiController extends AbstractController
 
     private function assertSameOrigin(Request $request): void
     {
-        $origin = $request->headers->get('Origin');
         ApiException::unless(
             'json' === $request->getContentTypeFormat()
-            && 'cross-site' !== $request->headers->get('Sec-Fetch-Site')
-            && (null === $origin || $origin === $request->getSchemeAndHttpHost()),
+            && \in_array($request->headers->get('Sec-Fetch-Site'), [null, 'same-origin'], true),
             'Недопустимый запрос',
         );
     }

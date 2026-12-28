@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import adminApi from "../api/admin";
-import restApi from "../api/rest";
+import adminApi from "../api/admin.js";
+import restApi from "../api/rest.js";
 import { back, date, initial, shown, types } from "./trips.js";
 
 // Tickets of the last answer, shown when there is no connection.

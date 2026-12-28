@@ -18,7 +18,7 @@ final readonly class ActorProvider
     ) {
     }
 
-    /** In the REST API employees and administrators have the rights of the staff portal. */
+    /** The address decides whether an administrator works with the rights of an employee or with all the rights. */
     public function create(?UserInterface $account): Actor
     {
         if ($account instanceof User) {

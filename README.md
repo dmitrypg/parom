@@ -62,7 +62,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 | `NO_SHOW_MINUTES` | Через сколько минут после отправления сотрудник может отметить неявку, по умолчанию 120 |
 | `JWT_PASSPHRASE` | Пароль закрытого ключа токенов, может быть пустым |
 | `APP_SECRET` | Секрет приложения, на рабочем сервере обязателен |
-| `TRUSTED_PROXIES` | Адреса прокси перед приложением |
+| `TRUSTED_PROXIES` | Адреса прокси перед приложением, по умолчанию частные сети. Прокси должен передавать `X-Forwarded-Proto` |
 
 ### Вход
 
@@ -82,9 +82,9 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 | Папка | Содержимое |
 |---|---|
-| `src/Controller` | Страницы и JSON API панели администратора `/admin/trip-api` |
+| `src/Controller` | Страницы, экраны EasyAdmin и вход сотрудника |
 | `src/Api` | Разбор запроса, права на действия, ответ для интерфейса |
-| `src/Rest` | REST API `/api/v1` для сайта и внешних программ |
+| `src/Rest` | REST API `/api/v1` для сайта, панели `/admin` и внешних программ |
 | `src/Service` | Бронирование, резервы, расписание, лимиты, вход |
 | `src/Entity`, `src/Migrations` | Таблицы PostgreSQL |
 | `assets` | Интерфейс на React: запросы к API в `api`, сайт в `site`, окна билета в `dialogs`, разделы кабинета в `cabinet`, общие компоненты в `ui` |
@@ -93,7 +93,7 @@ bin/console messenger:consume async scheduler_default   # отдельный з�
 
 Окна сайта имеют адреса: `/login`, `/tickets`, `/tickets/{номер}`, `/tickets/{номер}/move`, `/tickets/{номер}/cancel` (`assets/lib/address.js`). Все они отдают одну страницу.
 
-Панель `/admin` пока работает через `/admin/trip-api` (`assets/api/admin.js`): адрес один, поле `a` задаёт действие. Правила и блокировки у обоих API общие (`src/Api/ApiHandler.php`).
+Панель `/admin` работает через `/api/v1/admin` (`assets/api/admin.js`). Вход хранится в куке, которую скрипты страницы прочитать не могут. Правила и блокировки у сайта и панели общие (`src/Api/ApiHandler.php`).
 
 ### EasyAdmin
 
@@ -144,7 +144,8 @@ The command asks for a password. Press Enter to generate one. For an existing em
 
 - Swagger: `/api/doc`, описание OpenAPI: `/api/doc.json`. Открыты только при `API_DOC=1`.
 - Адреса начинаются с `/api/v1`. Код лежит в `src/Rest`: `Controller`, `Input` (запросы), `Output` (ответы).
-- Вход: `POST /captcha`, `POST /auth/code`, затем `POST /auth/code/login`. Полученный `token` передают в заголовке `Authorization: Bearer ...`. Куки API не принимает. Операций сотрудника и администратора в API нет.
+- Вход: `POST /captcha`, `POST /auth/code`, затем `POST /auth/code/login`. Полученный `token` передают в заголовке `Authorization: Bearer ...`.
+- Администратор: адреса `/api/v1/admin/...`, вход по паролю и коду, сеанс в куке. Операций сотрудника в API нет, он работает в EasyAdmin.
 - Заголовок `Idempotency-Key` (UUID) защищает от повторного выполнения. Повторное бронирование вернёт тот же билет, остальные повторы ответят 204.
 - Ошибки: 401 нужен вход, 403 нет прав, 409 отказ по правилам, 422 неверные поля.
 

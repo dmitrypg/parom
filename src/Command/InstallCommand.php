@@ -96,7 +96,7 @@ final readonly class InstallCommand
     {
         $contact = new Contact();
         $contact->title = 'Справочная';
-        $contact->value = '+7 (000) 000-00-00';
+        $contact->value = '+7 (800) 222-50-81';
         $contact->hours = 'Ежедневно с 08:00 до 20:00';
         $this->em->persist($contact);
         foreach (self::STEPS as $i => [$text, $icon]) {

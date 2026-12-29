@@ -41,7 +41,6 @@ export default function Site({
     <>
       <Header
         signedIn={!!s.email}
-        preview={s.preview}
         contacts={content.contacts}
         {...header}
       />

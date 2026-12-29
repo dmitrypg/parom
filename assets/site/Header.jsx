@@ -4,7 +4,6 @@ import Contacts from "./Contacts";
 
 export default function Header({
   signedIn,
-  preview,
   contacts,
   contactsOpen,
   onContacts,
@@ -49,7 +48,6 @@ export default function Header({
         {contactsOpen && (
           <aside>
             <Contacts list={contacts} place="header" />
-            {preview && <small>Условные контакты</small>}
           </aside>
         )}
       </nav>

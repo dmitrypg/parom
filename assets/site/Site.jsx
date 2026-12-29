@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { send } from "../api/http.js";
 import { types } from "../lib/trips.js";
 import Contacts from "./Contacts";
 import DocLink from "./DocLink";
@@ -28,12 +29,10 @@ export default function Site({
     { blocks } = content;
   useEffect(() => {
     // Booking works without the texts, so an error here is not shown.
-    fetch("/api/v1/content")
-      .then((x) => (x.ok ? x.json() : empty))
-      .then(
-        (x) => setContent({ ...empty, ...x }),
-        () => {},
-      );
+    send("/api/v1/content").then(
+      ({ response, x }) => response.ok && setContent({ ...empty, ...x }),
+      () => {},
+    );
     // An announcement disappears at its time without a reload.
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);

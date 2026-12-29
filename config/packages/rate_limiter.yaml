@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    client_error:
+        policy: sliding_window
+        limit: 30
+        interval: '1 hour'

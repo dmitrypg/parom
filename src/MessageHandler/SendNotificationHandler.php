@@ -14,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\PngWriter;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
@@ -35,6 +36,7 @@ final readonly class SendNotificationHandler
         private string $siteUrl,
         private SettingsProvider $settings,
         private SiteContent $content,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -58,6 +60,8 @@ final readonly class SendNotificationHandler
         } catch (TransportExceptionInterface $e) {
             $notification->state = NotificationState::Failed;
             $this->em->flush();
+            // Messenger logs a failed attempt as a warning, and the error log keeps only errors.
+            $this->logger->error('Письмо {id} ({kind}) не ушло, попытка {try}: {reason}', ['id' => $notification->id, 'kind' => $notification->kind->value, 'try' => $notification->tries, 'reason' => $e->getMessage()]);
             throw $e;
         }
         $notification->state = NotificationState::Sent;

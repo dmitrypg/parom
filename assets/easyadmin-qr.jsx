@@ -4,16 +4,16 @@ import { ScanLine, X } from "lucide-react";
 import "./desk.css";
 import "./easyadmin-qr.css";
 import adminApi from "./api/admin";
+import { send } from "./api/http.js";
 
 const staffPanel = location.pathname.startsWith("/staff/easyadmin");
 
 async function staffApi(a, params) {
-  const response = await fetch("/staff/easyadmin/qr-api", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...params, a }),
-    }),
-    x = await response.json();
+  const { x } = await send("/staff/easyadmin/qr-api", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...params, a }),
+  });
   if (x.error) throw Error(x.error);
   if (x.directions) setNetwork(x.directions, x.transports);
   return x;

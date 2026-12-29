@@ -1,4 +1,5 @@
 import { setNetwork, uid } from "../lib/trips.js";
+import { send } from "./http.js";
 
 // REST API /api/v1 for the passenger. The screens work with one state object,
 // so each action here runs its request and returns the fresh state.
@@ -54,7 +55,7 @@ export default function restApi() {
 
   async function request(method, path, body, key) {
     const auth = token(),
-      response = await fetch("/api/v1" + path, {
+      { response, x } = await send("/api/v1" + path, {
         method,
         headers: {
           ...(body && { "Content-Type": "application/json" }),
@@ -62,8 +63,7 @@ export default function restApi() {
           ...(key && { "Idempotency-Key": key }),
         },
         body: body && JSON.stringify(body),
-      }),
-      x = response.status === 204 ? null : await response.json();
+      });
     if (response.ok) return x;
     if (response.status === 401) {
       storage.set(tokenKey, null);

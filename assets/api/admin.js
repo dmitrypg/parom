@@ -1,16 +1,16 @@
 import { initial, setNetwork } from "../lib/trips.js";
+import { send } from "./http.js";
 
 // REST API /api/v1/admin. The server keeps the session in a cookie that scripts cannot read.
 async function request(method, path, body, key) {
-  const response = await fetch("/api/v1" + path, {
-      method,
-      headers: {
-        ...(body && { "Content-Type": "application/json" }),
-        ...(key && { "Idempotency-Key": key }),
-      },
-      body: body && JSON.stringify(body),
-    }),
-    x = response.status === 204 ? null : await response.json();
+  const { response, x } = await send("/api/v1" + path, {
+    method,
+    headers: {
+      ...(body && { "Content-Type": "application/json" }),
+      ...(key && { "Idempotency-Key": key }),
+    },
+    body: body && JSON.stringify(body),
+  });
   if (response.ok) return x;
   if (response.status === 401)
     throw Object.assign(Error("Сеанс завершён. Войдите снова."), { signedOut: true });
